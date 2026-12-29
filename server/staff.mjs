@@ -77,7 +77,7 @@ export async function authenticateStaff({path,body,admin,client,token,record,rea
 
   if (path==='/login') {
     const email = typeof body.email==='string' ? body.email.trim().toLowerCase() : ''
-    check(email && email.length<=254 && typeof body.password==='string' && body.password,'Enter email and password.')
+    check(email && email.length<=254 && typeof body.password==='string' && body.password && body.password.length<=256,'Enter email and password.')
     const actor = digest(email)
     await claim('login',actor,actor+':'+Math.floor(Date.now()/windowMs),8)
     let session

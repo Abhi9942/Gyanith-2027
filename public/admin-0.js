@@ -77,7 +77,7 @@ observer.observe(surface)
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=n=>'₹'+(n/100).toLocaleString('en-IN'),types=['Competition','Workshop','Gaming & strategy','Proshow','Announcement','Memory','Sponsor','Organising team','FAQ','Contact','Result','Festival dates','Accommodation','Campus landmark']
 let data,visible=[],editing
 async function api(path,body={}){
-let res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),o=await res.json()
+let res=await fetch('/'+path,{signal:AbortSignal.timeout(30000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),o=await res.json()
 if(res.status===401&&!['login','staff-mfa','confirm','email-code'].includes(path)){if(data){location.reload();return}
 $('dialog').close();$('main').hidden=true;$('#out').hidden=true;$('#login').hidden=false;return}
 if(!res.ok)throw Error(o.error)
@@ -184,11 +184,16 @@ $('#cashReceipt').onsubmit=async e=>{
  }catch(err){fail(err)}finally{button.disabled=false}
 }
 function render(d){
- if(d){d={...d,passPlans:d.events.filter(e=>e.category===14),events:d.events.filter(e=>e.category!==14)}
+ if(d){d={...d,passPlans:d.passPlans||d.events.filter(e=>e.category===14),events:d.events.filter(e=>e.category!==14)}
  $('#bundles').hidden=!!d.gate||!!d.scope;$('#passPanel').hidden=true}
 
 if(!d)return
 data=d
+const more=$('#loadMoreRows')
+more.hidden=!d.next
+more.textContent='Load 100 more · '+(d.deskRows||d.rows).length+' loaded'
+$('#csv').disabled=!!d.next
+$('#csv').title=d.next?'Load all registrations before exporting':''
 $('#staffDesk').hidden=!d.deskRows
 if(d.deskRows){
  $('#error').textContent='';$('#login').hidden=true;$('main').hidden=$('#out').hidden=false
@@ -334,21 +339,26 @@ async function reload(){
  try{
  const d=await api('dashboard',{paged:true})
  if(!d||token!==dashboardRequest)return
- if(d.next){
- const teams=new Map(d.teamIndex),refunds=new Set(d.logs.filter(l=>l.kind==='refund_request').map(l=>l.actor))
- const scanned=new Map(d.logs.filter(l=>l.kind==='entry').map(l=>[l.subject,l.at]))
- const seen=new Set()
- while(d.next){
- if(seen.has(d.next))throw Error('Registration list changed. Refresh to reload.')
- seen.add(d.next)
- const page=await api('dashboard',{paged:true,after:d.next})
- if(!page||token!==dashboardRequest)return
- for(const r of page.rows)d.rows.push({...r,team:teams.get(r.id)||'',entered:scanned.get(r.id)||'',refundRequested:refunds.has(r.id)})
- d.next=page.next
- }
- }
  render(d)
  }catch(e){fail(e)}
+}
+$('#loadMoreRows').onclick=async function(){
+ const d=data,token=dashboardRequest
+ if(!d?.next||this.disabled)return
+ this.disabled=true
+ try{
+  const page=await api('dashboard',{paged:true,after:d.next})
+  if(!page||token!==dashboardRequest||d!==data)return
+  if(page.next===d.next||Boolean(page.deskRows)!==Boolean(d.deskRows)||page.role!==d.role)throw Error('Refresh to reload the list.')
+  if(d.deskRows)d.deskRows.push(...page.deskRows)
+  else{
+   const teams=new Map(d.teamIndex),refunds=new Set(d.logs.filter(l=>l.kind==='refund_request').map(l=>l.actor))
+   const scanned=new Map(d.logs.filter(l=>l.kind==='entry').map(l=>[l.subject,l.at]))
+   for(const r of page.rows)d.rows.push({...r,team:teams.get(r.id)||'',entered:scanned.get(r.id)||'',refundRequested:refunds.has(r.id)})
+  }
+  d.next=page.next
+  render(d)
+ }catch(e){fail(e)}finally{this.disabled=false}
 }
 $('#refresh').onclick=reload
 const formLogin=$('#login'),verifyOrg=$('#verifyOrg')

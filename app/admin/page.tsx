@@ -172,6 +172,7 @@ function Main() {
         <button id={"bundles"}>{"Passes"}</button>
         <button id={"cat"}>{"Programme & website"}</button>
         <button id={"refresh"}>{"Refresh"}</button>
+        <button id="loadMoreRows" type="button" hidden>Load more</button>
         <button id={"add"} className={"hot"}>
           {"+ Add event or content"}
         </button>
@@ -468,7 +469,7 @@ export default function Page() {
       <Main />
       <Dialog />
       <Runtime
-        scripts={[{ src: "/admin-0.js?v=staff27", module: false, defer: false }]}
+        scripts={[{ src: "/admin-0.js?v=staff28", module: false, defer: false }]}
       />
     </>
   )
