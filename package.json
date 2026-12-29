@@ -26,6 +26,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "test": "node --test tests/*.test.mjs",
+    "pretypecheck": "node scripts/assets.mjs",
     "typecheck": "tsc --noEmit",
     "smoke": "node tests/smoke.mjs"
   }

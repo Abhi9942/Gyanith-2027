@@ -13,7 +13,20 @@ async function handle(request: Request): Promise<Response> {
   if (request.method === "GET" && !/^\/(api\/(events|board)$|images\/|media\/)/.test(pathname))
     return new Response("Not found", { status: 404 });
   const path = pathname === "/api/admin-session" ? "/login" : pathname === "/api/team-action" ? "/team" : pathname;
-  const bodyBinary = Buffer.from(await request.arrayBuffer());
+  const reader=request.body?.getReader()
+  const chunks: Uint8Array[]=[]
+  let size=0
+  while(reader){
+    const {done,value}=await reader.read()
+    if(done)break
+    size+=value.byteLength
+    if(size>=100000){
+      await reader.cancel()
+      return Response.json({error:'Request too large'},{status:413})
+    }
+    chunks.push(value)
+  }
+  const bodyBinary=Buffer.concat(chunks)
   return main({
     req: { method: request.method, path, headers, bodyBinary },
     res: {
