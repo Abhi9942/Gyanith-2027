@@ -678,9 +678,9 @@ export function FestivalShell() {
           { src: "/home-0.js?v=summit16", module: false, defer: false },
           { src: "/home-1.js?v=light19", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
-          { src: "/voyage.js?v=light19", module: true, defer: false },
+          { src: "/voyage.js?v=perf1", module: true, defer: false },
           { src: "/home-4.js?v=light19", module: true, defer: false },
-          { src: "/register.js?v=light19", module: false, defer: true },
+          { src: "/register.js?v=perf1", module: false, defer: true },
         ]}
       />
     </>

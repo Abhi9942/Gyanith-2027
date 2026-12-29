@@ -69,8 +69,10 @@ rows.activity.set('gateway_mode',{$id:'gateway_mode',kind:'gateway',subject:'tes
 Object.assign(process.env,{ENABLE_GATEWAY:'yes',RAZORPAY_KEY_ID:'rzp_test_dummy',RAZORPAY_KEY_SECRET:'dummy',RAZORPAY_WEBHOOK_SECRET:'hook'})
 import {createRequire} from 'node:module'
 const axios=createRequire(import.meta.url)('axios')
-let failure=0
+let failure=0,ordersIssued=0
 axios.defaults.adapter=async config=>{
+ assert.equal(config.timeout,5000)
+ if(config.method==='post'&&config.url.endsWith('/orders'))ordersIssued++
  if(failure)throw {response:{status:failure,data:{error:{}}}}
  return {data:config.url.endsWith('/orders')?{...payment,id:payment.order_id}:payment}
 }
@@ -87,7 +89,13 @@ return gatewayMain({req:{method:'POST',path,bodyText,headers:{cookie:member,orig
 rows.events.set('gateway',{...rows.events.get('paid'),$id:'gateway'})
 rows.events.set('tiny',{...rows.events.get('paid'),$id:'tiny',fee:99})
 assert.equal((await gatewayCall('/register',{...paid,event:'tiny',fee:99})).status,400)
-const checkout=await gatewayCall('/register',{...paid,event:'gateway'})
+const attempts=await Promise.all(Array.from({length:5},()=>gatewayCall('/register',{...paid,event:'gateway'})))
+const checkout=attempts.find(x=>x.status===200)
+assert.ok(checkout)
+assert.equal(ordersIssued,1)
+assert.ok(attempts.every(x=>x.status===409||x.body.order===checkout.body.order))
+assert.equal((await gatewayCall('/register',{...paid,event:'gateway'})).body.order,checkout.body.order)
+assert.equal(ordersIssued,1)
 assert.equal(checkout.body.order,payment.order_id)
 assert.equal(checkout.body.currency,'INR')
 assert.equal(checkout.body.order_id,payment.order_id)
@@ -107,6 +115,10 @@ assert.equal((await gatewayCall('/webhook',hook,'wrong')).status,403)
 const deliver=data=>gatewayCall('/webhook',data,sign('hook',JSON.stringify(data)))
 const earlyRefund={event:'refund.processed',payload:{refund:{entity:{id:'rfnd_early',payment_id:payment.id,amount:payment.amount}}}}
 assert.equal((await deliver(earlyRefund)).status,409)
+const previousUser=Account.prototype.get
+Account.prototype.get=async()=>({$id:'other',email:'other@example.com',emailVerification:true})
+assert.equal((await gatewayCall('/verify',verify)).status,404)
+Account.prototype.get=previousUser
 const callbacks=await Promise.all([gatewayCall('/verify',verify),...Array.from({length:6},()=>deliver(hook))])
 assert.ok(callbacks.every(x=>x.status===200))
 const countKind=k=>[...rows.activity.values()].filter(a=>a.kind===k).length

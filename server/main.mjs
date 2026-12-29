@@ -1,3 +1,4 @@
+import {BoundedClient,readWithBackoff} from './network.mjs'
 import {authenticateStaff,deskRow,severity,securityKinds} from './staff.mjs'
 function replayRun(seed,steps,moves){
  if(!Number.isInteger(seed)||seed<0||seed>=4294967296||!Number.isInteger(steps)||steps<1||steps>108000||!Array.isArray(moves)||moves.length>7000)return -1
@@ -29,6 +30,8 @@ function replayRun(seed,steps,moves){
 }
 import {OAuth2Client} from 'google-auth-library'
 const googleClient=new OAuth2Client()
+const googleRequest=googleClient.transporter.request.bind(googleClient.transporter)
+googleClient.transporter.request=opts=>readWithBackoff(()=>googleRequest({...opts,timeout:4500,retry:false}))
 const audience=process.env.GOOGLE_CLIENT_ID||'1095893416067-f5dndt7rkrp438hljr0gmjmgvrgvg6ud.apps.googleusercontent.com'
 import QRCode from 'qrcode'
 import {Client,TablesDB,Account,ID,Query} from 'node-appwrite'
@@ -44,7 +47,9 @@ const gateways={}
 function configure(name,key,secret,hook){
  if(env.ENABLE_GATEWAY!=='yes'||!key?.startsWith('rzp_'+name+'_')||!secret)return
  if(name==='live'&&(!liveReady||!hook||env.ALLOW_LIVE!=='yes'))return
- gateways[name]={key,secret,hook,razor:new Razorpay({key_id:key,key_secret:secret})}
+ const razor=new Razorpay({key_id:key,key_secret:secret})
+ Object.assign(razor.api.rq.defaults,{timeout:5000,maxRedirects:0})
+ gateways[name]={key,secret,hook,razor}
 }
 for(const name of ['live','test']){
  configure(name,env.RAZORPAY_KEY_ID,env.RAZORPAY_KEY_SECRET,name==='test'&&env.RAZORPAY_LIVE_KEY_ID?env.RAZORPAY_TEST_WEBHOOK_SECRET:env.RAZORPAY_WEBHOOK_SECRET)
@@ -62,7 +67,7 @@ try{return await operation()}catch(err){
 check(err?.statusCode!==401,'Razorpay authentication failed.',401)
 check(false,'Gateway unavailable. Check payment status before retrying.',500)
 }}
-const client=()=>new Client().setEndpoint(env.APPWRITE_FUNCTION_API_ENDPOINT).setProject(env.APPWRITE_FUNCTION_PROJECT_ID)
+const client=()=>new BoundedClient().setEndpoint(env.APPWRITE_FUNCTION_API_ENDPOINT).setProject(env.APPWRITE_FUNCTION_PROJECT_ID)
 const table=tableId=>({databaseId:'gyanith',tableId})
 const events=table('events'),regs=table('registrations')
 const clean=row=>({...Object.fromEntries(Object.entries(row).filter(([k])=>!k.startsWith('$'))),id:row.$id})
@@ -223,7 +228,7 @@ async function applyRefund(f){
 }
 async function reconcileOrder(r){
  if(!['test','live'].includes(r.mode)||!gateways[r.mode]||r.status!=='pending'||!r.orderid)return
- const payments=await gateway(()=>gateways[r.mode].razor.orders.fetchPayments(r.orderid))
+ const payments=await gateway(()=>readWithBackoff(()=>gateways[r.mode].razor.orders.fetchPayments(r.orderid)))
  const p=payments.items.find(x=>x.status==='captured'&&x.captured===true&&x.amount_refunded===0&&x.order_id===r.orderid&&x.amount===r.fee&&x.currency==='INR')
  if(!p){
  if(r.mode==='live')check(!payments.items.some(x=>['captured','authorized'].includes(x.status)),'Payment is being reviewed. Do not pay again.',409)
@@ -262,14 +267,18 @@ if(path==='/webhook'){
  check(mode,'Bad signature',403)
 }
 else check(env.PUBLIC_ORIGIN&&req.headers.origin===env.PUBLIC_ORIGIN&&req.headers['content-type']?.startsWith('application/json'),'Origin rejected',403)
-const b=JSON.parse(raw.toString())
+let b
+try{b=JSON.parse(raw.toString())}catch{check(false,'Invalid JSON',400)}
+check(b&&typeof b==='object'&&!Array.isArray(b),'Expected a JSON object',400)
 if(path==='/webhook'){
+ if(b.event==='payment.captured')check(/^order_\w+$/.test(b.payload?.payment?.entity?.order_id||'')&&/^pay_\w+$/.test(b.payload?.payment?.entity?.id||''),'Invalid capture',400)
+ if(b.event==='refund.processed')check(b.payload?.refund?.entity,'Invalid refund',400)
 if(b.event==='payment.captured'){
 let p=b.payload.payment.entity,r=await find(regs,'orderid',p.order_id)
 check(r,'Order not yet linked',409);await capture(r,p)}
 if(b.event==='refund.processed')await applyRefund(b.payload.refund.entity)
 return send({ok:true})}
-const text=(k,max=120,required=true)=>{let v=b[k];check(typeof v==='string'&&v.trim().length<=max&&(!required||v.trim()),'Check '+k);return v.trim()}
+const text=(k,max=120,required=true)=>{let v=b[k];check(typeof v==='string'&&!v.includes('\0')&&v.trim().length<=max&&(!required||v.trim()),'Check '+k);return v.trim()}
 
 const activity=table('activity'),cash=env.CASH_DESK==='yes'&&!enabled
 const record=async(kind,actor,subject,rowId=ID.unique())=>{
@@ -335,7 +344,8 @@ if(path==='/google-login'){
  return send({ok:true})
 }
 if(path==='/code')return send({error:'Refresh the page to sign in.'},410)
-if(['/waitlist','/refund-request','/register','/me','/signout','/identity','/team','/score'].includes(path)){
+let participantEmail
+if(['/verify','/reconcile-test','/waitlist','/refund-request','/register','/me','/signout','/identity','/team','/score'].includes(path)){
 const token=req.headers.cookie?.split(/;\s*/).find(x=>x.startsWith(member))?.slice(member.length)
 check(token,'Please sign in first.',401)
 let u
@@ -362,6 +372,7 @@ if(token.startsWith('g.')){
 }
 check(u?.emailVerification,'Please sign in with a verified email.',401)
 const email=u.email.toLowerCase()
+participantEmail=email
 const player='rush_'+digest(u.$id).slice(0,28)
 if(path==='/score'){
  check(Number.isInteger(b.score)&&b.score>0&&b.score<1e7,'Invalid score')
@@ -395,7 +406,7 @@ if(path==='/waitlist'){
  const eventRow=publicEvent(await get(events,event))
  check(eventRow.limit&&eventRow.category<4&&eventRow.state==='open','This event has no open waiting list.',409)
  check(!await maybe(activity,'cl_'+digest(JSON.stringify([event,email])))&&!await maybe(regs,digest(JSON.stringify([event,email]))),'Already reserved.',409)
- const seats=new Set((await list(activity,[Query.equal('subject',[event])])).filter(x=>x.kind==='seat').map(x=>x.actor))
+ const seats=new Set((await list(activity,[Query.equal('subject',[event]),Query.equal('kind',['seat'])])).map(x=>x.actor))
  for(const r of await list(regs,[Query.equal('event',[event])]))if(!['failed','refunded'].includes(r.status))seats.add(r.id)
  check(seats.size>=eventRow.limit,'Places are available. Use Register to book.',409)
  if(!existing)await record('wait',meKey,event,rowId)
@@ -461,7 +472,7 @@ if(path==='/me'){
  }))
  return {team:team.subject,members:people.length,captain,people}
  }
- const waiting=(await list(activity,[Query.equal('kind',['wait'])])).filter(x=>x.actor===meKey).map(x=>x.subject)
+ const waiting=(await list(activity,[Query.equal('kind',['wait']),Query.equal('actor',[meKey])])).map(x=>x.subject)
  return send({email,waiting,rows:await Promise.all(rows.filter(r=>r.email===email).map(async r=>{
  const valid=active(r),raw=await maybe(events,r.event),e=raw?publicEvent(raw):null
  const access=await privileges(r)
@@ -474,7 +485,7 @@ if(path==='/me'){
  return {access,entered,requested,resumable:checkout==='live'&&r.mode==='live'&&r.status==='pending'&&!!r.orderid&&e?.state==='open'&&orderWindow()&&r.fee===e.fee&&r.event!=='6b20f527001d9cce23b1',format:e?.format,category:e?.category,start:e?.start,end:e?.end,name:r.name,event:r.event,...(valid&&e?.category<=2&&e.format==='Team'?await roster(r.event):{}),id:r.passcode||r.id,title:r.title,fee:r.fee,status:r.status,mode:r.mode,schedule:e?.schedule,venue:e?.venue?.split(' [pin:')[0],qr:valid?await QRCode.toDataURL(r.passcode||r.id):null}
  }))})
 }
-check(email===text('email',200).toLowerCase(),'Use your signed-in email.')
+if(path==='/register')check(email===text('email',200).toLowerCase(),'Use your signed-in email.')
 }
 if(path==='/register'){
 const e=publicEvent(await get(events,text('event',36)))
@@ -482,6 +493,8 @@ const sandbox=!!e.fee&&mode==='test'
 const email=text('email',200).toLowerCase();const regularId=digest(JSON.stringify([e.id,email]))
 const legacy=await maybe(regs,regularId)
 const existing=legacy?.mode==='test'&&!sandbox?await maybe(regs,digest('real:'+regularId)):legacy
+// The verified account and event determine a stable registration key across devices.
+if(mode==='live'&&existing?.mode==='live'&&existing.status==='creating')check(false,'Order processing. Check Passport before retrying.',409)
 if(mode==='live'&&existing?.status==='pending'&&existing.mode==='live'&&existing.orderid){
  await reconcileOrder(existing)
  check(existing.status==='pending','Already paid. Open Passport for your QR.',409)
@@ -522,7 +535,7 @@ if(!already&&!sandbox){
  if(target.limit){
  const prior=await list(regs,[Query.equal('event',[target.id])])
  const used=new Set(prior.filter(r=>r.mode!=='test'&&!['refunded','failed'].includes(r.status)).map(r=>r.id))
- const locks=(await list(activity,[Query.equal('subject',[target.id])])).filter(a=>a.kind==='seat')
+ const locks=await list(activity,[Query.equal('subject',[target.id]),Query.equal('kind',['seat'])])
  const legacyTest=new Set(prior.filter(r=>r.mode==='test').map(r=>r.id))
  for(const lock of locks)if(!legacyTest.has(lock.actor))used.add(lock.actor)
  check(used.size<target.limit,target.title+' is full.',409)
@@ -572,6 +585,10 @@ check(o?.id&&o.amount===e.fee&&o.currency==='INR','Unexpected Razorpay order',50
 await put(regs,id,{orderid:o.id,status:'pending'})
 return send({id,reference:data.passcode,notes:paymentNotes(data),order:o.id,order_id:o.id,currency:'INR',key,amount:e.fee})
 }catch(err){
+ if(allowance&&!issuedOrder&&err.code!==401&&err.code!==409&&!(await maybe(logTable,'rej_'+allowance))){
+  await record('order_review',id,'Uncertain gateway response')
+  check(false,'Order needs review. Check Passport before retrying.',409)
+ }
  if(issuedOrder){
   await record('order_review',id,issuedOrder)
   check(false,'Order needs review. Check Passport before retrying.',409)
@@ -583,7 +600,7 @@ if(path==='/reconcile-test'){
  check(mode==='test','Unavailable',404)
  const id=text('id',36),order=text('order_id')
  const r=await maybe(regs,id)
- check(r?.mode==='test'&&r.orderid===order&&/^order_\w+$/.test(order),'Unavailable',404)
+ check(r?.email===participantEmail&&r.mode==='test'&&r.orderid===order&&/^order_\w+$/.test(order),'Unavailable',404)
  if(r.status==='pending'){
   await reconcileOrder(r)
   check(r.status==='paid','No confirmed test payment',409)
@@ -592,12 +609,13 @@ if(path==='/reconcile-test'){
 }
 if(path==='/verify'){
 const order=text('razorpay_order_id'),payment=text('razorpay_payment_id'),signature=text('razorpay_signature')
-let r=await get(regs,text('id',36))
+const r=await maybe(regs,text('id',36))
+check(r&&r.email===participantEmail,'Registration unavailable',404)
 check(Object.hasOwn(gateways,r.mode),'Gateway unavailable')
 mode=r.mode
 ;({secret,razor}=gateways[mode])
 check(enabled&&r.mode===mode&&r.orderid===order&&/^pay_\w+$/.test(payment)&&equal(mac(secret,r.orderid+'|'+payment),signature),'Cannot verify payment')
-const record=await gateway(()=>razor.payments.fetch(payment))
+const record=await gateway(()=>readWithBackoff(()=>razor.payments.fetch(payment)))
 check(record?.id===payment,'Payment not confirmed',409)
 await capture(r,record)
 return send({status:(await get(regs,r.id)).status})}
@@ -609,9 +627,12 @@ if('response' in auth)return auth.response
 const {user,role,scope}=auth
 const full=role==='admin'
 if(path==='/dashboard' && (role==='finance'||role==='registration')){
- const rows=(await list(regs,[Query.orderDesc('$createdAt')])).map(row=>deskRow(row,role))
+ const cursor=b.after?text('after',36):''
+ const page=await db.listRows({...regs,queries:[Query.orderDesc('$createdAt'),Query.limit(100),...(cursor?[Query.cursorAfter(cursor)]:[])]})
+ const rows=page.rows.map(row=>deskRow(clean(row),role))
+ const next=rows.length===100?page.rows.at(-1).$id:null
  await record('desk_view',user.$id,role)
- return send({role,deskRows:rows,events:[],rows:[],logs:[],mode:cash?'cash':checkout})
+ return send({role,next,deskRows:rows,events:[],rows:[],logs:[],mode:cash?'cash':checkout})
 }
 if(scope?.length){
  if(path==='/save'){
@@ -783,7 +804,7 @@ if(!full){
  const entries=await list(events,[Query.equal('state',['open','closed','draft','archive'])])
  return send({scope,mode,events:entries.filter(e=>scope.includes(e.category)).map(parseEvent),rows:[],logs:[]})
 }
-const paged=path==='/dashboard'&&b.paged===true
+const paged=path==='/dashboard'
 const after=paged&&b.after?text('after',36):''
 const chunk=async()=>{const result=await db.listRows({...regs,queries:[Query.orderDesc('$createdAt'),Query.limit(100),...(after?[Query.cursorAfter(after)]:[])]});return result.rows.map(clean)}
 const [entries,rows]=await Promise.all([after?[]:list(events,[Query.equal('state',['open','draft','closed','archive']),Query.orderDesc('$createdAt')]),paged?chunk():list(regs,[Query.orderDesc('$createdAt')])])

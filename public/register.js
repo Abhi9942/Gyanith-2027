@@ -8,7 +8,7 @@ if(location.protocol==='file:'){
 const a=document.createElement('a');a.href='http://127.0.0.1:3210/';a.textContent='Open registration site ↗';a.className='pill'
 document.querySelector('[data-id="3"]').replaceWith(a);return}
 const box=document.querySelector('dialog div'),dialog=document.querySelector('dialog'),escape=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),money=n=>n?'₹'+(n/100).toLocaleString('en-IN'):'Free'
-const request=async(path,b)=>{let r=await fetch(path,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});let o=await r.json();if(!r.ok)throw Object.assign(Error(o.error),{status:r.status});return o}
+const request=async(path,b)=>{let r=await fetch(path,b?{signal:AbortSignal.timeout(30000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{signal:AbortSignal.timeout(15000)});let o=await r.json();if(!r.ok)throw Object.assign(Error(o.error),{status:r.status});return o}
 const display=html=>{box.innerHTML=html;if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
 const heading=['Competitions','Workshops','Gaming & strategy','Registration']
 let seq=0
@@ -70,7 +70,8 @@ ev.preventDefault();let btn=f.querySelector('button:not([type])'),msg=f.querySel
 btn.disabled=true
 let fields=Object.fromEntries(new FormData(f)),ref=''
 try{
-if(e.fee&&mode!=="cash"&&!window.Razorpay)await new Promise((ok,no)=>{let s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=ok;s.onerror=()=>no(Error('Cannot load Razorpay.'));document.head.append(s)})
+if(e.fee&&mode!=="cash"&&!window.Razorpay)await new Promise((ok,no)=>{let s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';const timer=setTimeout(()=>{s.remove();no(Error('Razorpay took too long to load. Please retry.'))},15000)
+s.onload=()=>{clearTimeout(timer);ok()};s.onerror=()=>{clearTimeout(timer);no(Error('Cannot load Razorpay.'))};document.head.append(s)})
 let o=await request('/register',{...fields,event:e.id,fee:e.fee,checkout:mode,revision:e.revision})
 ref=o.reference||o.id
 const result=title=>display('<small>Gyanith</small><h2>'+title+'</h2><p>'+escape(e.title)+' · '+money(e.fee)+'</p><p>Reference · '+(o.reference||o.id)+'</p><a class="pill" href="/login">My passes ↗</a> <a href="/my">My schedule ↗</a>')

@@ -87,3 +87,14 @@ assert.equal(secondPage.body.next,null)
 assert.equal((await call('/dashboard',{paged:true,after:firstPage.body.next})).status,401)
 TablesDB.prototype.listRows=previousList
 
+
+assert.equal((await call('/register',[],member)).status,400)
+assert.equal((await call('/register',{...booking,name:'Bad\0name'},member)).status,400)
+let tries=0
+Account.prototype.createSession=async()=>{tries++;throw Error('invalid')}
+for(let i=0;i<5;i++)assert.equal((await call('/confirm',{code:'111111'},'__Host-otp=failed')).status,401)
+assert.equal((await call('/confirm',{code:'111111'},'__Host-otp=failed')).status,429)
+assert.equal(tries,5)
+
+const badRequest=await main({req:{method:'POST',path:'/register',headers:{origin:process.env.PUBLIC_ORIGIN,'content-type':'application/json','x-appwrite-key':'stub'},bodyText:'{'},res:{json:reply},error:console.error})
+assert.equal(badRequest.status,400)
