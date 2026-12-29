@@ -7,7 +7,7 @@ export default {
     const aliases = {
       "/home": "/", "/passes": "/tickets", "/proshows": "/proshow",
       "/discover": "/events", "/discover/:id": "/events/:id",
-      "/guide": "/contact", "/profile": "/shortlist",
+      "/guide": "/contact", "/profile": "/login",
       "/terms-and-conditions": "/terms", "/privacy-policy": "/privacy",
       "/cancellation-policy": "/terms", "/refund-policy": "/terms",
     };
