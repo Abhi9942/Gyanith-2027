@@ -1,3 +1,4 @@
+import legal from './server/legal.generated.json'
 import { NextRequest, NextResponse } from "next/server";
 import { securityHeaders } from "./server/headers";
 import { randomBytes } from "node:crypto";
@@ -6,6 +7,16 @@ export function proxy(request: NextRequest) {
     return NextResponse.rewrite(new URL("/api/admin-session", request.url));
   if (request.method === "POST" && request.nextUrl.pathname === "/team")
     return NextResponse.rewrite(new URL("/api/team-action", request.url));
+  if (['/terms','/privacy'].includes(request.nextUrl.pathname) &&
+      ['HEAD','GET'].includes(request.method) && !request.headers.has('rsc')) {
+    const page=new NextResponse(request.method==='HEAD'?null:legal[request.nextUrl.pathname as keyof typeof legal])
+    page.headers.set('content-type','text/html; charset=utf-8')
+    for(const [name,value] of Object.entries(securityHeaders)) page.headers.set(name,value)
+    page.headers.set('content-security-policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+    page.headers.set('cache-control','public, max-age=300, s-maxage=3600, stale-while-revalidate=600')
+    page.headers.set('vary','RSC')
+    return page
+  }
   const nonce = randomBytes(18).toString("base64");
   const dev = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
   const policy =

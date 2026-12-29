@@ -204,7 +204,8 @@ export async function createCity(canvas){
   const b=await r.arrayBuffer()
   return new Uint8Array(b)[0]===31?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b
  })
- const [buf,stone,rough,...posters]=await Promise.all([data,tex('/stone.jpg'),tex('/rain-normal.jpg'),tex('/passes.webp'),tex('/register.webp')])
+ const textureWidth=matchMedia('(max-width: 820px), (pointer:coarse)').matches?768:1536
+ const [buf,stone,rough,...posters]=await Promise.all([data,tex('/stone-'+textureWidth+'.webp'),tex('/rain-normal-'+textureWidth+'.webp'),tex('/passes.webp'),tex('/register.webp')])
  const scene=new T.Scene(),renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap

@@ -358,7 +358,7 @@ function loadCity(){
 if(!window.DecompressionStream)fallback()
 else {
  const timeout=setTimeout(()=>{if(loading)fallback()},15000)
- Promise.all([import('./rail.js?v=light19'),import('./afterhours.js?v=light19')])
+ Promise.all([import('./rail.js?v=light19'),import('./afterhours.js?v=perf1')])
  .then(([rail,city])=>{railView=rail.railView;return city.createCity(canvas)})
  .then(render=>{
  clearTimeout(timeout)
