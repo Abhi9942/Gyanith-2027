@@ -76,6 +76,9 @@ axios.defaults.adapter=async config=>{
  return {data:config.url.endsWith('/orders')?{...payment,id:payment.order_id}:payment}
 }
 const gatewayMain=(await import('../server/main.mjs?test')).default
+TablesDB.prototype.deleteRow=async({tableId,rowId})=>rows[tableId].delete(rowId)
+import {mockTransactions} from './mock-transactions.mjs'
+mockTransactions(TablesDB,rows)
 const payment={amount:2000,currency:'INR',status:'captured',id:'pay_mock',order_id:'order_mock'}
 
 const sign=(k,v)=>createHmac('sha256',k).update(v).digest('hex')
@@ -119,7 +122,7 @@ assert.equal((await gatewayCall('/verify',verify)).body.status,'paid')
 assert.equal((await gatewayCall('/me',{})).body.rows.at(-1).qr,null)
 console.log('Mock gateway passed')
 
-TablesDB.prototype.deleteRow=async({tableId,rowId})=>rows[tableId].delete(rowId)
+
 actor='admin'
 for(const n of ['aa','bb','cc']) rows.events.set(n,{...rows.events.get(event),$id:n,title:n,details:n==='bb'?'Test\n@gy:{"limit":1}':'Test'})
 const plan={slot:'1',title:'Weekend',details:'Two events',fee:0,state:'open',includes:['aa','bb']}
