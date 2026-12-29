@@ -75,6 +75,9 @@ axios.defaults.adapter=async config=>{
  return {data:config.url.endsWith('/orders')?{...payment,id:payment.order_id}:payment}
 }
 const gatewayMain=(await import('../server/main.mjs?test')).default
+TablesDB.prototype.deleteRow=async({tableId,rowId})=>rows[tableId].delete(rowId)
+import {mockTransactions} from './mock-transactions.mjs'
+mockTransactions(TablesDB,rows)
 const payment={amount:2000,currency:'INR',status:'captured',id:'pay_mock',order_id:'order_mock'}
 
 const sign=(k,v)=>createHmac('sha256',k).update(v).digest('hex')
@@ -101,13 +104,21 @@ assert.equal((await gatewayCall('/verify',verify)).status,409)
 payment.amount=2000
 const hook={event:'payment.captured',payload:{payment:{entity:payment}}}
 assert.equal((await gatewayCall('/webhook',hook,'wrong')).status,403)
-assert.equal((await gatewayCall('/webhook',hook,sign('hook',JSON.stringify(hook)))).status,200)
+const deliver=data=>gatewayCall('/webhook',data,sign('hook',JSON.stringify(data)))
+const earlyRefund={event:'refund.processed',payload:{refund:{entity:{id:'rfnd_early',payment_id:payment.id,amount:payment.amount}}}}
+assert.equal((await deliver(earlyRefund)).status,409)
+const callbacks=await Promise.all([gatewayCall('/verify',verify),...Array.from({length:6},()=>deliver(hook))])
+assert.ok(callbacks.every(x=>x.status===200))
+const countKind=k=>[...rows.activity.values()].filter(a=>a.kind===k).length
+assert.equal(countKind('capture_order'),1)
+assert.equal(countKind('capture_pay'),1)
+assert.equal((await deliver({...hook,payload:{payment:{entity:{...payment,id:'pay_other'}}}})).status,409)
 assert.equal(rows.registrations.get(verify.id).status,'paid')
 assert.equal((await gatewayCall('/verify',verify)).body.status,'paid')
 assert.equal((await gatewayCall('/me',{})).body.rows.at(-1).qr,null)
 console.log('Mock gateway passed')
 
-TablesDB.prototype.deleteRow=async({tableId,rowId})=>rows[tableId].delete(rowId)
+
 actor='admin'
 for(const n of ['aa','bb','cc']) rows.events.set(n,{...rows.events.get(event),$id:n,title:n,details:n==='bb'?'Test\n@gy:{"limit":1}':'Test'})
 const plan={slot:'1',title:'Weekend',details:'Two events',fee:0,state:'open',includes:['aa','bb']}
@@ -162,9 +173,36 @@ userAs('starter','test@example.org')
 const memberInfo=(await call('/me',{},member)).body.rows.find(x=>x.event===passDef.id).access.find(x=>x.id==='aa')
 assert.equal((await call('/team',{event:'aa',remove:memberInfo.people.find(x=>!x.self).key},member)).status,200)
 assert.equal((await gatewayCall('/refund-request',{event:'gateway'})).status,200)
-const refund={event:'refund.processed',payload:{refund:{entity:{amount:payment.amount,payment_id:payment.id}}}}
+const refund={event:'refund.processed',payload:{refund:{entity:{id:'rfnd_mock',amount:payment.amount,payment_id:payment.id}}}}
 assert.equal((await gatewayCall('/webhook',refund,'bad')).status,403)
-assert.equal((await gatewayCall('/webhook',refund,sign('hook',JSON.stringify(refund)))).status,200)
+const part=(id,amount)=>({event:'refund.processed',payload:{refund:{entity:{id,amount,payment_id:payment.id}}}})
+const seat={$id:'seat_test',kind:'seat',subject:'gateway',actor:verify.id}
+rows.activity.set(seat.$id,seat)
+TablesDB.prototype.failCommit=true
+assert.equal((await deliver(refund)).status,500)
+assert.equal(rows.registrations.get(verify.id).status,'paid')
+assert.equal(countKind('refund_done'),0)
+assert.ok(rows.activity.has(seat.$id))
+const one=part('rfnd_one',500),two=part('rfnd_two',1500)
+const fullSnapshot=structuredClone(rows)
+const duplicateFull=await Promise.all([deliver(refund),deliver(refund),deliver(refund)])
+assert.ok(duplicateFull.every(x=>x.status===200))
+assert.equal(countKind('refund_done'),1)
+assert.equal(rows.registrations.get(verify.id).status,'refunded')
+assert.ok(!rows.activity.has(seat.$id))
+Object.assign(rows,fullSnapshot)
+const results=await Promise.all([deliver(one),deliver(two),deliver(one),deliver(two)])
+assert.ok(results.every(x=>x.status===200))
+assert.equal(countKind('refund_done'),2)
+assert.equal(rows.registrations.get(verify.id).status,'refunded')
+assert.ok(!rows.activity.has(seat.$id))
+rows.activity.set(seat.$id,seat)
+assert.equal((await deliver(two)).status,200)
+assert.ok(rows.activity.has(seat.$id))
+assert.equal((await deliver(hook)).status,200)
+assert.equal(rows.registrations.get(verify.id).status,'refunded')
+assert.equal((await deliver(part('rfnd_one',100))).status,409)
+console.log('Concurrent capture, rollback, split refunds and replay tests passed')
 assert.equal((await gatewayCall('/me',{})).body.rows.find(r=>r.event==='gateway').status,'refunded')
 process.env.COMMITTEE_SCOPES=JSON.stringify({organiser:[4]})
 userAs('organiser','organiser@example.org')
