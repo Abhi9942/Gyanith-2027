@@ -24,7 +24,7 @@ function Main() {
       <h2>{"Registration and attendance"}</h2>
       <p>
         {
-          "We collect your name, college, email and phone number for event registration, eligibility checks and festival communications. We store pass and team details, payment references and status, QR identifiers, check-ins and certificate records. Festival staff use this information to manage bookings, resolve issues and verify entry. Keep your QR code private."
+          "We store your name, verified email, phone, school or college, district, state, date of birth and gender selection in a private participant profile for registration and eligibility checks. A unique Gyanith ID identifies your profile. If you enable group bookings, signed-in participants with that ID can see your name and book a place for you. Disable this option in Edit profile to prevent new group bookings. Your Gyanith ID cannot be used as an entry QR. We store pass and team details, payment references and status, QR identifiers, check-ins and certificate records. Festival staff use this information to manage bookings, resolve issues and verify entry. Keep your QR code private."
         }
       </p>
       {"\n"}

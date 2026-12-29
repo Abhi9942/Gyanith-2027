@@ -208,7 +208,7 @@ function detail(e){
  const tabs=['About','Rules','FAQ']
  const link=(url,text)=>/^https:\/\//i.test(url||'')?`<a class="resource" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${text} ↗</a>`:''
  const reserve=active(e)&&!m.offline&&!booked(e)
- const faq=[['How do I enter?',e.format==='Team'?'Each member registers separately. Create or join your team in Passport after registration.':'Register with your own email and use your Passport for entry.'],['Where is my entry pass?','Confirmed entries appear in Passport. Preview bookings do not issue passes.'],...(e.faq||'').split('\n').filter(Boolean).map(v=>v.includes('|')?[v.split('|')[0],v.slice(v.indexOf('|')+1)]:['More information',v])]
+ const faq=[['How do I enter?',e.format==='Team'?'The captain adds each member by Gyanith ID. One fee covers the team. Each member gets a separate entry QR.':'Register with your own email and use your Passport for entry.'],['Where is my entry pass?','Confirmed entries appear in Passport. Preview bookings do not issue passes.'],...(e.faq||'').split('\n').filter(Boolean).map(v=>v.includes('|')?[v.split('|')[0],v.slice(v.indexOf('|')+1)]:['More information',v])]
  const text=tab==='About'?`<p>${esc(e.details)}</p>${link(e.link,'More information')}${e.venue?`<a class="resource" href="/map/${encodeURIComponent(e.id)}">View on map ↗</a>`:''}`:tab==='Rules'?`<p>${esc(e.rules||'The organiser has not published additional rules.')}</p>${link(e.rulebook,'Open rulebook')}`:faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')
  return `<div class="detail">
  <div class="panorama"><canvas class="coast" aria-hidden="true"></canvas>
@@ -217,7 +217,7 @@ function detail(e){
  <div class="split"><section><nav aria-label="Event information">${tabs.map(t=>`<button data-action="tab" data-id="${t}" aria-pressed="${t===tab}">${t}</button>`).join('')}</nav><div class="text">${text}</div></section>
  <aside><div class="purchaseTitle"><h2>Registration</h2>${cartButton()}</div><dl>${item('Date',valid(e.start)?when(e.start):schedule(e))}${item('Start time',valid(e.start)?when(e.start,true)+' IST':'')}${item('Duration',duration(e))}${item('Venue',m.venue(e))}${item('Entry',e.format)}${item('Prize pool',e.prize)}${item('Capacity',e.limit)}${item('Closes',valid(e.deadline)?when(e.deadline)+' · '+when(e.deadline,true):'')}</dl>
  ${e.regularFee?`<p>Early bird until ${when(e.earlyUntil)}, ${when(e.earlyUntil,true)} IST</p>`:''}
- <div class="buy"><span><small>Per person</small><b>${cost(e)}</b></span>${action(e)}
+ <div class="buy"><span><small>${e.format==='Team'?'Per team':'Per person'}</small><b>${cost(e)}</b></span>${action(e)}
  ${reserve?`<button data-action="add" data-id="${esc(e.id)}" aria-label="Add to cart">${icon('cart')}<span>${cart.includes(e.id)?'View cart':'Add to cart'}</span></button>`:''}</div></aside></div></div></div>`
 }
 function setCart(ids){
@@ -239,7 +239,8 @@ function cartPanel(){
  ${e?action(e):''}</div>`).join('')}
  <div class="total">Total remaining <strong>${money(entries.reduce((n,e)=>n+e.fee,0))}</strong></div>
  ${conflicts.map(x=>`<p class="conflict">${esc(x)}</p>`).join('')}
- <p>Register for each item separately. A cart does not reserve a seat.</p>
+ <p>A cart does not reserve seats. Confirm team members before payment.</p>
+ ${!m.preview&&!m.offline&&entries.length?'<a class="solid" href="/login?cart='+encodeURIComponent(entries.map(e=>e.id).join(','))+'">Review cart →</a>':''}
  <button class="wide" data-action="close">Continue exploring</button>`:'<p>Your cart is empty.</p><button class="solid" data-action="close">Explore listings</button>')
 }
 function onClick(ev){
