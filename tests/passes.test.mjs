@@ -1,3 +1,4 @@
+import {proofId} from '../server/staff.mjs'
 import assert from 'node:assert/strict'
 import {TablesDB,Account} from 'node-appwrite'
 import main from '../server/main.mjs'
@@ -22,6 +23,11 @@ async function call(path,data,cookie=''){
 // Page and asset checks are in smoke.mjs.
 assert.equal((await call('/dashboard',{})).status,401)
 const cookie='__Host-gyanith=stub'
+// Model previously completed MFA for the identities used in this fixture.
+for(const id of ['admin','gate','organiser','additional-organiser']){
+ const key=proofId(id,'stub')
+ rows.activity.set(key,{$id:key,kind:'staff_login',actor:id,subject:'password + email',at:new Date().toISOString()})
+}
 assert.equal((await call('/save',{category:1,title:'Demo',details:'Test',schedule:'',venue:'',fee:0,state:'open'},cookie)).status,200)
 let event=(await call('/api/events')).body.events[0].id
 const booking={event,name:'Test',email:'test@example.org',college:'Demo',phone:'0000000000',fee:0}
@@ -59,6 +65,7 @@ assert.ok((await call('/me',{},member)).body.rows[1].qr)
 console.log('Mock workflow passed')
 
 import {createHmac} from 'node:crypto'
+rows.activity.set('gateway_mode',{$id:'gateway_mode',kind:'gateway',subject:'test'})
 Object.assign(process.env,{ENABLE_GATEWAY:'yes',RAZORPAY_KEY_ID:'rzp_test_dummy',RAZORPAY_KEY_SECRET:'dummy',RAZORPAY_WEBHOOK_SECRET:'hook'})
 import {createRequire} from 'node:module'
 const axios=createRequire(import.meta.url)('axios')
@@ -149,6 +156,7 @@ const realNow=Date.now
 Date.now=()=>Date.parse('2027-01-01T00:00:00Z')
 try{
 Object.assign(process.env,{RAZORPAY_LIVE_KEY_ID:'rzp_live_dummy',RAZORPAY_LIVE_KEY_SECRET:'dummy',ALLOW_LIVE:'yes',UPI_ORDER_BUDGET_PAISE:'2000'})
+rows.activity.get('gateway_mode').subject='live'
 const liveMock=(await import('../server/main.mjs?guard-test')).default
 const liveCall=(path,data)=>liveMock({req:{method:'POST',path,bodyText:JSON.stringify(data),headers:{cookie:member,origin:process.env.PUBLIC_ORIGIN,'content-type':'application/json','x-appwrite-key':'stub'}},res:{json:reply},error:console.error})
 const attempt=event=>liveCall('/register',{...paid,email:'next@example.org',event})

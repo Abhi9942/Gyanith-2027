@@ -12,3 +12,8 @@
 #plans{@apply grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}#plans .box{margin:0;align-self:start}#plans h2{margin:10px 0}#plans fieldset{border:1px solid #ffffff25;border-radius:12px;padding:12px;margin:14px 0;max-height:345px;overflow:auto}#plans input[type=checkbox]{width:18px;height:18px;accent-color:coral;margin:0 9px 0 0}#plans fieldset label{@apply flex;@apply items-center;font-size:14px;line-height:1.45}#plans output{@apply block;color:#ffbf85;margin:12px 0}#doorChoice{margin:12px 0}#verifyOrg{margin:14px 0}
 #verifyOrg[hidden]{display:none}
 #sendOrgCode{border:1px solid currentColor;padding:9px 14px;margin:4px 0 12px}
+
+#deskRows{overflow:auto}#deskRows button{margin:12px 12px 0 0}
+#history{overflow-wrap:anywhere}#history strong{font-size:.8rem;letter-spacing:.05em}
+.level-warning{color:#ffcf78}.level-critical{color:#ff9686}.level-notice{color:#a9d8ff}
+#login [hidden],#staffDesk[hidden],#cashReceipt[hidden]{display:none!important}

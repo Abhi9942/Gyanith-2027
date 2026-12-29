@@ -1,3 +1,4 @@
+import {authenticateStaff,deskRow,severity,securityKinds} from './staff.mjs'
 function replayRun(seed,steps,moves){
  if(!Number.isInteger(seed)||seed<0||seed>=4294967296||!Number.isInteger(steps)||steps<1||steps>108000||!Array.isArray(moves)||moves.length>7000)return -1
  let time=0,dist=0,pos=0,lane=0,bonus=0,score=0,next=13,rows=[],cursor=0
@@ -65,14 +66,6 @@ const client=()=>new Client().setEndpoint(env.APPWRITE_FUNCTION_API_ENDPOINT).se
 const table=tableId=>({databaseId:'gyanith',tableId})
 const events=table('events'),regs=table('registrations')
 const clean=row=>({...Object.fromEntries(Object.entries(row).filter(([k])=>!k.startsWith('$'))),id:row.$id})
-const gate=id=>!!id&&(env.GATE_USER_IDS||"").split(",").map(x=>x.trim()).includes(id)
-const committee=id=>{
- if(!id)return []
- try{const scope=JSON.parse(env.COMMITTEE_SCOPES||'{}')[id];return Array.isArray(scope)?scope.filter(c=>Number.isInteger(c)&&c>=0&&c<=13):[]}catch{return []}
-}
-// Keep additional organisers independently revocable when the original list is a write-only Site secret.
-const allowed=id=>!!id&&[env.ADMIN_USER_IDS,env.ORGANISER_USER_IDS].some(list=>
- (list||'').split(',').some(value=>value.trim()===id))
 let catalogueFlight
 export default async function main({req,res,error}){
 const headers={'strict-transport-security':'max-age=31536000','permissions-policy':'microphone=(), geolocation=(self), camera=(self)','content-security-policy':"base-uri 'self'; object-src 'none'; frame-ancestors 'none'","content-security-policy-report-only":"default-src 'self'; img-src 'self' https: data: blob:; script-src 'self' https://accounts.google.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src https:; connect-src 'self' https://accounts.google.com https://*.razorpay.com",'cache-control':'no-store','x-frame-options':'DENY','x-content-type-options':'nosniff','referrer-policy':'same-origin'}
@@ -182,7 +175,7 @@ async function recoverOrders(rows){
 }
 const gatewayTable=table('activity')
 const setting=['/api/events','/register','/dashboard','/gateway','/save-pass','/me','/reconcile-test','/save','/delete'].includes(path)?await maybe(gatewayTable,'gateway_mode'):null
-const checkout=setting?(Object.hasOwn(gateways,setting.subject)?setting.subject:'off'):preferred
+const checkout=setting&&Object.hasOwn(gateways,setting.subject)?setting.subject:'off'
 let mode=path==='/webhook'?preferred:checkout
 let {key,secret,hook,razor}=gateways[mode]||{}
 if(path==='/api/events'&&req.method==='GET'){
@@ -556,34 +549,19 @@ const record=await gateway(()=>razor.payments.fetch(payment))
 check(record?.id===payment,'Payment not confirmed',409)
 await capture(r,record)
 return send({status:(await get(regs,r.id)).status})}
-const cookie='__Host-gyanith=',flags='; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age='
-if(path==='/login'){
-let session
-try{session=await new Account(admin).createEmailPasswordSession({email:text('email',254),password:b.password})}catch{check(false,'Sign in failed',401)}
-const signedIn=new Account(client().setSession(session.secret))
-const eligible=allowed(session.userId)||gate(session.userId)||committee(session.userId).length
-if(eligible&&!(await signedIn.get()).emailVerification){
- await signedIn.deleteSession({sessionId:'current'})
- return send({verify:true})
+const auth=await authenticateStaff({
+ path,body:b,admin,client,token:cookieValue('__Host-gyanith='),record,
+ read:id=>maybe(activity,id),check,headers,send
+})
+if('response' in auth)return auth.response
+const {user,role,scope}=auth
+const full=role==='admin'
+if(path==='/dashboard' && (role==='finance'||role==='registration')){
+ const rows=(await list(regs,[Query.orderDesc('$createdAt')])).map(row=>deskRow(row,role))
+ await record('desk_view',user.$id,role)
+ return send({role,deskRows:rows,events:[],rows:[],logs:[],mode:cash?'cash':checkout})
 }
-if(!eligible){
-await new Account(client().setSession(session.secret)).deleteSession({sessionId:'current'})
-check(false,'Sign in failed',401)}
-headers['set-cookie']=cookie+encodeURIComponent(session.secret)+flags+'28800'
-return send({ok:true})}
-let token=req.headers.cookie?.split(/;\s*/).find(s=>s.startsWith(cookie))?.slice(cookie.length)
-check(token,'Sign in',401)
-let account=new Account(client().setSession(decodeURIComponent(token)))
-let user=await account.get().catch(()=>null)
-check(user?.emailVerification&&(allowed(user?.$id)||gate(user?.$id)||committee(user?.$id).length),'Sign in',401)
-if(path==='/logout'){
-await account.deleteSession({sessionId:'current'})
-headers['set-cookie']=cookie+flags+'0'
-return send({ok:true})}
-
-const full=allowed(user.$id),scope=full?null:committee(user.$id)
 if(scope?.length){
- check(['/dashboard','/save','/logout'].includes(path),'Outside your committee permissions.',403)
  if(path==='/save'){
  check(scope.includes(b.category),'Category outside your committee.',403)
  if(b.id)check(scope.includes((await get(events,text('id',36))).category),'Event outside your committee.',403)
@@ -615,12 +593,12 @@ if(path==='/admit'){
 check(valid,'Registration is not confirmed',409)
 await record('entry',user.$id,id,'in_'+id)
 return send({ok:true})}
-check(full&&cash&&r.mode==='cash'&&r.status==='pending'&&r.fee===b.fee,'Cash collection unavailable',403)
+check((full||role==='finance')&&cash&&r.mode==='cash'&&r.status==='pending'&&r.fee===b.fee,'Cash collection unavailable',403)
 const receipt=await db.getRow({...activity,rowId:'cs_'+id}).catch(e=>{if(e.code!==404)throw e})
 if(!receipt)await record('cash',user.$id,id,'cs_'+id)
 await put(regs,id,{status:'paid',payment:'cash_'+id})
 return send({ok:true})}
-if(!full&&!scope.length){check(path==='/dashboard','Admin access required',403);return send({gate:true,events:[],rows:[],mode,logs:[]})}
+if(role==='gate'){check(path==='/dashboard','Admin access required',403);return send({gate:true,events:[],rows:[],mode,logs:[]})}
 if(path==='/gateway'){
  check(full,'Admin access required',403)
  const subject=text('mode',4)
@@ -765,12 +743,17 @@ if(path==='/dashboard'){
  await recoverOrders([...due.slice(start),...due.slice(0,start)])
 }
 const logs=await list(activity,[Query.equal('kind',['entry','cash','save','delete','refund_request','gateway_changed','gateway_request','order_review']),Query.orderDesc('$createdAt')])
+const security=await db.listRows({...activity,queries:[Query.equal('kind',securityKinds),Query.orderDesc('$createdAt'),Query.limit(100)]})
+const audit=[...logs,...security.rows.map(clean)].map(({kind,actor,subject,at})=>({
+ kind,actor,subject,at,severity:severity(kind)
+})).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))
 const refunds=new Set(logs.filter(x=>x.kind==='refund_request').map(x=>x.actor))
 const admitted=new Map(logs.filter(x=>x.kind==='entry').map(x=>[x.subject,x.at]))
 const teams=new Map((await list(activity,[Query.equal('kind',['team'])])).map(t=>[t.actor,t.subject]))
 const waiting=await list(activity,[Query.equal('kind',['wait']),Query.orderAsc('$createdAt')])
 const queue=waiting.map(x=>({event:x.subject,at:x.at,code:x.id.slice(-8)}))
-return send({next,teamIndex:next?[...teams]:undefined,queue,events:entries.map(parseEvent),rows:rows.map(r=>({...r,refundRequested:refunds.has(r.id),team:teams.get(r.id)||'',entered:admitted.get(r.id)||''})),configured:Object.keys(gateways),mode:cash?'cash':checkout,logs})
+const configured=Object.keys(gateways)
+return send({next,teamIndex:next?[...teams]:undefined,queue,events:entries.map(parseEvent),rows:rows.map(r=>({...r,refundRequested:refunds.has(r.id),team:teams.get(r.id)||'',entered:admitted.get(r.id)||''})),configured,mode:cash?'cash':checkout,logs:audit})
 }catch(e){
 if(!e.msg)error('Request failed '+(e.type||'unknown'))
 return send({error:e.msg||'Request failed. Please retry.'},e.msg?e.code:500)}
