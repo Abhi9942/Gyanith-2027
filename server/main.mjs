@@ -1,3 +1,4 @@
+import {participants} from './participants.mjs'
 import {BoundedClient,readWithBackoff} from './network.mjs'
 import {authenticateStaff,deskRow,severity,securityKinds} from './staff.mjs'
 function replayRun(seed,steps,moves){
@@ -214,6 +215,10 @@ async function settle(row, apply){
   }
  }
 }
+async function children(t,id){
+ const orderid='group_'+id
+ return (await list(t,[Query.equal('orderid',[orderid])])).filter(row=>row.orderid===orderid)
+}
 async function capture(r,p,modeForOrder=mode){
  if(modeForOrder==='live')check(p.method==='upi'&&p.international===false&&p.amount_refunded===0,'Payment needs organiser review.',409)
  check(r&&p.order_id===r.orderid&&p.currency==='INR'&&r.fee===p.amount&&p.status==='captured'&&p.id&&r.mode===modeForOrder,'Payment not confirmed',409)
@@ -226,6 +231,10 @@ async function capture(r,p,modeForOrder=mode){
   check(!current.payment||current.payment===p.id,'Payment conflict',409)
   await receipt('po_'+digest([modeForOrder,p.order_id].join(':')),'capture_order',digest(p.id))
   await receipt('pp_'+digest([modeForOrder,p.id].join(':')),'capture_pay',digest(p.order_id))
+  for(const child of await children(registrations,current.id)){
+   check(child.mode===current.mode&&child.status==='creating','Group entry needs review.',409)
+   await put(registrations,child.id,{status:'paid'})
+  }
   await put(registrations,current.id,{status:'paid',payment:p.id})
   return true
  })
@@ -252,15 +261,18 @@ async function applyRefund(f){
   // Concurrent partial refunds cannot both advance the same prior balance.
   await receipt('ps_'+digest(r.id+':'+before),'refund_step',String(total))
   await receipt(key,'refund_done',String(f.amount))
-  await put(registrations,r.id,{status:total===r.fee?'refunded':'review'})
-  if(total!==r.fee)return true
-  const target=isPass(r.event)?parseEvent(await get({...events,transactionId:ledger.transactionId},r.event)).includes:[r.event]
-  const locks=await list(ledger,[Query.equal('actor',[r.id]),Query.equal('kind',['seat'])])
+  const fullRefund=total===r.fee
+  for(const row of [r,...await children(registrations,r.id)]){
+   await put(registrations,row.id,{status:fullRefund?'refunded':'review'})
+   if(!fullRefund)continue
+  const target=isPass(row.event)?parseEvent(await get({...events,transactionId:ledger.transactionId},row.event)).includes:[row.event]
+  const locks=await list(ledger,[Query.equal('actor',[row.id]),Query.equal('kind',['seat'])])
   for(const lock of locks)await db.deleteRow({...ledger,rowId:lock.id})
   for(const event of new Set(target)){
-   const memberId='tm_'+digest(JSON.stringify([event,r.email]))
+   const memberId='tm_'+digest(JSON.stringify([event,row.email]))
    const member=await maybe(ledger,memberId)
    if(member?.kind==='team'&&member.actor===memberId.slice(3))await db.deleteRow({...ledger,rowId:memberId})
+  }
   }
   return true
  })
@@ -283,7 +295,7 @@ async function recoverOrders(rows){
  await Promise.all(pending.slice(0,3).map(r=>reconcileOrder(r).catch(()=>error('Order status unavailable'))))
 }
 const gatewayTable=table('activity')
-const setting=['/api/events','/register','/dashboard','/gateway','/save-pass','/me','/reconcile-test','/save','/delete'].includes(path)?await maybe(gatewayTable,'gateway_mode'):null
+const setting=['/checkout','/resume-order','/api/events','/register','/dashboard','/gateway','/save-pass','/me','/reconcile-test','/save','/delete'].includes(path)?await maybe(gatewayTable,'gateway_mode'):null
 const checkout=setting&&Object.hasOwn(gateways,setting.subject)?setting.subject:'off'
 let mode=path==='/webhook'?preferred:checkout
 let {key,secret,hook,razor}=gateways[mode]||{}
@@ -383,8 +395,75 @@ if(path==='/google-login'){
  return send({ok:true})
 }
 if(path==='/code')return send({error:'Refresh the page to sign in.'},410)
+async function reserveSeats(targets,bundle,email,id,held){
+ for(const target of targets.sort((a,b)=>a.id.localeCompare(b.id))){
+ check(target.category<4&&target.state==='open','One of the selected events is no longer open.',409)
+ const single=digest(JSON.stringify([target.id,email]))
+ check(!retiredListing(target),'A selected event is closed.',409)
+ const previous=await maybe(regs,single)
+ if(bundle)check(!previous||previous.mode==='test'&&!await maybe(regs,digest('real:'+single)),'You already have a registration for '+target.title,409)
+ const oldClaim=await maybe(activity,'cl_'+single)
+ const oldTest=oldClaim&&(await maybe(regs,oldClaim.actor))?.mode==='test'
+ const claim=(oldTest?'rc_':'cl_')+single
+ try{await create(activity,claim,{kind:'claim',actor:id,subject:target.id,at:stamp()});held.push(claim)}
+ catch(err){if(err.code!==409)throw err;check(false,'Already reserved or included in a pass: '+target.title,409)}
+ if(target.limit){
+ const prior=await list(regs,[Query.equal('event',[target.id])])
+ const used=new Set(prior.filter(r=>r.mode!=='test'&&!['refunded','failed'].includes(r.status)).map(r=>r.id))
+ const locks=await list(activity,[Query.equal('subject',[target.id]),Query.equal('kind',['seat'])])
+ const legacyTest=new Set(prior.filter(r=>r.mode==='test').map(r=>r.id))
+ for(const lock of locks)if(!legacyTest.has(lock.actor))used.add(lock.actor)
+ check(used.size<target.limit,target.title+' is full.',409)
+ let reserved=false
+ let taken=new Set(locks.map(l=>l.id))
+ let attempts=0,refreshAt=8
+ // Spread simultaneous registrations across free seats instead of racing for slot zero.
+ const offset=parseInt(id.slice(0,8),16)%target.limit
+ for(let step=0;step<target.limit&&attempts<200;step++){
+ if(attempts===refreshAt){ refreshAt+=8
+  const fresh=await list(activity,[Query.equal('subject',[target.id]),Query.equal('kind',['seat'])])
+  taken=new Set(fresh.map(l=>l.id))
+ }
+ const i=(offset+step)%target.limit
+ const slotId='sl_'+digest(target.id+':'+i)
+ const testSlot=taken.has(slotId)&&legacyTest.has(locks.find(l=>l.id===slotId)?.actor)
+ if(taken.has(slotId)&&!testSlot)continue
+ attempts++
+ const key=testSlot?'rl_'+digest(target.id+':'+i):slotId
+ try{await create(activity,key,{kind:'seat',actor:id,subject:target.id,at:stamp()});held.push(key);reserved=true;break}
+ catch(err){if(err.code!==409)throw err}
+ }
+ check(reserved,'Seats are being reserved. Please retry.',409)
+ }
+ }
+}
+async function issueOrder(id,data,amount,release){
+let allowance,issuedOrder
+try{
+if(mode==='live')allowance=await reserveCredit(id,amount)
+const o=await gateway(()=>razor.orders.create({amount:amount,currency:'INR',receipt:id,notes:paymentNotes(data)}).catch(async err=>{
+ if(allowance&&[400,401,403,422].includes(err?.statusCode)){
+  await create(logTable,'rej_'+allowance,{kind:'order_rejected',actor:id,subject:String(amount),at:stamp()})
+ }
+ throw err
+}))
+issuedOrder=o?.id
+check(o?.id&&o.amount===amount&&o.currency==='INR','Unexpected Razorpay order',500)
+await put(regs,id,{orderid:o.id,status:'pending'})
+return send({id,reference:data.passcode,notes:paymentNotes(data),order:o.id,order_id:o.id,currency:'INR',key,amount:amount})
+}catch(err){
+ if(allowance&&!issuedOrder&&!(await maybe(logTable,'rej_'+allowance))){
+  await record('order_review',id,'Uncertain gateway response')
+  check(false,'Order needs review. Check Passport before retrying.',409)
+ }
+ if(issuedOrder){
+  await record('order_review',id,issuedOrder)
+  check(false,'Order needs review. Check Passport before retrying.',409)
+ }
+ await release();throw err}}
+
 let participantEmail
-if(['/verify','/reconcile-test','/waitlist','/refund-request','/register','/me','/signout','/identity','/team','/score'].includes(path)){
+if(['/participant-profile','/save-participant','/find-participant','/checkout','/resume-order','/verify','/reconcile-test','/waitlist','/refund-request','/register','/me','/signout','/identity','/team','/score'].includes(path)){
 const token=req.headers.cookie?.split(/;\s*/).find(x=>x.startsWith(member))?.slice(member.length)
 check(token,'Please sign in first.',401)
 let u
@@ -423,6 +502,115 @@ if(path==='/score'){
  return send({player:'Pilot '+digest(u.$id).slice(0,6).toUpperCase(),score:Math.max(b.score,+(prev?.subject||0))})
 }
 const meKey=digest(email)
+const directory=participants({email,meKey,table,maybe,find,create,put,check,text,b,record,stamp,digest})
+if(path==='/participant-profile')return send({email,profile:await directory.mine()})
+if(path==='/save-participant')return send({profile:await directory.save()})
+if(path==='/find-participant')return send(await directory.lookup())
+// A cart has one paying registration and one private registration per
+// attendee and event. A linked row never has a gateway order of its own.
+if(path==='/checkout'){
+ const owner=await directory.mine()
+ check(owner,'Complete your profile before booking.',403)
+ check(Array.isArray(b.items)&&b.items.length>0&&b.items.length<=8,'Choose up to eight items.')
+ const lines=[],seen=new Set()
+ let total=0
+ for(const item of b.items){
+  check(typeof item?.event==='string'&&/^[\w.-]{1,36}$/.test(item.event),'Invalid event')
+  const e=publicEvent(await get(events,item.event)),bundle=e.category===14&&isPass(e.id)
+  check((bundle||e.category>=0&&e.category<4)&&e.state==='open'&&!retiredListing(e),'Registration closed. Refresh the programme.',409)
+  check(Number.isSafeInteger(e.fee)&&(e.fee===0||e.fee>=100)&&e.fee===item.fee&&(!bundle||item.revision===e.revision),'Price or pass changed. Refresh the programme.',409)
+  const team=e.category<=2&&e.format==='Team'
+  const ids=item.members||[]
+  check(Array.isArray(ids)&&ids.length<=39&&new Set(ids).size===ids.length,'Check the member list.')
+  check(!ids.length||team||e.category===1,'Individual registration only.')
+  check(!team||ids.length>0,'Add at least one teammate.')
+  const people=[owner,...await Promise.all(ids.map(uid=>directory.resolve(uid)))]
+  const targets=bundle?await Promise.all(e.includes.map(async k=>publicEvent(await get(events,k)))):[e]
+  const code=team?randomBytes(6).toString('hex').toUpperCase():null
+  for(const p of people){
+   for(const target of targets){
+    const claim=JSON.stringify([target.id,p.email])
+    check(!seen.has(claim),'An event is already included in this cart.',409)
+    seen.add(claim)
+   }
+   const single=digest(JSON.stringify([e.id,p.email]))
+   lines.push({p,e,targets,bundle,single,code,captain:p===owner})
+  }
+  total+=e.fee*(team?1:people.length)
+ }
+ check(lines.length<=40&&seen.size<=48&&Number.isSafeInteger(total)&&total===b.total,'Check your cart size and total.')
+ check(!total||b.checkout===(cash?'cash':checkout)&&b.checkout!=='off','Payments unavailable. Refresh before retrying.',409)
+ check(!total||mode!=='live'||orderWindow(),'Online payments closed.',409)
+ const sandbox=!!total&&mode==='test'
+ check(!total||!cash||lines.length===1,'At the cash desk, book one individual entry at a time.')
+ const held=[],created=[]
+ const release=async()=>{
+  for(const rowId of created.reverse())await db.deleteRow({...regs,rowId})
+  for(const rowId of held.reverse())await db.deleteRow({...activity,rowId})
+ }
+ const linked=async(id,kind,actor,subject)=>{
+  await create(activity,id,{kind,actor,subject,at:stamp()})
+  held.push(id)
+ }
+ try{
+  for(const line of lines){
+   const {e,p,single,bundle,targets,code,captain}=line
+   const previous=await maybe(regs,single)
+   const id=line.id=sandbox?digest('sandbox:'+single):previous?.mode==='test'?digest('real:'+single):single
+   check(!await maybe(regs,id),'Already registered or pending. Check Registrations.',409)
+   if(!sandbox){
+    await reserveSeats(targets,bundle,p.email,id,held)
+    if(code){
+     await linked('tm_'+single,'team',single,code)
+     if(captain)await linked('tc_'+code,'captain',single,code)
+    }
+   }
+   if(bundle)check(parseEvent(await get(events,e.id)).revision===e.revision,'Pass changed. Reopen the cart.',409)
+   const root=lines[0].id
+   line.data={passcode:randomBytes(16).toString('hex'),event:e.id,title:e.title,name:p.name,email:p.email,college:p.college,phone:p.phone,created:stamp(),
+    fee:id===root?total:0,mode:total?(cash?'cash':mode):'free',status:total?'creating':'free',
+    ...(id===root?{}:{orderid:'group_'+root})}
+  }
+  // Stage registrations together so a failed free cart cannot issue a partial set of QRs.
+  if(lines.length>1){
+   const {$id:transactionId}=await db.createTransaction({ttl:60})
+   try{
+    for(const line of lines)await create({...regs,transactionId},line.id,line.data)
+    await db.updateTransaction({transactionId,commit:true})
+   }catch(err){
+    await db.updateTransaction({transactionId,rollback:true}).catch(()=>{})
+    if(await maybe(regs,lines[0].id))return send({error:'Check your registrations before retrying.'},409)
+    throw err
+   }
+   created.push(...lines.map(x=>x.id))
+  }else{
+   const first=lines[0]
+   if(cash&&total)first.data.status='pending'
+   await create(regs,first.id,first.data)
+   created.push(first.id)
+  }
+ }catch(err){await release();if(err.code===409&&!err.msg)check(false,'An attendee already has an entry or team.',409);throw err}
+ if(!sandbox)for(const {targets,p} of lines)for(const t of targets){
+  const rowId='wl_'+digest(JSON.stringify([t.id,p.email]))
+  if(await maybe(activity,rowId).catch(()=>null))await db.deleteRow({...activity,rowId}).catch(()=>{})
+ }
+ const {id,data}=lines[0]
+ if(!total||cash)return send({id,cash:!!total})
+ return await issueOrder(id,data,total,release)
+}
+if(path==='/resume-order'){
+ const r=await maybe(regs,text('id',36))
+ check(r&&r.email===email&&r.mode===checkout&&checkout==='live'&&orderWindow()&&r.status==='pending'&&/^order_\w+$/.test(r.orderid),'Check your order status before retrying.',409)
+ await reconcileOrder(r)
+ check(r.status==='pending','Payment already confirmed. Refresh Registrations.',409)
+ const entries=[r,...await children(regs,r.id)]
+ for(const row of entries){
+  const detail=publicEvent(await get(events,row.event))
+  check(detail.state==='open'&&!retiredListing(detail),'Booking closed. Contact organisers.',409)
+ }
+ return send({id:r.id,order_id:r.orderid,key,amount:r.fee,currency:'INR',notes:paymentNotes(r)})
+}
+
 async function rosterOrder(code,people){
  const captain=await maybe(activity,'tc_'+code)
  return people.sort((a,b)=>Number(b.actor===captain?.actor)-Number(a.actor===captain?.actor)||a.at.localeCompare(b.at)||a.actor.localeCompare(b.actor))
@@ -521,7 +709,7 @@ if(path==='/me'){
  }
  const entered=valid&&!!(await maybe(activity,'in_'+r.id))
  const requested=r.status==='paid'&&!!await maybe(activity,'rf_'+r.id)
- return {access,entered,requested,resumable:checkout==='live'&&r.mode==='live'&&r.status==='pending'&&!!r.orderid&&e?.state==='open'&&orderWindow()&&r.fee===e.fee&&r.event!=='6b20f527001d9cce23b1',format:e?.format,category:e?.category,start:e?.start,end:e?.end,name:r.name,event:r.event,...(valid&&e?.category<=2&&e.format==='Team'?await roster(r.event):{}),id:r.passcode||r.id,title:r.title,fee:r.fee,status:r.status,mode:r.mode,schedule:e?.schedule,venue:e?.venue?.split(' [pin:')[0],qr:valid?await QRCode.toDataURL(r.passcode||r.id):null}
+ return {access,entered,requested,linked:r.orderid?.startsWith('group_')||false,bookingId:r.id,resumable:checkout==='live'&&r.mode==='live'&&r.status==='pending'&&!!r.orderid&&e?.state==='open'&&orderWindow()&&r.event!=='6b20f527001d9cce23b1',format:e?.format,category:e?.category,start:e?.start,end:e?.end,name:r.name,event:r.event,...(valid&&e?.category<=2&&e.format==='Team'?await roster(r.event):{}),id:r.passcode||r.id,title:r.title,fee:r.fee,status:r.status,mode:r.mode,schedule:e?.schedule,venue:e?.venue?.split(' [pin:')[0],qr:valid?await QRCode.toDataURL(r.passcode||r.id,{errorCorrectionLevel:'H',scale:9,margin:4}):null}
  }))})
 }
 if(path==='/register')check(email===text('email',200).toLowerCase(),'Use your signed-in email.')
@@ -560,46 +748,7 @@ const already=await maybe(regs,id)
 if(!already&&!sandbox){
  try{
  const targets=bundle?await Promise.all(e.includes.map(async k=>publicEvent(await get(events,k)))):[e]
- for(const target of targets.sort((a,b)=>a.id.localeCompare(b.id))){
- check(target.category<4&&target.state==='open','One of the selected events is no longer open.',409)
- const single=digest(JSON.stringify([target.id,email]))
- check(!retiredListing(target),'A selected event is closed.',409)
- const previous=await maybe(regs,single)
- if(bundle)check(!previous||previous.mode==='test'&&!await maybe(regs,digest('real:'+single)),'You already have a registration for '+target.title,409)
- const oldClaim=await maybe(activity,'cl_'+single)
- const oldTest=oldClaim&&(await maybe(regs,oldClaim.actor))?.mode==='test'
- const claim=(oldTest?'rc_':'cl_')+single
- try{await create(activity,claim,{kind:'claim',actor:id,subject:target.id,at:stamp()});held.push(claim)}
- catch(err){if(err.code!==409)throw err;check(false,'Already reserved or included in a pass: '+target.title,409)}
- if(target.limit){
- const prior=await list(regs,[Query.equal('event',[target.id])])
- const used=new Set(prior.filter(r=>r.mode!=='test'&&!['refunded','failed'].includes(r.status)).map(r=>r.id))
- const locks=await list(activity,[Query.equal('subject',[target.id]),Query.equal('kind',['seat'])])
- const legacyTest=new Set(prior.filter(r=>r.mode==='test').map(r=>r.id))
- for(const lock of locks)if(!legacyTest.has(lock.actor))used.add(lock.actor)
- check(used.size<target.limit,target.title+' is full.',409)
- let reserved=false
- let taken=new Set(locks.map(l=>l.id))
- let attempts=0,refreshAt=8
- // Spread simultaneous registrations across free seats instead of racing for slot zero.
- const offset=parseInt(id.slice(0,8),16)%target.limit
- for(let step=0;step<target.limit&&attempts<200;step++){
- if(attempts===refreshAt){ refreshAt+=8
-  const fresh=await list(activity,[Query.equal('subject',[target.id]),Query.equal('kind',['seat'])])
-  taken=new Set(fresh.map(l=>l.id))
- }
- const i=(offset+step)%target.limit
- const slotId='sl_'+digest(target.id+':'+i)
- const testSlot=taken.has(slotId)&&legacyTest.has(locks.find(l=>l.id===slotId)?.actor)
- if(taken.has(slotId)&&!testSlot)continue
- attempts++
- const key=testSlot?'rl_'+digest(target.id+':'+i):slotId
- try{await create(activity,key,{kind:'seat',actor:id,subject:target.id,at:stamp()});held.push(key);reserved=true;break}
- catch(err){if(err.code!==409)throw err}
- }
- check(reserved,'Seats are being reserved. Please retry.',409)
- }
- }
+ await reserveSeats(targets,bundle,email,id,held)
  if(bundle)check(parseEvent(await get(events,e.id)).revision===e.revision,'Pass changed. Reopen registration.',409)
  }catch(err){await release();throw err}
 }
@@ -614,29 +763,7 @@ if(!sandbox)for(const event of bundle?e.includes:[e.id]){
  if(await maybe(activity,rowId))await db.deleteRow({...activity,rowId}).catch(()=>{})
 }
 if(!e.fee||cash)return send({id,reference:data.passcode,cash:!!e.fee})
-let allowance,issuedOrder
-try{
-if(mode==='live')allowance=await reserveCredit(id,e.fee)
-const o=await gateway(()=>razor.orders.create({amount:e.fee,currency:'INR',receipt:id,notes:paymentNotes(data)}).catch(async err=>{
- if(allowance&&[400,401,403,422].includes(err?.statusCode)){
-  await create(logTable,'rej_'+allowance,{kind:'order_rejected',actor:id,subject:String(e.fee),at:stamp()})
- }
- throw err
-}))
-issuedOrder=o?.id
-check(o?.id&&o.amount===e.fee&&o.currency==='INR','Unexpected Razorpay order',500)
-await put(regs,id,{orderid:o.id,status:'pending'})
-return send({id,reference:data.passcode,notes:paymentNotes(data),order:o.id,order_id:o.id,currency:'INR',key,amount:e.fee})
-}catch(err){
- if(allowance&&!issuedOrder&&err.code!==401&&err.code!==409&&!(await maybe(logTable,'rej_'+allowance))){
-  await record('order_review',id,'Uncertain gateway response')
-  check(false,'Order needs review. Check Passport before retrying.',409)
- }
- if(issuedOrder){
-  await record('order_review',id,issuedOrder)
-  check(false,'Order needs review. Check Passport before retrying.',409)
- }
- await db.deleteRow({...regs,rowId:id});await release();throw err}}
+return await issueOrder(id,data,e.fee,async()=>{await db.deleteRow({...regs,rowId:id});await release()})}
 // Recover missed browser callbacks using Razorpay's authenticated order API.
 // This path is restricted to test records and never accepts a client payment status.
 if(path==='/reconcile-test'){
@@ -693,7 +820,7 @@ check(r&&(!r.passcode||r.passcode===id),'Pass not found',404)
 id=r.id
 }
 check(r,'Registration not found',404)
-const valid=r.status==='free'||r.status==='paid'&&['live','cash'].includes(r.mode)
+const valid=active(r)
 if(isPass(r.event)&&path!=='/collect'){
  const access=await privileges(r)
  if(path==='/lookup')return send({name:r.name,title:r.title,college:r.college,valid,access,entered:access.every(e=>e.entered)})
@@ -707,6 +834,7 @@ if(isPass(r.event)&&path!=='/collect'){
 if(path==='/lookup')return send({name:r.name,title:r.title,college:r.college,valid,entered:(await list(activity,[Query.equal('subject',[id])])).some(x=>x.kind==='entry')})
 if(path==='/admit'){
 check(valid,'Registration is not confirmed',409)
+if(b.event)check(b.event===r.event,'Wrong event for this QR.',403)
 await record('entry',user.$id,id,'in_'+id)
 return send({ok:true})}
 check((full||role==='finance')&&cash&&r.mode==='cash'&&r.status==='pending'&&r.fee===b.fee,'Cash collection unavailable',403)
