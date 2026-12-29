@@ -78,7 +78,8 @@ const $=s=>document.querySelector(s),esc=v=>String(v??'').replaceAll('&','&amp;'
 let data,visible=[],editing
 async function api(path,body={}){
 let res=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),o=await res.json()
-if(res.status===401&&!['login','confirm','email-code'].includes(path)){$('dialog').close();$('main').hidden=true;$('#out').hidden=true;$('#login').hidden=false;return}
+if(res.status===401&&!['login','staff-mfa','confirm','email-code'].includes(path)){if(data){location.reload();return}
+$('dialog').close();$('main').hidden=true;$('#out').hidden=true;$('#login').hidden=false;return}
 if(!res.ok)throw Error(o.error)
 if((path==='save'||path==='delete')&&'BroadcastChannel' in window){
  try{const updates=new BroadcastChannel('gyanith-catalogue');updates.postMessage('refresh');updates.close()}catch{}
@@ -128,12 +129,71 @@ function showPasses(){
  passEditor()
 }
 $('#bundles').onclick=showPasses
+function showActivity(logs){
+ const failed=logs.filter(x=>['login_failed','mfa_failed','login_limit','mfa_limit'].includes(x.kind))
+ const recent=failed.filter(x=>Date.parse(x.at)>Date.now()-3600000)
+ $('#activitySummary').textContent='Staff activity · '+recent.length+' recent sign-in alerts in the last hour'
+ const draw=()=>{
+  const level=$('#severity').value
+  const selected=logs.filter(x=>!level||x.severity===level)
+  $('#history').innerHTML='<p>Includes the latest 100 security events. Refresh to update.</p>'+selected.map(x=>
+   '<p><strong class="level-'+esc(x.severity)+'">'+esc(x.severity.toUpperCase())+'</strong> · '+
+   esc(new Date(x.at).toLocaleString('en-IN'))+' · '+esc(x.kind.replaceAll('_',' '))+
+   ' · '+esc(x.subject)+' · '+esc(x.actor)+'</p>').join('')
+ }
+ $('#severity').onchange=draw
+ draw()
+}
+function showDesk(d){
+ const finance=d.role==='finance'
+ for(const id of ['reg','cat','add','people','bundles','catalog','passPanel'])$('#'+id).hidden=true
+ $('#gateBox').hidden=finance
+ $('#gateway').textContent=finance?'Finance':'Registration'
+ $('#deskInfo').replaceChildren()
+ $('#deskTitle').textContent=finance?'Payment ledger':'Registration list'
+ $('#cashReceipt').hidden=!finance||d.mode!=='cash'
+ const columns=finance?['name','title','status','mode','fee','payment','order']:['name','college','title','confirmed']
+ const draw=(page=0)=>{
+  const term=$('#deskSearch').value.trim().toLowerCase()
+  const rows=d.deskRows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(term))
+  const cell=(r,k)=>k==='fee'?money(r.fee):k==='confirmed'?(r.confirmed?'Yes':'No'):esc(r[k])
+  const holder=$('#deskRows')
+  holder.innerHTML='<p>'+rows.length+' bookings · Page '+(page+1)+'</p><table><tr>'+
+   columns.map(k=>'<th>'+k.toUpperCase()+'</th>').join('')+'</tr>'+
+   rows.slice(page*50,page*50+50).map(r=>'<tr>'+columns.map(k=>'<td>'+cell(r,k)+'</td>').join('')+'</tr>').join('')+'</table>'
+  for(const [label,n] of [['Previous',page-1],['Next',page+1]]){
+   if(n<0||n*50>=rows.length)continue
+   const btn=document.createElement('button')
+   btn.textContent=label;btn.onclick=()=>draw(n);holder.append(btn)
+  }
+ }
+ $('#deskSearch').oninput=()=>draw()
+ draw()
+}
+$('#cashReceipt').onsubmit=async e=>{
+ e.preventDefault()
+ const form=e.currentTarget
+ const id=form.elements.reference.value.trim(),fee=Math.round(Number(form.elements.amount.value)*100)
+ if(!confirm('Record '+money(fee)+' received for '+id+'?'))return
+ const button=form.querySelector('button')
+ button.disabled=true
+ try{
+  if(await api('collect',{id,fee})){
+   form.reset();await reload();$('#error').textContent='Cash receipt recorded.'
+  }
+ }catch(err){fail(err)}finally{button.disabled=false}
+}
 function render(d){
  if(d){d={...d,passPlans:d.events.filter(e=>e.category===14),events:d.events.filter(e=>e.category!==14)}
  $('#bundles').hidden=!!d.gate||!!d.scope;$('#passPanel').hidden=true}
 
 if(!d)return
 data=d
+$('#staffDesk').hidden=!d.deskRows
+if(d.deskRows){
+ $('#error').textContent='';$('#login').hidden=true;$('main').hidden=$('#out').hidden=false
+ showDesk(d);return
+}
 $('#teams').innerHTML=d.rows.filter(r=>r.team).sort((a,b)=>a.team.localeCompare(b.team)).map(r=>'<p>'+esc(r.team)+' · '+esc(r.title)+' · '+esc(r.name)+' · '+esc(r.college)+'</p>').join('')||'No teams yet.'
 for(const id of ['reg','cat','add','people'])$('#'+id).hidden=d.gate||false
 $('#catalog').hidden=!d.scope
@@ -149,15 +209,19 @@ if(d.scope){
  const wait=d.queue||[],refunds=d.rows.filter(r=>r.refundRequested&&r.status==='paid')
  desk.innerHTML='<details class="box"><summary>Operations · '+wait.length+' waiting · '+refunds.length+' refund requests</summary><h3>Waiting list</h3><p>Oldest first. Increasing capacity reopens registration. Joining the list does not reserve a place.</p>'+wait.map(w=>'<p>'+esc(d.events.find(e=>e.id===w.event)?.title||w.event)+' · '+esc(w.code)+' · '+esc(new Date(w.at).toLocaleString())+'</p>').join('')+'<h3>Payments for review</h3><p>Verify each request with finance before processing in the payment provider. Status updates after a verified refund webhook.</p>'+refunds.map(r=>'<p>'+esc(r.title)+' · '+esc(r.name)+' · '+money(r.fee)+' · '+esc(r.mode)+' · '+esc(r.payment)+'</p>').join('')+'</details>'
 }
-$('#history').innerHTML=d.logs.map(x=>'<p>'+esc(new Date(x.at).toLocaleString('en-IN'))+' · '+esc(x.kind)+' · '+esc(x.subject)+' · Staff '+esc(x.actor)+'</p>').join('')
+showActivity(d.logs)
 $('#error').textContent='';$('#login').hidden=true;$('main').hidden=$('#out').hidden=false
 $('#gateway').textContent='Razorpay · '+d.mode.toUpperCase()
+if(d.configured){
+ const missing=['test','live'].filter(m=>!d.configured.includes(m))
+ if(missing.length)$('#gateway').append(' · Unavailable: '+missing.join(', ')+' · ')
+}
 if(d.configured)for(const value of ['off','test','live']){
  const button=document.createElement('button')
  button.type='button';button.textContent=value.toUpperCase()
  button.disabled=value===d.mode||value!=='off'&&!d.configured.includes(value)
  if(button.disabled&&value!==d.mode)button.title='Matching gateway keys required'
- button.onclick=async()=>{if(confirm('Switch Razorpay to '+value+'?'))try{await api('gateway',{mode:value});await reload()}catch(e){fail(e)}}
+ button.onclick=async()=>{if(confirm(value==='live'?'Enable real Razorpay payments for new bookings?':'Switch Razorpay to '+value+'?'))try{await api('gateway',{mode:value});await reload()}catch(e){fail(e)}}
  $('#gateway').append(' ',button)
 }
 if(d.configured){
@@ -288,6 +352,24 @@ async function reload(){
 }
 $('#refresh').onclick=reload
 const formLogin=$('#login'),verifyOrg=$('#verifyOrg')
+let awaitingMfa=false
+$('#restartStaff').onclick=()=>location.reload()
+function promptForMfa(){
+ awaitingMfa=true
+ formLogin.password.value=''
+ formLogin.password.disabled=true
+ formLogin.password.closest('label').hidden=true
+ formLogin.email.readOnly=true
+ verifyOrg.hidden=false
+ $('#sendOrgCode').hidden=true
+ $('#restartStaff').hidden=false
+ $('#codeHint').textContent='Enter the one-time code Appwrite sent to your verified email. Start again if it expires.'
+ formLogin.orgCode.value=''
+ formLogin.orgCode.required=true
+ formLogin.querySelector('.hot').textContent='Verify and sign in →'
+ $('#error').textContent=''
+ formLogin.orgCode.focus()
+}
 formLogin.email.oninput=()=>{verifyOrg.hidden=true;formLogin.orgCode.value=''}
 $('#sendOrgCode').onclick=async e=>{
  const button=e.currentTarget
@@ -304,12 +386,19 @@ formLogin.onsubmit=async e=>{
  const button=formLogin.querySelector('.hot')
  button.disabled=true
  try{
+  if(awaitingMfa){
+   await api('staff-mfa',{code:formLogin.orgCode.value.trim()})
+   formLogin.orgCode.value=''
+   location.reload()
+   return
+  }
   if(!verifyOrg.hidden&&formLogin.orgCode.value){
    await api('confirm',{code:formLogin.orgCode.value.trim()})
    formLogin.orgCode.value=''
    await api('signout')
   }
   const result=await api('login',{email:formLogin.email.value.trim(),password:formLogin.password.value})
+  if(result.mfa){promptForMfa();return}
   if(result.verify){verifyOrg.hidden=false;$('#error').textContent='Verify your email to continue.';return}
   verifyOrg.hidden=true;formLogin.reset();await reload()
  }catch(err){fail(err)}finally{button.disabled=false}

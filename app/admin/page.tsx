@@ -19,7 +19,7 @@ function Error() {
 }
 function Login() {
   return (
-    <form id={"login"}>
+    <form id={"login"} method="post">
       <small>{"NIT PUDUCHERRY"}</small>
       <h1>{"Organiser sign in"}</h1>
       <label>
@@ -41,7 +41,8 @@ function Login() {
         />
       </label>
       <div id="verifyOrg" hidden>
-        <p>Verify your email once to activate organiser access.</p>
+        <p id="codeHint">Verify your email once to activate organiser access.</p>
+        <button type="button" id="restartStaff" hidden>Start again</button>
         <button type="button" id="sendOrgCode">Send verification code</button>
         <label>Code from email<input name="orgCode" inputMode="numeric" autoComplete="one-time-code" maxLength={12} /></label>
       </div>
@@ -92,7 +93,16 @@ function People() {
         <div id={"teams"} />
       </details>
       <details className={"box"}>
-        <summary>{"Staff activity"}</summary>
+        <summary id="activitySummary">Staff activity</summary>
+        <label>Severity
+          <select id="severity">
+            <option value="">All levels</option>
+            <option value="critical">Critical</option>
+            <option value="warning">Warning</option>
+            <option value="notice">Notice</option>
+            <option value="info">Info</option>
+          </select>
+        </label>
         <div
           id={"history"}
           style={{ maxHeight: "320px", overflow: "auto" } as CSSProperties}
@@ -168,6 +178,17 @@ function Main() {
       </nav>
       {"\n"}
       <DeskInfo />
+      <section id="staffDesk" hidden>
+        <h1 id="deskTitle" />
+        <form id="cashReceipt" className="box" hidden>
+          <h2>Record a cash payment</h2>
+          <label>Registration reference<input name="reference" required pattern="[a-f0-9]{32}" /></label>
+          <label>Cash received in ₹<input name="amount" type="number" step="0.01" min="1" required /></label>
+          <button className="hot">Confirm receipt</button>
+        </form>
+        <label>Find a booking<input type="search" id="deskSearch" placeholder="Search by name or event" /></label>
+        <div id="deskRows" className="box" />
+      </section>
       <GateBox />
       {"\n"}
       <People />
@@ -447,7 +468,7 @@ export default function Page() {
       <Main />
       <Dialog />
       <Runtime
-        scripts={[{ src: "/admin-0.js?v=light19", module: false, defer: false }]}
+        scripts={[{ src: "/admin-0.js?v=staff27", module: false, defer: false }]}
       />
     </>
   )

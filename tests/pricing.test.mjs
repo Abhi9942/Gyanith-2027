@@ -1,3 +1,4 @@
+import {proofId} from '../server/staff.mjs'
 import assert from 'node:assert/strict'
 import {TablesDB,Account} from 'node-appwrite'
 import main from '../server/main.mjs'
@@ -22,6 +23,11 @@ async function call(path,data,cookie=''){
 // Page and asset checks are in smoke.mjs.
 assert.equal((await call('/dashboard',{})).status,401)
 const cookie='__Host-gyanith=stub'
+// Model previously completed MFA for the identities used in this fixture.
+for(const id of ['admin','gate','organiser','additional-organiser']){
+ const key=proofId(id,'stub')
+ rows.activity.set(key,{$id:key,kind:'staff_login',actor:id,subject:'password + email',at:new Date().toISOString()})
+}
 
 process.env.ORGANISER_USER_IDS='additional-organiser'
 actor='additional-organiser'

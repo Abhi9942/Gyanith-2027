@@ -40,7 +40,7 @@ Open [localhost:3000](http://localhost:3000). For backend work, use a developmen
 
 ## ☁️ Appwrite Sites
 
-In the existing site's **Settings → Version control (Git)**, connect `Abhi9942/Gyanith-2027` and choose `main` as the production branch. With **Deploy on push** enabled, pushes to that branch activate new builds. Use a separate branch to preview changes first.
+In the existing site's **Settings → Version control (Git)**, connect `Abhi9942/Gyanith-2027` and choose `main` as the production branch. With **Deploy on push** enabled, pushes to that branch activate new builds. Use a separate branch for testing and open a pull request.
 
 | Setting | Value |
 | --- | --- |
@@ -53,6 +53,26 @@ In the existing site's **Settings → Version control (Git)**, connect `Abhi9942
 Preserve the existing Appwrite, authentication, payment, and public origin settings in the site environment. Database tables and live records are managed separately in Appwrite.
 
 [Appwrite Git deployments](https://appwrite.io/docs/products/sites/deploy-from-git) · [Next.js setup](https://appwrite.io/docs/products/sites/quick-start/nextjs)
+
+## Staff access and deployment
+
+Staff sign in at `/admin` with an Appwrite password and an email MFA challenge. A verified mailbox is required. Existing sessions must sign in again after this upgrade. Eight password attempts per account are allowed in each ten-minute window. Each challenge permits five guesses and expires within ten minutes. Staff sessions last at most eight hours.
+
+Assign Appwrite user IDs in secret site variables and redeploy after changing them. Separate multiple IDs with commas. Keep full-access lists separate from the restricted roles.
+
+| Variable | Permissions |
+| --- | --- |
+| `ADMIN_USER_IDS`, `ORGANISER_USER_IDS` | Full access, including gateway control and audit history |
+| `FINANCE_USER_IDS` | Payment ledger and cash receipts when cash mode is enabled |
+| `REGISTRATION_USER_IDS` | Registration roster, pass checks and admission |
+| `GATE_USER_IDS` | Pass checks and admission only |
+| `COMMITTEE_SCOPES` | JSON mapping each user ID to the categories they can edit |
+
+Full access takes precedence. Multiple restricted roles on the same ID are denied. Under **Staff activity**, filter by severity and refresh to review recent failed sign-ins, limits, access denials and changes. The dashboard shows the latest 100 security events alongside operational activity.
+
+Razorpay defaults to **Off** until an organiser chooses **Test** or **Live**. Use separate secret variables for each mode with the prefixes `RAZORPAY_TEST_` and `RAZORPAY_LIVE_` and suffixes `KEY_ID`, `KEY_SECRET` and `WEBHOOK_SECRET`. Set `ENABLE_GATEWAY=yes`. Live checkout additionally requires `ALLOW_LIVE=yes`, a live webhook secret and a valid `UPI_ORDER_BUDGET_PAISE`. Configure `/webhook` for payment captures and processed refunds. Keep credentials out of Git and CI. The stored mode controls new orders. Signed callbacks for prior orders continue to use their original mode.
+
+Open a pull request against `main`. The required **Security and regression** job audits dependencies, runs the tests and type checks, builds Next.js and checks the built pages. Production builds from the protected branch only.
 
 ## Local checks
 

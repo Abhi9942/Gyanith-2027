@@ -1,3 +1,4 @@
+import {proofId} from '../server/staff.mjs'
 import assert from 'node:assert/strict'
 import {TablesDB,Account} from 'node-appwrite'
 Object.assign(process.env,{ENABLE_GATEWAY:'yes',ALLOW_LIVE:'yes',UPI_ORDER_BUDGET_PAISE:'2000',RAZORPAY_TEST_KEY_ID:'rzp_test_stub',RAZORPAY_TEST_KEY_SECRET:'stub',RAZORPAY_LIVE_KEY_ID:'rzp_live_stub',RAZORPAY_LIVE_KEY_SECRET:'stub',RAZORPAY_WEBHOOK_SECRET:'stub'})
@@ -23,8 +24,16 @@ async function call(path,data,cookie=''){
 // Page and asset checks are in smoke.mjs.
 assert.equal((await call('/dashboard',{})).status,401)
 const cookie='__Host-gyanith=stub'
+// Model previously completed MFA for the identities used in this fixture.
+for(const id of ['admin','gate','organiser','additional-organiser']){
+ const key=proofId(id,'stub')
+ rows.activity.set(key,{$id:key,kind:'staff_login',actor:id,subject:'password + email',at:new Date().toISOString()})
+}
 assert.equal((await call('/save',{category:1,title:'Demo',details:'Test',schedule:'',venue:'',fee:0,state:'open'},cookie)).status,200)
 let event=(await call('/api/events')).body.events[0].id
+assert.equal((await call('/api/events')).body.mode,'off')
+assert.deepEqual((await call('/dashboard',{},cookie)).body.configured.sort(),['live','test'])
+assert.equal((await call('/gateway',{mode:'live'})).status,401)
 const booking={event,name:'Test',email:'test@example.org',college:'Demo',phone:'0000000000',fee:0}
 assert.equal((await call('/register',booking,member)).status,200)
 assert.equal((await call('/register',booking,member)).status,409)
