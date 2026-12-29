@@ -151,11 +151,76 @@ async function reserveCredit(id,fee){
  }
  check(false,'Payments busy. Please retry.',503)
 }
+// Store the business operation and its effects together. Callback, webhook
+// and reconciliation share the same capture identity, even across processes.
+async function settle(row, apply){
+ for(let attempt=0;attempt<4;attempt++){
+  const { $id:transactionId }=await db.createTransaction({ttl:60})
+  try{
+   const ledger={...logTable,transactionId}, registrations={...regs,transactionId}
+   const current=await get(registrations,row.id)
+   const receipt=(id,kind,subject)=>create(ledger,id,{kind,actor:row.id,subject,at:stamp()})
+   const changed=await apply(current,ledger,registrations,receipt)
+   await db.updateTransaction({transactionId,...(changed?{commit:true}:{rollback:true})})
+   return
+  }catch(err){
+   await db.updateTransaction({transactionId,rollback:true}).catch(()=>{})
+   if(err.msg||![409,404].includes(err.code)||attempt===3)throw err
+   await new Promise(resolve=>setTimeout(resolve,25*(attempt+1)))
+  }
+ }
+}
 async function capture(r,p,modeForOrder=mode){
-if(modeForOrder==='live')check(p.method==='upi'&&p.international===false&&p.amount_refunded===0,'Payment needs organiser review.',409)
-check(r&&p.order_id===r.orderid&&p.currency==='INR'&&r.fee===p.amount&&p.status==='captured'&&p.id&&r.mode===modeForOrder,'Payment not confirmed',409)
-check(!r.payment||r.payment===p.id)
-if(r.status==='pending')await put(regs,r.id,{status:'paid',payment:p.id})}
+ if(modeForOrder==='live')check(p.method==='upi'&&p.international===false&&p.amount_refunded===0,'Payment needs organiser review.',409)
+ check(r&&p.order_id===r.orderid&&p.currency==='INR'&&r.fee===p.amount&&p.status==='captured'&&p.id&&r.mode===modeForOrder,'Payment not confirmed',409)
+ await settle(r,async(current,ledger,registrations,receipt)=>{
+  check(current.mode===modeForOrder&&current.orderid===p.order_id&&current.fee===p.amount,'Order changed',409)
+  if(current.status!=='pending'){
+   check(['paid','review','refunded'].includes(current.status)&&current.payment===p.id,'Payment conflict',409)
+   return false
+  }
+  check(!current.payment||current.payment===p.id,'Payment conflict',409)
+  await receipt('po_'+digest([modeForOrder,p.order_id].join(':')),'capture_order',digest(p.id))
+  await receipt('pp_'+digest([modeForOrder,p.id].join(':')),'capture_pay',digest(p.order_id))
+  await put(registrations,current.id,{status:'paid',payment:p.id})
+  return true
+ })
+}
+async function applyRefund(f){
+ check(typeof f.id==='string'&&/^rfnd_\w+$/.test(f.id)&&typeof f.payment_id==='string'&&/^pay_\w+$/.test(f.payment_id),'Invalid refund identity',400)
+ const original=await find(regs,'payment',f.payment_id)
+ check(original&&original.mode===mode,'Waiting for capture',409)
+ const key='pr_'+digest(mode+':'+f.id)
+ await settle(original,async(r,ledger,registrations,receipt)=>{
+  check(r.mode===mode&&r.payment===f.payment_id,'Payment changed',409)
+  check(Number.isSafeInteger(f.amount)&&f.amount>0&&f.amount<=r.fee&&(!f.currency||f.currency==='INR'),'Invalid refund amount')
+  const prior=await maybe(ledger,key)
+  if(prior){
+   check(prior.actor===r.id&&prior.kind==='refund_done'&&prior.subject===String(f.amount),'Refund conflict',409)
+   return false
+  }
+  if(r.status==='refunded')return false
+  check(['paid','review'].includes(r.status),'Waiting for capture',409)
+  const parts=await list(ledger,[Query.equal('kind',['refund_done']),Query.equal('actor',[r.id])])
+  const before=parts.reduce((sum,row)=>sum+Number(row.subject),0)
+  const total=before+f.amount
+  check(Number.isSafeInteger(total)&&total<=r.fee,'Refund total needs review',409)
+  // Concurrent partial refunds cannot both advance the same prior balance.
+  await receipt('ps_'+digest(r.id+':'+before),'refund_step',String(total))
+  await receipt(key,'refund_done',String(f.amount))
+  await put(registrations,r.id,{status:total===r.fee?'refunded':'review'})
+  if(total!==r.fee)return true
+  const target=isPass(r.event)?parseEvent(await get({...events,transactionId:ledger.transactionId},r.event)).includes:[r.event]
+  const locks=await list(ledger,[Query.equal('actor',[r.id]),Query.equal('kind',['seat'])])
+  for(const lock of locks)await db.deleteRow({...ledger,rowId:lock.id})
+  for(const event of new Set(target)){
+   const memberId='tm_'+digest(JSON.stringify([event,r.email]))
+   const member=await maybe(ledger,memberId)
+   if(member?.kind==='team'&&member.actor===memberId.slice(3))await db.deleteRow({...ledger,rowId:memberId})
+  }
+  return true
+ })
+}
 async function reconcileOrder(r){
  if(!['test','live'].includes(r.mode)||!gateways[r.mode]||r.status!=='pending'||!r.orderid)return
  const payments=await gateway(()=>gateways[r.mode].razor.orders.fetchPayments(r.orderid))
@@ -167,7 +232,7 @@ async function reconcileOrder(r){
  const current=await get(regs,r.id)
  if(current.status!=='pending'||current.orderid!==r.orderid){Object.assign(r,current);return}
  await capture(current,p,r.mode)
- Object.assign(r,{status:'paid',payment:p.id})
+ Object.assign(r,await get(regs,r.id))
 }
 async function recoverOrders(rows){
  const pending=rows.filter(r=>['test','live'].includes(r.mode)&&r.status==='pending'&&r.orderid).sort((a,b)=>Number(b.mode==='live')-Number(a.mode==='live'))
@@ -202,20 +267,7 @@ if(path==='/webhook'){
 if(b.event==='payment.captured'){
 let p=b.payload.payment.entity,r=await find(regs,'orderid',p.order_id)
 check(r,'Order not yet linked',409);await capture(r,p)}
-if(b.event==='refund.processed'){
-let f=b.payload.refund.entity,r=await find(regs,'payment',f.payment_id)
-check(r&&r.mode===mode,'Waiting for capture',409)
-check(Number.isSafeInteger(f.amount)&&f.amount>0&&f.amount<=r.fee,'Invalid refund amount')
-if(['paid','review'].includes(r.status))await put(regs,r.id,{status:f.amount===r.fee?'refunded':'review'})
-if(f.amount===r.fee&&['paid','review','refunded'].includes(r.status)){
- const target=isPass(r.event)?parseEvent(await get(events,r.event)).includes:[r.event]
- for(const event of target){
- const locks=await list(logTable,[Query.equal('subject',[event]),Query.equal('kind',['seat'])])
- for(const lock of locks)if(lock.actor===r.id)await db.deleteRow({...logTable,rowId:lock.id}).catch(e=>{if(e.code!==404)throw e})
- const memberId='tm_'+digest(JSON.stringify([event,r.email]))
- if(await maybe(logTable,memberId))await db.deleteRow({...logTable,rowId:memberId}).catch(e=>{if(e.code!==404)throw e})
- }
-}}
+if(b.event==='refund.processed')await applyRefund(b.payload.refund.entity)
 return send({ok:true})}
 const text=(k,max=120,required=true)=>{let v=b[k];check(typeof v==='string'&&v.trim().length<=max&&(!required||v.trim()),'Check '+k);return v.trim()}
 
