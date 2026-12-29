@@ -1,0 +1,207 @@
+body #journey #voyage{background:#101b2b url(/city-stills/0.webp) center/cover}
+body #journey #voyage.ready canvas{visibility:visible!important;opacity:1!important;inset:0!important;height:100%!important;width:100%!important;mask-image:none!important}
+body #journey #voyage.still canvas{display:none}
+body #journey #voyage #tidelight{background:linear-gradient(#01061199,transparent 23%,transparent 56%,#010611ae 88%,#010611cf);pointer-events:none}
+body #journey #voyage #portCopy{inset:auto 6% 9% 6%;opacity:1;display:block;transition:opacity .3s}
+body #journey #voyage #portCopy h2{font:600 clamp(30px,5vh,62px)/1.05 Space,Arial!important;margin-bottom:12px}
+body #journey #voyage #portCopy small{display:block!important;font:600 11px monospace;letter-spacing:.2em;color:#ffdda9;margin-bottom:10px}
+body #journey #voyage[data-stop="0"] #portCopy h2,body #journey #voyage[data-stop="1"] #portCopy :is(h2,small){display:none!important}
+body #journey #voyage #portActions{display:flex!important;flex-wrap:wrap;gap:9px;justify-content:center}
+body #journey #voyage #portActions>*{font:600 14px Space,Arial!important;border-radius:50px!important;min-height:44px;padding:12px 22px!important;display:flex;align-items:center}
+body #journey #voyage #portActions>:first-child{background:#ffdfa8!important;color:#13171f!important;border:1px solid #ffedc9!important}
+body #journey #voyage[data-stop="0"] #portActions>:first-child{background:#040e1c6b!important;color:white!important;border:1px solid #fffb!important;letter-spacing:.13em;text-transform:uppercase;font:600 12px monospace!important}
+body #journey #voyage #portStops{display:grid!important;right:3%;z-index:6}
+body #journey #voyage #portStops button{height:35px}
+#districts,#exhibits{display:flex;gap:10px;position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:21%;width:min(900px,85%);perspective:1200px}
+#exhibits{bottom:auto;top:31%;width:min(830px,80%)}
+#districts button,#exhibits button{background:linear-gradient(135deg,#112237ee,#040b15ed);border:1px solid #ffdfa763;flex:1;min-width:0;color:#fff;text-align:left;padding:20px;border-radius:5px;box-shadow:0 12px 34px #0006;animation:unfold .6s backwards;transition:transform .25s}
+#exhibits button{border-top:2px solid #ff6736;min-height:168px;display:flex;flex-direction:column;justify-content:space-between}
+#districts button:hover,#exhibits button:hover{transform:translateY(-6px);border-color:#ffdba0}
+#districts small,#exhibits small{color:#ffda9b;display:block;font:11px monospace;text-transform:uppercase;letter-spacing:.15em;margin-bottom:8px}
+#districts strong,#exhibits strong{font:600 clamp(14px,1.25vw,20px) Space,Arial;overflow-wrap:anywhere}
+#exhibits strong{font-size:clamp(18px,2vw,28px)}
+#exhibits span{font:13px Space,Arial;color:#ffe4c2;margin-top:13px}
+body #journey #voyage.travelling :is(#portCopy,#districts,#exhibits,#portDate){opacity:0!important;pointer-events:none}
+body #journey #voyage #portProgress{display:block;z-index:7;transition:transform .7s}
+@keyframes unfold{from{opacity:0;transform:translateY(30px) rotateY(-42deg)}}
+@media(max-width:760px){
+ body #journey #voyage #portCopy{bottom:12%;inset-inline:3%}
+ body #journey #voyage #portActions>*{font-size:12px!important;padding:10px 13px!important}
+ body #journey #voyage #portStops{right:2%}
+ #districts{width:78%;display:grid;grid-template-columns:1fr 1fr;bottom:20%;gap:6px}
+ #districts button{padding:11px}
+ #districts button:last-child{grid-column:span 2}
+ #districts small{margin-bottom:4px}
+ #exhibits{display:grid;gap:7px;top:19%}
+ #exhibits button{padding:12px;min-height:0}
+ #exhibits span{display:none}
+ #exhibits strong{font-size:16px}
+ body #journey #voyage #portStops button{height:32px}
+ body #journey #voyage.still[data-stop="0"]{background-size:contain;background-repeat:no-repeat}
+}
+@media(max-height:560px){
+ #districts,#exhibits{display:flex;top:33%;bottom:auto}
+ #districts button,#exhibits button{min-height:0;padding:9px}
+ #exhibits span,body #journey #voyage #portCopy :is(h2,small,p){display:none!important}
+ body #journey #voyage #portCopy{bottom:7%}
+ body #journey #voyage #portStops button{height:27px}
+}
+@media(prefers-reduced-motion:reduce){#districts button,#exhibits button{animation:none}}
+#cityCue{position:absolute;bottom:10%;left:6%;color:white;z-index:4;pointer-events:none;text-shadow:0 4px 16px #000}
+#cityCue small{display:block;margin:0 0 9px;color:#ffda9b;font:600 12px monospace;letter-spacing:.25em;text-transform:uppercase}
+#cityCue strong{display:block;font:600 clamp(32px,4vw,72px)/1 Space,Arial;letter-spacing:-.04em}
+
+body #journey #voyage #portStops button:focus-visible{outline:1px solid #ffdfa3}
+body #intro:not([hidden]){background:radial-gradient(ellipse,#193450,#08131f 52%,#02050b)!important}
+body #intro #fill{background:#ffc679;box-shadow:0 0 24px #ffb958}
+@media(min-width:761px) and (min-height:620px){#exhibits{top:42%}#exhibits button{min-height:125px;padding:15px}body #journey #voyage:is([data-stop="6"],[data-stop="7"],[data-stop="8"]) #portCopy h2{font-size:30px!important}}
+body #intro:not([hidden]){isolation:isolate;overflow:hidden;background:#132338!important}
+body #intro:not([hidden])::before{inset:0;background:radial-gradient(ellipse at center,#02112492,transparent 73%),linear-gradient(#07162545,#031222aa);mask-image:none;z-index:-1;transition:opacity 1.5s}
+#intro .monsoon{position:absolute;inset:-8%;width:116%;height:116%;z-index:-2;pointer-events:none;animation:driftCloud 6s ease-out both;transition:translate 2.65s cubic-bezier(.58,0,.2,1),opacity 2.7s ease-in}
+@keyframes driftCloud{from{transform:scale(1.02)}to{transform:scale(1.32)}}
+body #intro.descending:not([hidden]){background:transparent!important}
+body #intro.descending .monsoon{translate:calc(var(--side) * 88%) -13%;opacity:0}
+body #intro.descending::before,body #intro.descending :is(.tag,#mobileSeal,#fill,output,#burst){opacity:0!important;transition:opacity .6s}
+body #intro.descending #skip{background:#08131fa6;border:1px solid #fff4;padding:0 17px;border-radius:25px}
+body:has(#intro:not([hidden])) :is(header#festivalBar,#portDate,#portCopy,#portStops,#portBase,.previewFlag){visibility:hidden!important}
+body:has(#intro:not([hidden])) #tidelight{opacity:0}
+@media(prefers-reduced-motion:reduce){#intro .monsoon{animation:none}}
+body:has(> #intro:not([hidden])) > header#festivalBar{opacity:0!important;pointer-events:none!important}
+body #intro:not([hidden]) .monsoon{display:block!important;visibility:visible!important}
+body #intro:not([hidden]).descending .monsoon{transition:translate 3s cubic-bezier(.58,0,.22,1),opacity 2.95s ease-in}
+body #journey #voyage.still{background-repeat:no-repeat}
+@media(max-aspect-ratio:1/1){body #journey #voyage.still{background-size:100% auto!important;background-position:50% 43%!important}}
+body #journey #voyage.ready:not(.still) :is(#districts,#exhibits){position:absolute;inset:0;display:block;width:100%;height:100%;transform:none;pointer-events:none;perspective:none}
+body #journey #voyage.ready:not(.still) :is(#districts,#exhibits) button{position:absolute;display:block;opacity:0;pointer-events:auto;padding:0;animation:none;transform:none;cursor:pointer;min-height:0}
+body #journey #voyage.ready.travelling :is(#districts,#exhibits) button{pointer-events:none}
+body #journey #voyage.ready:not(.still)[data-stop="1"] #portCopy{display:none}
+body #journey #voyage.ready:not(.still).insideHall #portCopy :is(h2,small){display:none!important}
+body #journey #voyage.ready:not(.still).insideHall #portCopy{bottom:5%}
+body #journey #voyage.ready:not(.still).insideHall #portCopy p{font:13px Space,Arial;margin:0 auto 12px}
+body #journey #voyage.ready:is(.insideHall,[data-stop="1"]) #tidelight{background:linear-gradient(#02070b7a,transparent 24%,transparent 76%,#010811ca)}
+body #journey #voyage.ready:not(.still) :is(#exhibits,#districts)[hidden]{display:none!important}
+@media(max-width:760px){body #journey #voyage.ready:not(.still).insideHall #portCopy{bottom:12%}}
+body #journey #voyage.ready:not(.still).insideHall #portCopy,body #journey #voyage.ready:not(.still).insideHall #portActions{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;margin:0!important;pointer-events:none;transform:none!important;overflow:visible!important}
+body #journey #voyage.ready:not(.still).insideHall #portCopy p{display:none!important}
+body #journey #voyage.ready:not(.still).insideHall #portActions>*{position:absolute!important;min-height:0!important;min-width:0!important;opacity:0!important;pointer-events:auto!important;cursor:pointer;padding:0!important}
+body #journey #voyage.ready:not(.still).insideHall.travelling #portActions>*{pointer-events:none!important}
+body #journey #voyage.ready:not(.still).insideHall #portCopy{position:absolute!important;inset:auto 4% 5% 4%!important;height:auto!important;width:auto!important;pointer-events:none!important}
+body #journey #voyage.ready:not(.still).insideHall #portActions{position:static!important;inset:auto!important;width:auto!important;height:auto!important}
+body #journey #voyage.ready:not(.still).insideHall #portActions>*{position:relative!important;opacity:1!important;padding:10px 16px!important;min-height:39px!important}
+body #journey #voyage[data-stop="11"] #portCopy :is(h2,small,p){display:none!important}
+#monitorHit{position:absolute;z-index:8;cursor:pointer;touch-action:manipulation}
+#monitorHit:is(:hover,:focus-visible){background:#b1faff18;outline:1px solid #aff}
+#voyage.travelling #monitorHit{display:none}
+body #journey #voyage.ready.insideHall[data-stop="8"] #portCopy{bottom:3%!important}
+@media(max-width:760px){body #journey #voyage.ready:not(.still).insideHall #portCopy,body #journey #voyage.ready.insideHall[data-stop="8"] #portCopy{bottom:12%!important}body #journey #voyage.ready:not(.still).insideHall #portActions>*{padding:9px 12px!important}}
+body #intro:not([hidden]) .monsoon{inset:-12%;height:124%;width:124%;background:url(/cloud-bank.webp) var(--bias) 52%/cover no-repeat;mask-image:linear-gradient(var(--edge),#000 40%,#000e 47%,transparent 67%);filter:contrast(1.14);will-change:translate,opacity}
+body #intro:not([hidden]) .lowCloud{animation:closeCloud 8s linear both;opacity:.88;z-index:-2}
+body #intro:not([hidden]) .highCloud{animation:farCloud 10s linear both;opacity:1;z-index:-3;filter:brightness(.77)}
+body #intro.descending:not([hidden]) .monsoon{opacity:0}
+body #intro.descending:not([hidden]) .highCloud{transition-delay:.28s}
+body #intro:not([hidden])::before{background:radial-gradient(ellipse at center,#03122894,transparent 72%),linear-gradient(#0a1a2a30,#091831a6)}
+@keyframes closeCloud{from{transform:scale(1.04) translateY(3%)}to{transform:scale(1.57) translateY(-5%)}}
+@keyframes farCloud{from{transform:rotate(180deg) scale(1.05)}to{transform:rotate(180deg) scale(1.32)}}
+#voyage .plazaLink{position:absolute;z-index:7;cursor:pointer}
+#voyage .plazaLink:is(:hover,:focus-visible){background:#bdf4ff18;box-shadow:0 0 25px #ffd8916b}
+#voyage.travelling .plazaLink{display:none}
+body #journey #voyage.ready[data-stop="2"] #portCopy :is(small,p,h2),body #journey #voyage[data-stop="9"] #portCopy :is(small,h2,p){display:none!important}
+body #journey #voyage.ready[data-stop="2"] #portCopy{bottom:5%}
+#afterReel{display:none;position:absolute;z-index:2;inset:15% 9% 20% 8%;align-items:center;gap:6%;grid-template-columns:44% 50%;color:#fff}
+#voyage[data-stop="9"]:not(.travelling) #afterReel{display:grid}
+body #journey #voyage[data-stop="9"] #tidelight{background:linear-gradient(90deg,#030911ee,#05102099 55%,#03071270),linear-gradient(transparent,#020610ab)}
+#afterReel .reelIntro small,.tapeTop{font:11px monospace;letter-spacing:.16em;color:#ffdca0}
+body #afterReel h2{margin:18px 0;font:500 clamp(44px,5vw,88px)/1 Georgia,serif;letter-spacing:-.049em;text-transform:none}
+body #afterReel p{font:400 clamp(14px,1.24vw,19px)/1.55 "Segoe UI",Arial;color:#ecf1f5;max-width:510px;margin:14px 0}
+#afterReel a{font:600 15px Space,Arial;color:#ffdc9e}
+#afterReel .tapes{overflow:hidden;position:relative;transform:rotate(-3deg)}
+#afterReel .tapeTop{display:flex;justify-content:space-between;align-items:center;color:#fbe1b9;padding:8px 0}
+#afterReel .tapeTop button{color:white;font:12px Space,sans-serif;padding:10px}
+#afterReel .photoStrip{display:flex;position:relative;width:max-content;animation:archiveRoll 50s linear infinite}
+#afterReel .photoStrip:last-child{animation-direction:reverse;animation-duration:61s}
+body #afterReel figure{margin:0 7px 7px 0;position:relative;width:min(22vw,34vh);height:min(14vw,21vh);overflow:hidden}
+#afterReel figcaption{position:absolute;bottom:8%;left:5%;background:#06111dbd;color:#ffe2aa;padding:4px 8px;font:12px monospace}
+#afterReel img{width:100%;height:100%;object-fit:cover;filter:saturate(.67) contrast(1.19);animation:tracking 9s steps(1) infinite}
+#afterReel .photoStrip:last-child img{animation-delay:3s}
+#afterReel figure:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 2px,#03061736 2px 3px);pointer-events:none}
+#afterReel.paused :is(.photoStrip,img){animation-play-state:paused}
+@keyframes archiveRoll{to{transform:translateX(-50%)}}
+@keyframes tracking{0%,95%,97%,100%{transform:none}95.5%{transform:translate(-.8%,1%);filter:saturate(.33) contrast(1.35)}96%{transform:translate(.6%,-.6%);filter:hue-rotate(28deg)}}
+@media(max-width:780px){
+ #afterReel{inset:11% 9% 20% 7%;display:none;grid-template-columns:1fr;gap:6px;align-content:center}
+ body #afterReel h2{font-size:38px;margin:10px 0}
+ body #afterReel p{font-size:14px;line-height:1.4;margin:10px 0}
+ body #afterReel p+p{display:none}
+ #afterReel .tapes{transform:none}
+ body #afterReel figure{height:11svh;width:40vw}
+ body #journey #voyage.ready[data-stop="2"] #portCopy{bottom:12%}
+ #afterReel .tapeTop{padding:0;font-size:9px}
+}
+@media(max-height:560px){body #afterReel p+p,body #afterReel .tapeTop{display:none}body #afterReel h2{font-size:32px;margin:6px 0}body #afterReel p{font-size:13px;line-height:1.35}#afterReel{grid-template-columns:44% 50%;inset:21% 8% 18%;gap:5%}}
+@media(prefers-reduced-motion:reduce){#afterReel :is(.photoStrip,img){animation:none}}
+
+/* Keep the tour at one visual viewport, including Safari's expanding address bar.
+   The menu and independent programme routes retain their own scroll containers. */
+@media(max-width:800px),(pointer:coarse) and (max-height:850px){
+ html.tour-pinned,html.tour-pinned body,
+ html:not(.schedule-open):has(#journey:not([hidden])),html:not(.schedule-open) body:has(#journey:not([hidden])){
+  width:100%;height:100%;overflow:hidden!important;overscroll-behavior:none;scroll-behavior:auto!important
+ }
+ html.tour-pinned body,html:not(.schedule-open) body:has(#journey:not([hidden])){
+  position:fixed!important;inset:0;margin:0
+ }
+ body #journey:not([hidden]),body #journey:not([hidden]) #voyage{
+  width:100%!important;height:100vh!important;height:100dvh!important;min-height:0!important;
+  overflow:hidden!important;overscroll-behavior:none;touch-action:pinch-zoom
+ }
+ body #journey:not([hidden]){position:fixed!important;inset:0}
+ #journey:not([hidden]) ~ #nightSchedule,html.tour-pinned #festivalFoot,
+ html:not(.schedule-open) body:has(#journey:not([hidden])) #festivalFoot{display:none!important}
+ body #journey #voyage #portCopy{padding-bottom:env(safe-area-inset-bottom,0px)}
+ body #journey #voyage #portStops{right:max(8px,env(safe-area-inset-right,0px))}
+ body #journey #voyage #portStops button{height:clamp(30px,5dvh,44px)}
+ body #journey #voyage[data-stop="12"] #portActions{gap:5px;flex-wrap:wrap}
+ body #journey #voyage[data-stop="12"] #portActions a{min-height:42px}
+ body #intro:not([hidden]){touch-action:pinch-zoom;overscroll-behavior:none;contain:paint}
+ body #intro:not([hidden]) .monsoon{filter:none;animation:none;inset:-2%;width:104%;height:104%;will-change:transform,opacity}
+ body #intro:not([hidden]) .highCloud{display:none!important}
+ body #intro:not([hidden]) .lowCloud{opacity:1;transform:translate3d(0,0,0)}
+ body #intro.descending:not([hidden]) .lowCloud{
+  translate:none;transform:translate3d(calc(var(--side) * 73%),-8%,0);opacity:0;
+  transition:transform 2.3s cubic-bezier(.44,0,.2,1),opacity 2.3s ease-in
+ }
+ body #intro .introBar{bottom:max(24px,env(safe-area-inset-bottom,0px))}
+ body #intro output{font-variant-numeric:tabular-nums;min-width:4ch;font-family:monospace}
+ body #intro #mobileSeal>svg,body #intro #burst{filter:none!important}
+ body #intro #fill{transition:none!important;transform-origin:left}
+ body #drawer{overscroll-behavior:contain;touch-action:pan-y}
+}
+
+html body #page#page#page[data-bookshop]{padding:0!important;margin:0!important;max-width:none!important;width:100%!important;background:#080e17!important;overflow:visible!important;isolation:isolate;min-height:100dvh}
+html body #page#page#page[data-bookshop]::before,html body #page#page#page[data-bookshop]::after,body:has(#page[data-bookshop]:not([hidden])) .previewFlag{display:none!important}
+gy-directory{display:block;color:#fff}
+
+body:has(#page[data-bookshop]:not([hidden])):has(dialog[open]){overflow:hidden}
+/* The archive is a layer in the city scene. Keep the original tape motion. */
+body #journey #voyage[data-stop="9"] #afterReel{opacity:var(--story,1);transform:translateY(calc((1 - var(--story,1)) * 30px));min-width:0}
+body #journey #voyage[data-stop="9"] #tidelight{opacity:var(--story,1);background:linear-gradient(90deg,#030911f0,#05102099 55%,#03071260),linear-gradient(transparent 42%,#020610b8)}
+body #journey #voyage[data-stop="9"] #portCopy{bottom:max(5%,env(safe-area-inset-bottom));z-index:4;opacity:var(--story,1)}
+body #journey #voyage[data-stop="9"] #portActions button{color:#fff!important;background:#061321b8!important;font-size:13px!important;border:1px solid #ffffff69!important}
+body #journey #voyage.rising :is(#portStops,#portAudio,#portDate,#portProgress){opacity:0;pointer-events:none}
+body #journey #voyage.rising :is(#portActions,#afterReel){pointer-events:none}
+body #journey #voyage[data-stop="9"] :is(.plazaLink,#districts,#exhibits,#portDate){display:none!important}
+#afterReel .tapes{min-width:0;max-width:100%}
+#afterReel .photoStrip{will-change:transform}
+@media(max-width:800px) and (min-height:561px){
+ body #journey #voyage[data-stop="9"] #afterReel{inset:max(74px,11%) 10% 14% 6%;grid-template-columns:minmax(0,1fr);align-content:center}
+ body #journey #voyage[data-stop="9"] #tidelight{background:linear-gradient(#0210206e,#081224cc 25%,#020919c7 59%,#02091891)}
+ body #afterReel figure{width:40vw;height:clamp(64px,11dvh,135px)}
+ body #afterReel h2{font-size:clamp(31px,9.2vw,44px);line-height:1.05}
+ body #journey #voyage[data-stop="9"] #portCopy{bottom:max(3%,env(safe-area-inset-bottom))}
+ #afterReel .reelIntro small{font-size:10px;letter-spacing:.1em}
+}
+@media(max-height:560px){
+ body #journey #voyage[data-stop="9"] #portCopy{bottom:2%}
+ body #journey #voyage[data-stop="9"] #portActions button{min-height:30px!important;padding:6px 12px!important}
+ body #afterReel p{font-size:clamp(11px,3.2vh,14px);line-height:1.25}
+}

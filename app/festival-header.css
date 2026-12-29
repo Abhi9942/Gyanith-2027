@@ -1,0 +1,197 @@
+/* The header owns its controls in both states. No reparenting on open. */
+html{scrollbar-gutter:stable;--bar:78px;--edge:4.5vw;--glass:linear-gradient(155deg,#f4fbff25,#bcd9ff0d 46%,#bee8ff1f),#09182790;--rim:1px solid #def0ff47;--shine:inset 0 1px 0 #ffffff20,0 5px 20px #01112a26}
+body #journey #voyage #portActions>*,body #festivalStory a,body #festivalFoot .base button{
+ display:inline-flex!important;justify-content:center!important;align-items:center!important;gap:10px!important;
+ border:var(--rim)!important;border-radius:99px!important;background:var(--glass)!important;box-shadow:var(--shine)!important;
+ color:#f6fbff!important;text-shadow:0 1px 4px #04112377!important;backdrop-filter:blur(14px) saturate(133%);-webkit-backdrop-filter:blur(14px) saturate(133%);
+ min-height:42px!important;padding:10px 18px!important;font:600 14px/1.15 "Segoe UI",Arial,sans-serif!important;letter-spacing:0!important;text-transform:none!important;transition:background-color .15s,border-color .15s!important
+}
+body #journey #voyage #portActions>*:first-child{color:#161c28!important;text-shadow:none!important;background:linear-gradient(135deg,#fff5dff5,#ffd596e0)!important;border-color:#fff4d7a8!important}
+body #journey #voyage #portActions>*:hover,body #festivalStory a:hover{border-color:#ffe2ab!important;box-shadow:inset 0 0 20px #ffedd726,0 0 20px #ffe8bc29!important}
+body #journey #voyage #portBase{border:var(--rim);background:var(--glass);backdrop-filter:blur(12px);border-radius:24px;padding:0 2%;height:clamp(46px,6.8svh,66px);bottom:2.2%}
+body.open nav#drawer:not([hidden]){
+ position:fixed!important;inset:var(--bar) 0 0!important;height:auto!important;min-height:0!important;width:auto!important;max-height:none!important;
+ z-index:99990!important;display:flex!important;justify-content:center!important;align-items:flex-start!important;overflow:auto!important;
+ background:#01102255!important;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:14px var(--edge) 24px!important;overscroll-behavior:contain;clip-path:none!important;transform:none!important
+}
+#drawer[hidden]{display:none!important}
+#drawer::before,#drawer::after{display:none!important}
+#drawer .glassPanel{width:min(100%,1040px);padding:clamp(20px,3vw,42px);background:linear-gradient(145deg,#451f4cd9,#28152df2 65%,#552439bf),#1b0d22ef;border:var(--rim);box-shadow:inset 0 1px #fff2,0 25px 100px #0006;border-radius:28px;color:#fff9ea;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+#drawer .panelTop{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 22px;margin-bottom:22px;border-bottom:1px solid #d7efff33}
+#drawer .panelTop strong{font:400 clamp(28px,3vw,44px)/1.1 Georgia;letter-spacing:-.04em}
+#drawer .panelTop span,#drawer #links small{display:block!important;font:600 11px/1.35 "Segoe UI",Arial!important;text-transform:uppercase;letter-spacing:.14em;color:#ffda9c!important}
+body #drawer .glassPanel #links{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,72px);background:none!important;border:none!important;margin:0!important;padding:0!important;height:auto!important;width:100%!important}
+body #drawer #links small{margin:0 0 10px}
+body #drawer .glassPanel #links a{display:flex!important;align-items:center;justify-content:space-between;position:relative;inset:auto;min-height:43px;height:auto!important;margin:0 -8px;padding:8px!important;background:none;border:0!important;border-radius:10px;color:white;font:500 clamp(15px,1.32vw,20px)/1.25 "Segoe UI",Arial!important;letter-spacing:-.015em;text-transform:none;animation:none!important;transform:none!important;opacity:1!important;transition:background .15s!important}
+#drawer .glassPanel #links a:before,#drawer .glassPanel #links a:after{display:none!important}
+body #drawer .glassPanel #links a:is(:hover,:focus-visible,[data-current]){color:#ffe1a6;background:#e7f4ff14}
+body #drawer .glassPanel #links a[data-current]:after{content:"";display:block!important;position:static;width:6px;height:6px;border-radius:50%;background:#ff9884;transform:none;box-shadow:0 0 10px #ffd184}
+@media(prefers-reduced-motion:no-preference){
+ #drawer:not([hidden]) .glassPanel{animation:navIn .2s ease-out both}
+ @keyframes navIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+}
+body #festivalFoot.horizon .signature,body:has(#journey:not([hidden])) #festivalFoot.horizon .signature{display:flex!important;flex-direction:column;align-items:center;gap:17px;min-height:0!important;height:auto!important;padding:38px 6vw 30px!important}
+#festivalFoot .signature .coordinates{position:static!important;display:flex;justify-content:space-between;width:100%;margin:0!important;opacity:.85;transform:none!important}
+#festivalFoot .signature .sunset{position:relative!important;inset:auto!important;display:block!important;width:min(54vw,640px)!important;aspect-ratio:892/110;min-height:0!important;height:auto!important;padding:0!important;margin:0!important;translate:none!important;transform:none!important}
+#festivalFoot .signature .sunset svg{width:100%!important;height:100%!important;position:absolute!important;inset:0!important}
+#festivalFoot .footNote{font:400 15px/1.45 "Segoe UI",Arial;color:#bfcede;margin:0;text-align:center}
+body #festivalFoot .directory{padding:38px 7vw!important;gap:28px!important}
+body #festivalFoot .directory a,body #festivalFoot .directory span{font:450 15px/1.4 "Segoe UI",Arial!important}
+body #festivalFoot .base{padding:20px 7vw 32px!important;display:flex!important;gap:10px!important;align-items:center;flex-wrap:wrap}
+body #festivalFoot .base a{margin-right:auto}
+body #festivalFoot .base button{font-size:13px!important;min-height:38px!important}
+@media(max-width:800px){
+ html{--bar:68px;--edge:4vw}
+ body #journey #voyage #portActions>*{padding:9px 11px!important;font-size:12px!important}
+ body #journey #voyage[data-stop="8"] #portActions>*{padding:9px 7px!important;font-size:11px!important}
+ body #journey #voyage #portBase{bottom:max(15px,env(safe-area-inset-bottom));height:48px;padding:0 10px;left:3%;right:3%}
+ body #journey #voyage #portBase button{font-size:10px;letter-spacing:.07em}
+ body.open nav#drawer:not([hidden]){padding:10px 3vw 24px!important}
+ #drawer .glassPanel{padding:20px 6vw;border-radius:21px}
+ #drawer .panelTop{padding-bottom:16px;margin-bottom:18px}
+ #drawer .panelTop span{display:none}
+ body #drawer .glassPanel #links{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 6vw}
+ body #drawer .glassPanel #links a{font-size:clamp(13px,3.75vw,16px)!important;min-height:42px}
+ body #drawer #links small{font-size:10px!important;letter-spacing:.1em;margin-bottom:4px}
+ body #festivalStory:not([hidden]){min-height:0;padding:clamp(180px,29svh,270px) 7vw 30px}
+ body #festivalStory p{margin-bottom:16px}
+ body #festivalStory h2{margin:16px 0;font-size:clamp(46px,14vw,70px)}
+ body #festivalFoot.horizon .signature,body:has(#journey:not([hidden])) #festivalFoot.horizon .signature{padding:20px 6vw 24px!important;gap:12px}
+ #festivalFoot .signature .coordinates{font-size:9px!important;letter-spacing:.05em!important}
+ #festivalFoot .signature .sunset{width:70vw!important}
+ #festivalFoot .footNote{font-size:13px}
+ body #festivalFoot .directory{display:grid!important;grid-template-columns:1fr 1fr!important;gap:20px 12px!important;padding:24px 6vw!important}
+ body #festivalFoot .directory a,body #festivalFoot .directory span{font-size:13px!important}
+ body #festivalFoot .base{justify-content:center;padding:18px 4vw 42px!important}
+ body #festivalFoot .base a{width:100%;text-align:center}
+}
+@media(max-height:550px){
+ html{--bar:54px}
+ body #journey #voyage #portBase{height:36px;bottom:5px}
+ body #journey #voyage #portActions>*{min-height:34px!important;padding-block:6px!important;font-size:12px!important}
+}
+/* Reset the previous vertical sequence and keep mobile reading order. */
+body #drawer .glassPanel #links{grid-auto-flow:row!important;grid-template-rows:auto!important;align-items:start!important}
+body #drawer .glassPanel #links>div{min-width:0}
+body #drawer .glassPanel #links a{font-weight:500!important}
+body #drawer .glassPanel #links a[data-current]:after{opacity:1}
+body #festivalFoot.horizon{padding:0!important;background:#06111b!important}
+#festivalFoot .signature .sunset svg:first-child{color:#8da5b8;stroke:#c8e5ff;stroke-width:.5;opacity:.85}
+#festivalFoot .directory{margin:0!important;clip-path:none!important}
+#festivalFoot .directory>div{display:flex!important;flex-direction:column;align-items:start;gap:8px!important}
+#festivalFoot .directory small{color:#ffda9c!important;font:600 11px/1.3 "Segoe UI",Arial;letter-spacing:.13em;margin-bottom:6px}
+#festivalFoot .base{margin-top:0!important}
+#festivalFoot .base button[hidden]{display:none!important}
+body:has(#journey:not([hidden])) .previewFlag{bottom:auto;top:calc(var(--bar) + 8px);right:auto;left:8px;transform:none;opacity:.77;padding:4px 7px;font-size:10px}
+body:has(#intro:not([hidden]),#drawer:not([hidden])) .previewFlag{display:none}
+@media(max-width:800px){
+ #drawer .panelTop span{display:none!important}
+ #festivalFoot .directory>div{gap:4px!important}
+ #festivalFoot .directory a{padding:4px 0!important}
+ #festivalFoot .coordinates{padding:0!important;gap:6px!important}
+ body #festivalFoot .base{padding-bottom:20px!important}
+}
+@media(max-width:450px){
+ body:has(#journey:not([hidden])) .previewFlag{top:calc(var(--bar) + 4px);font-size:9px;left:3px}
+}
+@media(min-width:801px) and (max-height:540px){
+ body #drawer .glassPanel{padding:20px 28px}
+ #drawer .panelTop{padding-bottom:10px;margin-bottom:12px}
+ body #drawer .glassPanel #links a{min-height:35px;font-size:15px!important}
+}
+body #drawer .glassPanel #links{clip-path:none!important;overflow:visible!important}
+body #drawer .glassPanel #links a:focus-visible{outline:2px solid #ffda99;outline-offset:-1px}
+
+body #drawer .glassPanel{border-color:#e8baff45}
+body #drawer .glassPanel #links small{color:#92f6cf!important}
+body #drawer .glassPanel #links a{color:#f0eae0!important}
+body #drawer .glassPanel #links a:is(:hover,:focus-visible,[data-current]){color:#8af0cd!important;background:#a578e226}
+@media(max-width:800px){
+ body #drawer .glassPanel #links>div:last-child{grid-column:1/-1;border-top:1px solid #c9a84c40;padding-top:16px}
+}
+
+@font-face{font-family:FestivalNav;src:local("Agharti");size-adjust:85%;font-display:swap}
+@font-face{font-family:Bebas;src:url(/bebas-neue.woff2) format("woff2");font-display:swap}
+@font-face{font-family:League;src:url(/league-gothic.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Bricolage;src:url(/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+/* Floating festival navigation. Keep the entire bar within the safe area. */
+html{--nav-top:max(clamp(16px,1.6vw,31px),env(safe-area-inset-top));--nav-height:clamp(50px,3.76vw,72px);--bar:calc(var(--nav-top) + var(--nav-height))}
+body>header#festivalBar,body:is(.open,.scrolled)>header#festivalBar,body:has(#page:not([hidden]))>header#festivalBar{
+ position:fixed!important;inset:var(--nav-top) 0 auto!important;margin:0 auto!important;
+ width:clamp(min(96vw,860px),69vw,1320px)!important;height:var(--nav-height)!important;min-height:0!important;max-width:none!important;
+ padding:0 clamp(10px,.88vw,17px)!important;display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center!important;
+ gap:clamp(7px,.65vw,13px)!important;z-index:100000!important;transform:none!important;translate:none!important;
+ border:1px solid #fff3fa42!important;border-radius:clamp(13px,1vw,19px)!important;
+ background:linear-gradient(105deg,#321a40f5,#24122eeb 63%,#411e45f2)!important;
+ box-shadow:inset 0 1px #fff1,0 8px 32px #0005!important;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)
+}
+body header#festivalBar::before,body header#festivalBar::after,
+body header#festivalBar #menu::before,body header#festivalBar #menu::after{display:none!important}
+body header#festivalBar .brand,body header#festivalBar .pillLinks,body header#festivalBar .registerLink,
+body header#festivalBar #menu,body.open header#festivalBar #menu{
+ display:flex!important;position:static!important;align-items:center!important;justify-content:center;
+ margin:0!important;transform:none!important;translate:none!important;clip-path:none!important;animation:none!important;
+ pointer-events:auto!important;opacity:1!important;height:auto!important;min-height:0!important;
+ color:#f4efe6!important;text-decoration:none;white-space:nowrap;flex:none
+}
+body header#festivalBar .brand{gap:clamp(7px,.55vw,11px)!important}
+body header#festivalBar .festivalWordmark{
+ display:inline-flex;align-items:center;gap:.19em;white-space:nowrap;
+ font:400 clamp(23px,1.82vw,35px)/1 Bebas,Impact,sans-serif;letter-spacing:.012em;
+ transform:skewX(-10deg);-webkit-text-stroke:.028em currentColor;color:#fff9ee
+}
+body header#festivalBar .festivalWordmark span{color:#8af0cd;letter-spacing:0}
+body header#festivalBar .brand svg{width:clamp(26px,2.1vw,40px)!important;height:clamp(30px,2.4vw,46px)!important;flex:none}
+body header#festivalBar .brand{justify-self:start;min-width:44px;min-height:44px!important}
+body header#festivalBar .pillLinks{gap:clamp(14px,1.25vw,24px)}
+/* Balance the visual weight of Register and the menu icon on the right. */
+@media(min-width:901px){
+ body header#festivalBar .pillLinks{margin-right:clamp(10px,.9vw,18px)!important}
+}
+body header#festivalBar .navActions{justify-self:end;display:flex;align-items:center;gap:clamp(5px,.65vw,13px)}
+body header#festivalBar .pillLinks a,body header#festivalBar .registerLink{
+ font:normal clamp(20px,1.63vw,31.5px)/1 FestivalNav,Bebas,League,Impact,sans-serif!important;text-transform:uppercase;letter-spacing:0!important;
+ display:flex;align-items:center;min-height:44px!important;text-decoration:none;color:inherit;position:relative
+}
+body header#festivalBar .pillLinks a:is([aria-current],:hover,:focus-visible){color:#92f6cf}
+body header#festivalBar .pillLinks a::after{
+ content:"";position:absolute;inset:auto 0 6%;height:clamp(2px,.16vw,3px);background:#92f6cf;transform:scaleX(0);transform-origin:left
+}
+body header#festivalBar .pillLinks a:is([aria-current],:hover,:focus-visible)::after{transform:scaleX(1)}
+body header#festivalBar .registerLink{border-radius:99px;background:#8af0cd;color:#271530!important;padding:0 12px;width:clamp(100px,7.8vw,150px);min-height:clamp(34px,2.5vw,48px)!important}
+body header#festivalBar .registerLink:hover{background:#baffe6}
+body header#festivalBar #menu,body.open header#festivalBar #menu{
+ width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;justify-content:center!important;
+ background:none!important;border:0!important;border-radius:50%!important;box-shadow:none!important;cursor:pointer
+}
+body header#festivalBar #menu:is(:hover,[aria-expanded=true]){background:#fff1!important;color:#92f6cf!important}
+body header#festivalBar #menu svg{position:static!important;display:block!important;width:23px!important;height:23px!important;transform:none!important}
+#festivalBar #menu path{transform-origin:center}
+#festivalBar #menu[aria-expanded=true] path:first-child{transform:translateY(7px) rotate(45deg)}
+#festivalBar #menu[aria-expanded=true] path:nth-child(2){opacity:0}
+#festivalBar #menu[aria-expanded=true] path:last-child{transform:translateY(-7px) rotate(-45deg)}
+#festivalBar :is(a,button):focus-visible{outline:2px solid #92f6cf;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ #festivalBar #menu path,#festivalBar .pillLinks a::after{transition:transform .2s ease,opacity .16s}
+}
+@media(max-width:1150px){
+ body header#festivalBar .pillLinks{gap:clamp(11px,1.45vw,16px)}
+}
+@media(max-width:900px){
+ html{--nav-top:max(10px,env(safe-area-inset-top));--nav-height:56px}
+ body>header#festivalBar,body:is(.open,.scrolled)>header#festivalBar,body:has(#page:not([hidden]))>header#festivalBar{
+  width:min(94vw,680px)!important;grid-template-columns:1fr auto;border-radius:20px!important;padding:0 6px 0 8px!important;gap:10px!important
+ }
+ body header#festivalBar .registerLink{width:auto}
+ body header#festivalBar .pillLinks{display:none!important}
+ body header#festivalBar .brand svg{width:28px!important;height:33px!important}
+ body header#festivalBar .registerLink{min-height:37px!important;padding-inline:18px}
+ body #drawer .glassPanel #links{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body #drawer .glassPanel #links>div:last-child{grid-column:auto;border:0;padding:0}
+}
+@media(max-width:390px){
+ body header#festivalBar .festivalWordmark{font-size:clamp(19px,5.8vw,22px)}
+ body>header#festivalBar,body:is(.open,.scrolled)>header#festivalBar,body:has(#page:not([hidden]))>header#festivalBar{gap:5px!important;padding-left:10px!important}
+ body header#festivalBar .pillLinks a,body header#festivalBar .registerLink{font-size:19px!important}
+ body header#festivalBar .registerLink{padding-inline:12px}
+}

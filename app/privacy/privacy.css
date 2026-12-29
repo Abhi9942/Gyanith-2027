@@ -1,0 +1,11 @@
+@reference "tailwindcss";
+body{background:#111115;color:#f8f4ef;font:17px/1.65 system-ui;max-width:680px;margin:6vh auto;padding:0 6vw 8vh}a{color:#ff8969}h1,h2{line-height:1.2}h2{font-size:1.2em;margin-top:2em}body{background:linear-gradient(#101115e8,#101115 75vh),url(/city-27a.webp) center top/cover fixed}h1{font-size:clamp(42px,7vw,76px);letter-spacing:-.06em;margin-bottom:12px}h2{font-size:1.5em}#terms{background:#f9efe0;color:#15151b;padding:clamp(18px,4vw,38px);border-top:6px solid coral;border-radius:16px;margin-top:40px;scroll-margin-top:22px}#terms h2{margin-top:12px}small{font-weight:700;letter-spacing:.08em}h1,h2{letter-spacing:-.035em}#terms{color:#faf5ea;background:#15191f;border:1px solid #ff824655;border-top:3px solid #ff7844;border-radius:4px}h3,a{color:#ff986e}
+@media screen{
+ body{background:radial-gradient(ellipse at 85% -5%,#23475966,transparent 53%),linear-gradient(160deg,#071523,#050c14)!important;color:#fff6e6;min-height:100svh;--accent:#ffda99;--fire:#ffc57c}
+ body :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=submit]),select,textarea){background-color:#0c1e2d;color:#fff7e5;border-color:#60819580;border-radius:9px}
+ body :is(input,select,textarea,button,a):focus-visible{outline:2px solid #ffda99;outline-offset:4px}
+ body :is(article,fieldset,dialog){border-color:#618aa65e;border-radius:14px}
+ body :is(a,small){color:#ffda99}
+ body h1{letter-spacing:-.045em}
+ body button{border-radius:9px}
+}

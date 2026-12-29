@@ -1,0 +1,53 @@
+#nightSchedule{position:relative;min-height:85svh;padding:clamp(96px,10vw,158px) 8vw 110px;background:#f4f1eb;color:#171918;font:400 16px/1.45 "Segoe UI",Arial,sans-serif;color-scheme:light}
+#nightSchedule :where(button,a){color:inherit;cursor:pointer;font:inherit;background:none;border:0;padding:0;text-align:left;letter-spacing:normal;text-transform:none}
+#nightSchedule :focus-visible{outline:2px solid #aa4628;outline-offset:5px}
+#nightSchedule .runHead{display:flex;align-items:baseline;justify-content:space-between;gap:24px;margin-bottom:42px}
+#nightSchedule h2{margin:0;color:#171918;font:500 clamp(55px,7.1vw,114px)/1 Georgia,serif;letter-spacing:-.068em;text-transform:none}
+#nightSchedule .zone{color:#64635e;font-size:14px;white-space:nowrap}
+#nightSchedule .dateStrip{display:flex;border-bottom:1px solid #aaa89f;gap:clamp(30px,6vw,92px);align-items:center}
+#nightSchedule .dateStrip button{display:flex;align-items:baseline;gap:13px;position:relative;padding:16px 0 18px;color:#696862}
+#nightSchedule .dateStrip button[aria-pressed=true],#nightSchedule .dateStrip button:hover{color:#111614}
+#nightSchedule .dateStrip button[aria-pressed=true]:after{content:"";height:3px;background:#b34b29;position:absolute;bottom:-1px;left:0;right:0}
+#nightSchedule .dateStrip b{font:600 20px "Segoe UI",sans-serif}
+#nightSchedule .dateStrip span{font-size:14px}
+#nightSchedule .dateStrip select{margin-left:auto;padding:9px 26px 9px 2px;font:500 15px "Segoe UI",sans-serif;background:transparent;color:inherit;border:0;max-width:210px}
+#nightSchedule .runRow,#nightSchedule .runLabels{display:grid;grid-template-columns:1.3fr 3fr 2fr 1.15fr 25px;align-items:center;text-align:left;gap:20px;width:100%;padding:24px 0;border-bottom:1px solid #d4d0c7;transition:background .22s}
+#nightSchedule .runLabels{color:#66645b;font:500 13px "Segoe UI",sans-serif;padding:22px 0 11px}
+#nightSchedule .runRow strong{font:500 clamp(21px,2.13vw,33px)/1.19 "Segoe UI",Arial;letter-spacing:-.04em;overflow-wrap:anywhere}
+#nightSchedule .runRow time{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#nightSchedule .runRow span{color:#595952;font-size:15px;overflow-wrap:anywhere}
+#nightSchedule .runRow i{font:24px Georgia;text-align:center;transition:transform .2s}
+#nightSchedule .runRow:is(:hover,[aria-expanded=true]) strong{color:#a43d1e}
+#nightSchedule .runRow[aria-expanded=true]{border-color:transparent}
+#nightSchedule .runRow[aria-expanded=true] i{transform:rotate(45deg)}
+#nightSchedule .runMore{padding:0 32px 29px calc((100% - 105px)*.1745 + 20px);border-bottom:1px solid #99978f;animation:showRun .18s ease-out}
+#nightSchedule .runMore p,#nightSchedule .noTime{font:400 17px/1.55 "Segoe UI",Arial;color:#454640;max-width:670px;margin:0 0 18px}
+#nightSchedule .noTime{margin-top:40px}
+#nightSchedule .runMore :is(button,a){font-weight:600;color:#87381e;border-bottom:1px solid currentColor}
+@keyframes showRun{from{transform:translateY(-5px);opacity:0}}
+@media(max-width:960px){
+ #nightSchedule{padding:104px 6vw 78px}
+ #nightSchedule .dateStrip{gap:26px;flex-wrap:wrap}
+ #nightSchedule .dateStrip button{display:grid;gap:3px}
+ #nightSchedule .runRow,#nightSchedule .runLabels{grid-template-columns:112px 2fr 1fr 24px}
+ #nightSchedule .runRow .kind,#nightSchedule .runLabels :nth-child(4){display:none}
+ #nightSchedule .runMore{padding-left:132px}
+}
+@media(max-width:650px){
+ #nightSchedule .runHead{display:block;margin-bottom:24px}
+ #nightSchedule .zone{display:block;margin-top:16px}
+ #nightSchedule .dateStrip{column-gap:18px;row-gap:0}
+ #nightSchedule .dateStrip b{font-size:17px}
+ #nightSchedule .dateStrip span{font-size:13px}
+ #nightSchedule .dateStrip button{flex:1}
+ #nightSchedule .dateStrip select{border-top:1px solid #ccc9bf;font-size:14px;padding:14px 0;width:100%;max-width:none}
+ #nightSchedule .runLabels{display:none}
+ #nightSchedule .runRow{grid-template-columns:60px 1fr 20px;gap:6px 12px;padding:21px 0}
+ #nightSchedule .runRow time{white-space:normal;font-size:14px;align-self:start;grid-row:1/3}
+ #nightSchedule .runRow time span{display:block;font-size:12px;margin-top:5px}
+ #nightSchedule .runRow .location{grid-column:2;grid-row:2;font-size:13px}
+ #nightSchedule .runRow i{grid-column:3;grid-row:1/3}
+ #nightSchedule .runMore{padding:0 0 24px 72px}
+ #nightSchedule .runMore p{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){#nightSchedule .runMore{animation:none}}
