@@ -1,3 +1,4 @@
+import FestivalBrand from "./FestivalBrand"
 import type { CSSProperties } from "react"
 import Runtime from "./Runtime"
 import "./home.css"
@@ -117,98 +118,7 @@ function Intro() {
 function Header() {
   return (
     <header id="festivalBar">
-      <a aria-label="Gyanith 2027 home" className={"brand"} href={"/"}>
-        <svg
-          xmlns={"http://www.w3.org/2000/svg"}
-          viewBox={"0 0 84 94"}
-          fill={"none"}
-        >
-          {"\n"}
-          <path
-            d={
-              "M50.6402 4.70046L42.3403 0.000469866L0.840088 23.4999L42.3408 47.0007L83.8401 23.5004L58.9401 9.40045L50.6406 14.1001L34.0406 23.5L42.3403 28.2001L58.9403 18.8002L67.24 23.5003L58.94 28.2003L42.34 37.6002L34.0403 32.9001L25.7406 28.2L17.4409 23.4999L50.6402 4.70046Z"
-            }
-            fill={"#f0feff"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M42.3403 28.2001L42.34 37.6002L58.94 28.2003L58.9403 18.8002L42.3403 28.2001Z"
-            }
-            fill={"#0445af"}
-          />
-          {"\n"}
-          <path
-            d={"M58.94 28.2003L67.24 23.5003L58.9403 18.8002L58.94 28.2003Z"}
-            fill={"#0669df"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M34.0403 32.9001L42.34 37.6002L42.3403 28.2001L34.0406 23.5L34.0403 32.9001Z"
-            }
-            fill={"#067cf6"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M17.4409 23.4999L25.7406 28.2L34.0406 23.5L50.6406 14.1001L50.6402 4.70046L17.4409 23.4999Z"
-            }
-            fill={"#73cefb"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M42.3399 56.4001L42.3408 47.0007L0.840088 23.4999L0.840639 70.5001L42.3401 94L42.3399 65.8001L17.4403 51.7001L17.4403 61.1001L34.0401 70.5001L34.0402 79.9001L9.14049 65.8001L9.14035 37.6001L17.4414 42.3008L25.7401 47.0001L42.3399 56.4001Z"
-            }
-            fill={"#c0f1fd"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M17.4403 61.1001L17.4403 51.7001L17.4414 42.3008L9.14035 37.6001L9.14049 65.8001L17.4403 61.1001Z"
-            }
-            fill={"#299cfa"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M34.0402 79.9001L34.0401 70.5001L17.4403 61.1001L9.14049 65.8001L34.0402 79.9001Z"
-            }
-            fill={"#53bbfb"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M25.7401 47.0001L17.4403 51.7001L42.3399 65.8001L67.24 51.7002L59.3934 46.7435L42.3399 56.4001L25.7401 47.0001Z"
-            }
-            fill={"#88d9fc"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M42.3408 47.0007L42.3399 56.4001L59.3934 46.7435L67.2402 42.3002L75.5401 37.6003L75.5397 65.8005L50.64 79.9001L50.6401 70.5L67.2399 61.1003L67.24 51.7002L42.3399 65.8001L42.3401 94L83.839 70.4995L83.8401 23.5004L42.3408 47.0007Z"
-            }
-            fill={"#5fc2fb"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M75.5401 37.6003L67.2402 42.3002L67.24 51.7002L67.2399 61.1003L75.5397 65.8005L75.5401 37.6003Z"
-            }
-            fill={"#bceffd"}
-          />
-          {"\n"}
-          <path
-            d={
-              "M50.6401 70.5L50.64 79.9001L75.5397 65.8005L67.2399 61.1003L50.6401 70.5Z"
-            }
-            fill={"#79d1fc"}
-          />
-          {"\n"}
-        </svg>
-        <span className="festivalWordmark">Gyanith <span>2027</span></span>
-      </a>
+      <FestivalBrand />
       <nav className="pillLinks" aria-label="Main navigation">
         <a href="/events">Events</a>
         <a href="/accommodation">Accommodation</a>
@@ -680,7 +590,7 @@ export function FestivalShell() {
           { src: "/home-3.js?v=light19", module: false, defer: false },
           { src: "/voyage.js?v=perf1", module: true, defer: false },
           { src: "/home-4.js?v=light19", module: true, defer: false },
-          { src: "/register.js?v=harbour2", module: false, defer: true },
+          { src: "/register.js?v=harbour3", module: false, defer: true },
         ]}
       />
     </>

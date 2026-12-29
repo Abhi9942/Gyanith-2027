@@ -1,3 +1,4 @@
+import FestivalBrand from "../FestivalBrand"
 import Runtime from "../Runtime"
 import "./login.css"
 export default function Page(){
@@ -5,6 +6,7 @@ export default function Page(){
  <title>Passport · Gyanith 2027</title>
  <main id="app">Checking your session…</main>
  <div id="parking" hidden>
+   <FestivalBrand />
  <div id={"signin"} hidden={true}>
         {"\n"}
         <form id={"auth"} method={"post"}>
@@ -65,6 +67,6 @@ export default function Page(){
  <div id="certificate"/>
  <dialog id="modal" aria-labelledby="title"/>
  <div id="toast" role="status"/>
- <Runtime scripts={[{src:"/login-0.js?v=harbour2",module:false,defer:false}]}/>
+ <Runtime scripts={[{src:"/login-0.js?v=harbour3",module:false,defer:false}]}/>
  </>
 }

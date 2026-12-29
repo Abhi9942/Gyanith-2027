@@ -68,7 +68,7 @@ if(!r.ok)throw Object.assign(Error(d.error),{status:r.status})
 return d}
 
 const elById=id=>document.getElementById(id), app=elById('app'),modal=elById('modal')
-const paths={bell:'M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21h4',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-3a8 6 0 0 1 16 0v3z',calendar:'M4 5h16v16H4zM8 3v4m8-4v4M8 14l3 3 5-6',logout:'M10 4H4v16h6M8 12h13m-5-5 5 5-5 5',copy:'M9 9h11v12H9zM5 16H3V3h12v2',cart:'M2 3h3l3 13h11l3-9H7M11 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0m9 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0',x:'M5 5l14 14M19 5 5 19',refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',arrow:'M3 12h18m-7-7 7 7-7 7',back:'M21 12H3m7-7-7 7 7 7',check:'M4 13l5 5L21 6',mark:'M3 12a9 9 0 1 1 18 0M2 15q5-4 10 0t10 0M2 20q5-4 10 0t10 0',trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'}
+const paths={bell:'M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21h4',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-3a8 6 0 0 1 16 0v3z',calendar:'M4 5h16v16H4zM8 3v4m8-4v4M8 14l3 3 5-6',logout:'M10 4H4v16h6M8 12h13m-5-5 5 5-5 5',copy:'M9 9h11v12H9zM5 16H3V3h12v2',cart:'M2 3h3l3 13h11l3-9H7M11 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0m9 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0',x:'M5 5l14 14M19 5 5 19',refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',arrow:'M3 12h18m-7-7 7 7-7 7',back:'M21 12H3m7-7-7 7 7 7',check:'M4 13l5 5L21 6',trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
@@ -84,7 +84,7 @@ const owners=()=>rows.filter(r=>r.mode!=='test'&&r.status==='pending'&&!r.linked
 const registered=id=>rows.find(r=>r.mode!=='test'&&r.event===id)||rows.find(r=>r.mode!=='test'&&r.access?.some(x=>x.id===id))
 const toast=s=>{clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(()=>$('toast').textContent='',5200)}
 function show(html,warm=false){modal.className=warm?'warm':'';modal.innerHTML=btn(icon('x'),'close','close','aria-label="Close"')+html;if(!modal.open)modal.showModal();modal.scrollTop=0}
-const signin=$('signin'),parking=$('parking')
+const signin=$('signin'),parking=$('parking'),brand=parking.querySelector('.brand')
 let started=false
 function go(to){
  page=to;openBell=false;modal.close();render();window.scrollTo(0,0)
@@ -93,10 +93,11 @@ function render(){
  parking.append(signin)
  const auth=['welcome','register','login'].includes(page),home=['profile','registrations'].includes(page)
  document.body.className=auth?'landing':page==='cart'?'cart':''
- app.innerHTML=`<header><a class="brand row" href="/">${icon('mark')}Gyanith ’27</a><span class="preview">NIT Puducherry</span>
- <div class="row">${auth?'<a class="btn" href="/events">Events</a>':page==='signup'?btn('Logout','logout'):btn(page==='catalog'?'My profile':'Browse events',page==='catalog'?'profile':'catalog','btn primary')+btn(icon('cart')+' '+bag.length,'cart','btn','aria-label="Cart, '+bag.length+' items"')}</div></header>
- ${home?hero():''}${auth?welcome():page==='signup'?form(true):page==='edit'?form(false):page==='profile'?profile():page==='registrations'?registrations():page==='catalog'?catalog():cart()}
+ app.innerHTML=`<header><span class="preview">NIT Puducherry</span>
+ <div class="row">${auth?'<a class="btn" href="/events">Events</a>':page==='signup'?btn('Logout','logout'):eventsLink()+btn(icon('cart')+' '+bag.length,'cart','btn','aria-label="Cart, '+bag.length+' items"')}</div></header>
+ ${home?hero():''}${auth?welcome():page==='signup'?form(true):page==='edit'?form(false):page==='profile'?profile():page==='registrations'?registrations():cart()}
  <div class="foot"><a href="/privacy">Privacy & terms</a>${auth?'<a href="/admin">Organisers</a>':'<a href="/my">My schedule</a><a href="/tickets">Festival passes</a>'}</div>`
+ app.querySelector('header').prepend(brand)
  if(auth&&page!=='welcome'){
   $('authMount').append(signin);$('authTitle').hidden=true
   if(!started){started=true;signIn()}
@@ -117,12 +118,33 @@ async function catalogue(){
  events=[...data.content.filter(e=>e.category===14),...data.events].filter(e=>!e.retired&&e.state!=='archive')
 }
 let requested=params.get('event'),requestedCart=params.get('cart')
+// Use event IDs across page loads. Array positions can change when new events open.
+const draftKey='gy27:participant-cart'
+function saveCart(){
+ try{
+  if(!bag.length)return sessionStorage.removeItem(draftKey)
+  const items=bag.map(x=>({event:events[x.i].id,members:x.members}))
+  sessionStorage.setItem(draftKey,JSON.stringify({owner:user.uid,items}))
+ }catch{}
+}
 async function ready(){
  await refresh()
+ let saved
+ try{saved=JSON.parse(sessionStorage.getItem(draftKey))}catch{}
+ const items=saved?.owner===user.uid&&Array.isArray(saved.items)?saved.items:[]
+ if(items.length||requested||requestedCart){
+  await catalogue()
+  bag=items.flatMap(item=>{
+   const i=events.findIndex(e=>e.id===item.event&&e.state==='open')
+   if(i<0||registered(item.event)||!Array.isArray(item.members))return []
+   return [{i,members:item.members}]
+  })
+  saveCart()
+ }
  if(requestedCart){
   const keys=new Set(requestedCart.split(','));requestedCart=null;history.replaceState(null,'','/login')
-  go('profile');await catalogue()
-  bag=events.flatMap((e,i)=>keys.has(e.id)&&!registered(e.id)&&e.state==='open'?[{i,members:[]}]:[])
+  for(const [i,e] of events.entries())if(keys.has(e.id)&&!registered(e.id)&&e.state==='open'&&!bag.some(x=>x.i===i))bag.push({i,members:[]})
+  saveCart()
   return go('cart')
  }
  if(requested){
@@ -130,7 +152,6 @@ async function ready(){
   const previous=registered(id)
   if(previous){filter=previous.category??14;return go('registrations')}
   go('profile')
-  await catalogue()
   const i=events.findIndex(e=>e.id===id)
   if(i>=0)return join(i)
   return toast('This event is no longer available.')
@@ -216,7 +237,7 @@ function registrations(){
  const counts=c=>rows.filter(r=>r.qr&&(r.category===c||r.access?.some(a=>a.category===c))).reduce((sum,r)=>sum+(r.category===c?1:r.access.filter(a=>a.category===c).length),0)
  const shown=tabs.filter(c=>c!==3||counts(c)||rows.some(r=>r.category===c))
  return `<h2>Registrations</h2><div class="filters">${shown.map(c=>btn(categories[c]+' ('+counts(c)+')','filter:'+c,'mono '+(filter===c?'on':''))).join('')}</div><div class="stack" id="cards"></div>
- <div class="gap row wrap">${btn('Browse programme '+icon('arrow'),'catalog','btn primary')}${btn('Refresh status','refresh')}</div>`
+ <div class="gap row wrap">${eventsLink()}${btn('Refresh status','refresh')}</div>`
 }
 function renderCards(){
  const visible=[]
@@ -309,14 +330,8 @@ window.print()}
  $('cards').append(card)
  }
 }
-function catalog(){
- const items=events.map((e,i)=>{
- const r=registered(e.id),inBag=bag.some(x=>x.i===i),team=isTeam(e)
- const info=e.category===14?includes(e):team?'Team entry · one fee per team':e.category===1?'Per attendee':'Individual entry'
- const label=r?r.qr?r.event===e.id?'View QR':'Included with pass':'View status':inBag?'View cart':e.state!=='open'?'Closed':team?'Register team':e.category===14?'Get pass':'Register'
- return `<article class="item"><div class="between wrap"><small class="accent">${categories[e.category]}</small><small>${amount(e.fee)}</small></div><h3>${esc(e.title)}</h3><p>${esc(info)}<br>${esc([e.schedule,e.venue?.split(' [pin:')[0]].filter(Boolean).join(' · '))}</p>${btn(label,r?'filter:'+r.category:inBag?'cart':'join:'+i,'btn primary',!r&&e.state!=='open'?'disabled':'')}</article>`
- })
- return `${btn(icon('back')+' Profile','profile','mono dim')}<h2 class="gap">Festival programme</h2><p class="gap"><a href="/events">Explore event details and rules ↗</a></p><div class="catalog">${items.join('')||'No events are open yet.'}</div>`
+function eventsLink(label='Browse events',css='btn primary'){
+ return '<a class="'+css+'" href="/events">'+label+'</a>'
 }
 const includes=e=>'Includes '+(e.includes||[]).map(id=>events.find(x=>x.id===id)?.title||'Unavailable').join(', ')
 const rights=e=>[e.id,...(e.includes||[])]
@@ -345,11 +360,11 @@ function guestRows(){
  $('error').textContent=''
 }
 function cart(){
- if(!bag.length)return '<h2>Cart</h2><p class="gap">Your cart is empty.</p><div class="gap">'+btn('Browse events','catalog','btn primary')+'</div>'
+ if(!bag.length)return '<h2>Cart</h2><p class="gap">Your cart is empty.</p><div class="gap">'+eventsLink()+'</div>'
  const due=total(),pay=due>0&&mode!=='cash'
  const discount=bag.reduce((v,x)=>v+((events[x.i].regularFee||events[x.i].fee)-events[x.i].fee)*(isTeam(events[x.i])?1:x.members.length+1),0)
  return `<h1>Your cart</h1><div class="cartgrid"><div class="stack">${bag.map(x=>{const e=events[x.i];return `<article class="panel stack"><div class="cartline"><div class="grow"><h3>${esc(e.title)}</h3><small class="accent">${isTeam(e)?'One team fee':e.category===14?'Festival pass':(x.members.length+1)+' × '+amount(e.fee)}</small><p class="small dim">${esc(e.schedule||'')}</p></div><h3>${amount(cost(x))}</h3></div>
- <div class="rule between wrap"><p>${[user.name,...x.members.map(g=>g.name)].map(esc).join(' · ')}</p><div class="row">${btn('Edit','join:'+x.i)+btn('Remove','drop:'+x.i,'danger small')}</div></div></article>`}).join('')}${btn(icon('back')+' Continue browsing','catalog')}</div>
+ <div class="rule between wrap"><p>${[user.name,...x.members.map(g=>g.name)].map(esc).join(' · ')}</p><div class="row">${btn('Edit','join:'+x.i)+btn('Remove','drop:'+x.i,'danger small')}</div></div></article>`}).join('')}${eventsLink('Continue browsing','btn')}</div>
  <section class="panel stack"><h3 class="accent">Order summary</h3><div class="between">Registration fees <b>${amount(due+discount)}</b></div>${discount?'<div class="between accent">Early bird discount <b>−'+amount(discount)+'</b></div>':''}
  <div class="between rule"><b>Total to pay</b><h3>${amount(due)}</h3></div>
  ${due?'<p class="small">Fees are non-refundable. Events may be cancelled. <a href="/terms" target="_blank" rel="noopener">Read terms ↗</a></p>':''}
@@ -392,7 +407,7 @@ async function pay(existing){
    s.onload=()=>{clearTimeout(timer);ok()};s.onerror=()=>{clearTimeout(timer);no(Error('Cannot load Razorpay.'))};document.head.append(s)
   })
   const order=existing?await api('resume-order',{id:existing.bookingId}):await api('checkout',{items,total:due,checkout:gateway})
-  if(!existing)bag=[]
+  if(!existing){bag=[];saveCart()}
   if(!requiresGateway)return await finish(order.cash?'Reserved. Pay at the cash desk.':'Registration confirmed')
   if(!order.order_id||order.amount!==due||order.currency!=='INR'||!['live','test'].includes(gateway)||!order.key?.startsWith('rzp_'+gateway+'_'))throw Error('Checkout changed. Check Registrations.')
   const options=gateway==='live'?{config:{display:{blocks:{domesticupi:{name:'UPI',instruments:[{method:'upi'}]}},sequence:['block.domesticupi'],preferences:{show_default_blocks:false}}}}:{}
@@ -426,8 +441,7 @@ async function action(key){
  try{
  if(['welcome','login','register','profile','edit','cart'].includes(act))return go(act)
  switch(act){
- case 'logout':await api('signout');location.replace('/login');break
- case 'catalog':if(!bag.length)await catalogue();go('catalog');break
+ case 'logout':await api('signout');bag=[];saveCart();location.replace('/login');break
  case 'registrations':filter=14;await refresh();go('registrations');break
  case 'close':modal.close();break
  case 'copy':await navigator.clipboard.writeText(user.uid);toast('Gyanith ID copied');break
@@ -452,8 +466,8 @@ async function action(key){
  if(guests.some(x=>!x.ok))return error('Fetch and confirm every member before continuing.')
  if(bag.some(x=>x.i!==i&&rights(events[x.i]).some(k=>rights(e).includes(k))))return error('This overlaps another entry in your cart.')
  if(rights(e).some(k=>registered(k)))return error('This item includes an existing registration.')
- bag=bag.filter(x=>x.i!==i).concat({i,members:guests});go('cart');break}
- case 'drop':bag=bag.filter(x=>x.i!==n);render();break
+ bag=bag.filter(x=>x.i!==i).concat({i,members:guests});saveCart();go('cart');break}
+ case 'drop':bag=bag.filter(x=>x.i!==n);saveCart();render();break
  case 'pay':await pay();break
  case 'retry':await pay(rows[n]);break
  case 'wait':await api('waitlist',{event:events[n].id});toast('Added to waitlist. No seat reserved.');break
