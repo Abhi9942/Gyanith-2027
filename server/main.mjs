@@ -71,6 +71,20 @@ const client=()=>new BoundedClient().setEndpoint(env.APPWRITE_FUNCTION_API_ENDPO
 const table=tableId=>({databaseId:'gyanith',tableId})
 const events=table('events'),regs=table('registrations')
 const clean=row=>({...Object.fromEntries(Object.entries(row).filter(([k])=>!k.startsWith('$'))),id:row.$id})
+// Coalesce one burst per process. Appwrite's unique slot ID arbitrates
+// between processes. Only the budget is shared, never gateway calls.
+let budgetQueue=[],draining=false
+async function drainBudget(){
+ draining=true
+ try{
+  while(budgetQueue.length){
+   await new Promise(resolve=>setTimeout(resolve,20))
+   const batch=budgetQueue.splice(0,200)
+   try{await batch[0].commit(batch)}
+   catch(error){for(const item of batch)item.reject(error)}
+  }
+ }finally{draining=false}
+}
 let catalogueFlight
 export default async function main({req,res,error}){
 const headers={'strict-transport-security':'max-age=31536000','permissions-policy':'microphone=(), geolocation=(self), camera=(self)','content-security-policy':"base-uri 'self'; object-src 'none'; frame-ancestors 'none'","content-security-policy-report-only":"default-src 'self'; img-src 'self' https: data: blob:; script-src 'self' https://accounts.google.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src https:; connect-src 'self' https://accounts.google.com https://*.razorpay.com",'cache-control':'no-store','x-frame-options':'DENY','x-content-type-options':'nosniff','referrer-policy':'same-origin'}
@@ -139,20 +153,45 @@ if(req.method==='GET'&&(path.startsWith('/media/')||path.startsWith('/images/'))
  if(path.startsWith('/images/'))return res.binary(Buffer.from(parts.map(r=>r.details).join(''),'base64'),200,{...headers,'content-type':'image/webp','cache-control':'private, max-age=300'})
  return send({src:'data:image/webp;base64,'+parts.map(r=>r.details).join('')})
 }
-async function reserveCredit(id,fee){
+function reserveCredit(id,fee){
+ return new Promise((resolve,reject)=>{
+  budgetQueue.push({id,fee,resolve,reject,commit:commitBudget})
+  if(!draining)void drainBudget()
+ })
+}
+async function commitBudget(batch){
  const kind='upi_budget_20270321'
- const {rows}=await db.listRows({...logTable,queries:[Query.equal('kind',[kind]),Query.orderDesc('$createdAt'),Query.limit(1)]})
- let total=rows.length?Number(rows[0].subject):0
  const credits=await list(logTable,[Query.equal('kind',['order_rejected'])])
  const restored=credits.filter(x=>x.kind==='order_rejected').reduce((n,x)=>n+Number(x.subject),0)
- for(let i=0;i<12;i++){
-  check(orderWindow()&&Number.isSafeInteger(total)&&total>=0&&total+fee<=ceiling+restored,'Online payment limit reached.',409)
+ check(Number.isSafeInteger(restored)&&restored>=0&&Number.isSafeInteger(ceiling+restored),'Invalid payment allowance.',503)
+ let total=0
+ for(let i=0;i<32;i++){
+  const {rows}=await db.listRows({...logTable,queries:[Query.equal('kind',[kind]),Query.orderDesc('$createdAt'),Query.limit(1)]})
+  total=Math.max(total,rows.length?Number(rows[0].subject):0)
+  check(orderWindow()&&Number.isSafeInteger(total)&&total>=0,'Online payment limit reached.',409)
+  let end=total
+  const accepted=new Set()
+  for(const item of batch){
+   if(end+item.fee<=ceiling+restored){accepted.add(item);end+=item.fee}
+  }
+  check(accepted.size,'Online payment limit reached.',409)
   const slot='upi27_'+total
-  try{await create(logTable,slot,{kind,subject:String(total+fee),actor:id,at:stamp()});return slot}
-  catch(e){if(e.code!==409)throw e}
-  const next=await get(logTable,slot)
-  check(next.kind===kind&&Number(next.subject)>total,'Cannot verify payment allowance.',503)
-  total=Number(next.subject)
+  const actor=accepted.size===1?[...accepted][0].id:digest(JSON.stringify([...accepted].map(x=>[x.id,x.fee])))
+  try{await create(logTable,slot,{kind,subject:String(end),actor,at:stamp()})}
+  catch(e){
+   if(e.code!==409)throw e
+   const next=await get(logTable,slot)
+   check(next.kind===kind&&Number(next.subject)>total,'Cannot verify payment allowance.',503)
+   total=Number(next.subject)
+   await new Promise(resolve=>setTimeout(resolve,Math.random()*40))
+   continue
+  }
+  // Each definite rejection can restore only its own share, once.
+  for(const item of batch){
+   if(accepted.has(item))item.resolve(accepted.size===1?slot:digest(slot+':'+item.id))
+   else item.reject({msg:'Online payment limit reached.',code:409})
+  }
+  return
  }
  check(false,'Payments busy. Please retry.',503)
 }
@@ -540,11 +579,15 @@ if(!already&&!sandbox){
  for(const lock of locks)if(!legacyTest.has(lock.actor))used.add(lock.actor)
  check(used.size<target.limit,target.title+' is full.',409)
  let reserved=false
- const taken=new Set(locks.map(l=>l.id))
- let attempts=0
+ let taken=new Set(locks.map(l=>l.id))
+ let attempts=0,refreshAt=8
  // Spread simultaneous registrations across free seats instead of racing for slot zero.
  const offset=parseInt(id.slice(0,8),16)%target.limit
- for(let step=0;step<target.limit&&attempts<12;step++){
+ for(let step=0;step<target.limit&&attempts<200;step++){
+ if(attempts===refreshAt){ refreshAt+=8
+  const fresh=await list(activity,[Query.equal('subject',[target.id]),Query.equal('kind',['seat'])])
+  taken=new Set(fresh.map(l=>l.id))
+ }
  const i=(offset+step)%target.limit
  const slotId='sl_'+digest(target.id+':'+i)
  const testSlot=taken.has(slotId)&&legacyTest.has(locks.find(l=>l.id===slotId)?.actor)
