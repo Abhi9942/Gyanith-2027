@@ -40,13 +40,20 @@ const selected=new URLSearchParams(location.search).get('book');if(selected)show
 
 let marked=new Set(),pending=new Set(),generation=0
 const original=new WeakMap()
+function accountLink(signedIn){
+ const link=document.querySelector('.registerLink')
+ if(!link)return
+ link.querySelector('span').textContent=signedIn?'My profile':'Register'
+ if(signedIn)link.title='Open your Gyanith profile'
+ else link.removeAttribute('title')
+}
 async function refreshBookings(){
  if(new URLSearchParams(location.search).get('preview')==='1')return
  const seq=++generation
  try{
  const state=await request('/identity',{})
  if(seq!==generation)return
- document.querySelector('.registerLink')?.setAttribute('title','Open your Passport')
+ accountLink(true)
  marked=new Set(state.registered);pending=new Set(state.pending)
  }catch(e){
  if(seq!==generation)return
@@ -58,7 +65,7 @@ async function refreshBookings(){
  }
  return
  }
- document.querySelector('.registerLink')?.removeAttribute('title')
+ accountLink(false)
  marked.clear();pending.clear()
  }
  document.getElementById('checkStatus')?.remove()
