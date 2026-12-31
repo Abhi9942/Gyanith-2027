@@ -1,0 +1,17 @@
+@import "tailwindcss" source(none);
+@source "../components/ui/team-lanyard-rail.tsx";
+@theme {
+ --color-card:#30203e;
+ --color-background:#201229;
+ --color-foreground:#fff8ef;
+ --color-border:#594365;
+ --color-muted:#473154;
+ --color-muted-foreground:#c8b9d4;
+ --color-card-foreground:#fffaf5;
+ --color-ring:#94f4d0;
+ --color-chart-1:#6378ff;
+ --color-chart-2:#19c89b;
+ --color-chart-3:#ffa834;
+ --color-chart-4:#b578ff;
+ --color-chart-5:#f95986;
+}

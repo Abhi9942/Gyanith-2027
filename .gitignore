@@ -28,3 +28,6 @@ Thumbs.db
 /server/legal.generated.json
 /public/stone-*.webp
 /public/rain-normal-*.webp
+
+/public/team.generated.css
+/public/team-sample-*.webp

@@ -275,13 +275,17 @@ const showPhoto=$('#showPhoto'),kind=$('#editor select[name=category]')
 function showFields(){
  const c=+kind.value,f=$('#editor').elements,content=c>=4
  $('#mediaBox').hidden=[4,8,11].includes(c)
+ f.details.required=c!==7
+ f.details.parentElement.hidden=c===7
+ f.title.placeholder=c===7?'Member name':''
+ $('#tierLabel').firstChild.textContent=c===7?'Team department':'Sponsor tier or team department'
  $('#crewFields').hidden=c!==7;$('#editor [name=rulebook]').disabled=c>2;$('#entrySettings').hidden=$('#prizeLabel').hidden=c>2;$('#tierLabel').hidden=![6,7].includes(c)
  $('#external').hidden=false
  $('#dates').hidden=content&&c!==11
  $('#capacity').hidden=content
  $('#secret').hidden=c!==3
  $('#pinDetails').hidden=content&&c!==13
- f.title.placeholder=c===13?'Exact place name, e.g. Pentagon':''
+ if(c===13)f.title.placeholder='Exact place name, e.g. Pentagon'
  if(c===13)$('#pinDetails').open=true
  for(let k of ['venue','schedule','fee'])f[k].parentElement.hidden=content
  f.start.required=f.end.required=c===11
@@ -291,7 +295,7 @@ function showFields(){
  $('#editor h2').textContent=types[c]
  $('#publishHint').textContent=c===4?'Published announcements fly above the homepage title. Keep the title short. Full details appear in Live & alerts.':c<4?'Open and closed events appear in the schedule. Set a start time to list by day. Without a time, the event appears under Time TBA. Draft and archive entries are excluded.':''
  $('#editor small').textContent=content?'SITE CONTENT':'PROGRAMME'
- $('#editor .hot').textContent=content?'Save content':'Save event'
+ $('#editor .hot').textContent=c===7?'Save member':content?'Save content':'Save event'
 }
 async function resizePhoto(file){
  if(file.size>16000000||!['image/webp','image/png','image/jpeg'].includes(file.type))throw Error('Choose a JPG, PNG or WebP under 16 MB.')
@@ -307,7 +311,7 @@ async function resizePhoto(file){
 }
 kind.onchange=showFields
 function edit(e={category:0,title:'',details:'',schedule:'',venue:'',fee:0,state:'draft'}){
-if(data.scope&&!e.id)e.category=data.scope[0];const {photo,...fields}=unpackShow(e);e=fields;editing=e.id;let form=$('#editor');form.reset();form.elements.earlyFee.value=e.earlyFee?e.earlyFee/100:'';form.elements.earlyUntil.value=(e.earlyUntil||'').slice(0,16);$('#clearBox').hidden=!e.asset;showPhoto.value=photo||'';for(let k of ['category','state','title','schedule','details','venue','fee','start','end','deadline','limit','link','tier','format','department','rulebook','rules','faq','prize','reveal','message','publicEmail','teamEmail','github','instagram','linkedin','phone'])form.elements[k].value=k==='fee'?e[k]/100:['start','end','deadline','reveal'].includes(k)?(e[k]||'').slice(0,16):e[k]??''
+if(data.scope&&!e.id)e.category=data.scope[0];const {photo,...fields}=unpackShow(e);e=fields;editing=e.id;let form=$('#editor');form.reset();form.elements.earlyFee.value=e.earlyFee?e.earlyFee/100:'';form.elements.earlyUntil.value=(e.earlyUntil||'').slice(0,16);$('#clearBox').hidden=!e.asset;showPhoto.value=photo||'';for(let k of ['category','state','title','schedule','details','venue','fee','start','end','deadline','limit','link','tier','format','department','rulebook','rules','faq','prize','reveal','role','message','publicEmail','teamEmail','github','instagram','linkedin','phone'])form.elements[k].value=k==='fee'?e[k]/100:['start','end','deadline','reveal'].includes(k)?(e[k]||'').slice(0,16):e[k]??''
 $('.warn').textContent=data.mode==='off'?'Payments are off. Only free registrations can be completed.':''
 showFields();pin=parseVenue(e.venue);form.elements.venue.value=pin.name;$('#pinDetails').open=!!pin.xy;campusMap($('#picker'),[pin],true);$('#remove').hidden=!editing||!!data.scope;$('dialog').showModal()}
 $('#add').onclick=()=>edit();$('#cancel').onclick=()=>$('dialog').close()

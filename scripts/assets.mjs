@@ -34,3 +34,14 @@ for(const name of ['privacy','terms']){
 }
 
 writeFileSync('server/legal.generated.json',JSON.stringify(legal))
+
+// Scope the rail utilities to the roster shadow root, outside the festival cascade.
+import postcss from 'postcss'
+import tailwind from '@tailwindcss/postcss'
+const teamCSS=await postcss([tailwind({optimize:false})]).process(readFileSync('scripts/team.css','utf8'),{from:'scripts/team.css'})
+writeFileSync('public/team.generated.css',teamCSS.css)
+// The existing preview portrait sheet is a 4 × 3 grid. Only demo records use these.
+const sheet=sharp('public/sample-team.webp')
+const dimensions=await sheet.metadata()
+const width=dimensions.width/4,height=dimensions.height/3
+for(let i=0;i<12;i++)await sheet.clone().extract({left:i%4*width,top:Math.floor(i/4)*height,width,height}).webp({quality:92}).toFile('public/team-sample-'+i+'.webp')

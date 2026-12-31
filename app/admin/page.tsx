@@ -314,8 +314,12 @@ function Dialog() {
             {"Optional public profile · publish only with permission"}
           </legend>
           <label>
-            {"Member message"}
-            <input name={"message"} maxLength={160} />
+            {"Role (optional)"}
+            <input name="role" maxLength={80} placeholder="Festival coordinator" />
+          </label>
+          <label>
+            {"Member message (back of badge)"}
+            <input name={"message"} maxLength={160} placeholder="Find me at the help desk." />
           </label>
           <label>
             {"GitHub profile URL or username"}
@@ -469,7 +473,7 @@ export default function Page() {
       <Main />
       <Dialog />
       <Runtime
-        scripts={[{ src: "/admin-0.js?v=staff28", module: false, defer: false }]}
+        scripts={[{ src: "/admin-0.js?v=staff29", module: false, defer: false }]}
       />
     </>
   )

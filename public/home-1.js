@@ -572,7 +572,7 @@ function unpackShow(e){
  return m?{...e,details:e.details.slice(0,m.index),photo:m[1]}:e
 }
 let scheduleFilter='',scheduleSaved=false;let content=[],feedKey='',scheduleDay='',secretClicks=0
-const group=c=>(preview&&[6,7].includes(c)?demos:content).filter(e=>e.category===c)
+const group=c=>(preview&&(c===6||(c===7&&!content.some(e=>e.category===7)))?demos:content).filter(e=>e.category===c)
 window.cityPartners=()=>group(6).filter(e=>e.title&&!e.retired&&!e.hidden).map(({id,title,tier,asset})=>({id,title,tier,asset}))
 const href=e=>e.link&&/^https:\/\//i.test(e.link)?'<a class="outLink" target="_blank" rel="noopener noreferrer" href="'+esc(e.link)+'">Open link ↗</a>':''
 const photo=(e,cls='portrait')=>e.asset||e.photo?'<img class="'+cls+'" alt="'+esc(e.title)+'" referrerpolicy="no-referrer" loading="lazy" '+(e.asset?'data-asset="'+esc(e.id)+'" data-revision="'+esc(e.asset)+'"':'src="'+esc(e.photo)+'"')+'>':''
@@ -1450,9 +1450,8 @@ if(current==='team'){
  let host=section.querySelector('gy-roster')
  if(!host){host=document.createElement('gy-roster');host.textContent='Loading team…';section.replaceChildren(host)}
  const people=group(7),ready=preview||!!feedSignature||offline
- import('/roster.js?v=light19').then(({mount})=>{
-  if(host.isConnected&&current==='team')mount(host,people,preview,ready)
- }).catch(()=>{host.textContent='Could not load the team. Please refresh.'})
+ host.roster={people,ready,preview:preview&&people.some(e=>e.sample)}
+ host.dispatchEvent(new Event('roster-update'))
  return
 }
 section.removeAttribute('data-bookshop')
@@ -1554,7 +1553,7 @@ function mountDirectory(section){
 }
 let syncing=false
 async function syncDirectory(force=false){
- if(!isDirectory(current)||preview||syncing||document.hidden)return
+ if((current!=='team'&&!isDirectory(current))||preview||syncing||document.hidden)return
  const at=loadSeq
  syncing=true
  if(force)feedUntil=0
@@ -1562,7 +1561,7 @@ async function syncDirectory(force=false){
   const r=await festivalFeed()
   if(!r.ok)throw Error()
   const data=await r.json()
-  if(at!==loadSeq||!isDirectory(current))return
+  if(at!==loadSeq||(current!=='team'&&!isDirectory(current)))return
   const stale=r.headers.has('X-Gyanith-Offline')
   if(stale===offline&&feedSignature===JSON.stringify(data))return
   offline=stale
@@ -1930,4 +1929,3 @@ if(motion){
 if(current==='home'&&location.pathname==='/')start()
 else intro.hidden=true
 intro.dataset.ready='true'
-

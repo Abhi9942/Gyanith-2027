@@ -1,3 +1,4 @@
+import TeamBridge from "./TeamBridge"
 import FestivalBrand from "./FestivalBrand"
 import type { CSSProperties } from "react"
 import Runtime from "./Runtime"
@@ -582,11 +583,12 @@ export function FestivalShell() {
       <BookingActions />
       <ArcadeBox />
       <Lightbox />
+      <TeamBridge />
       <Runtime
         scripts={[
           { src: "/routes.js?v=light20", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=harbour2", module: false, defer: false },
+          { src: "/home-1.js?v=team1", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
           { src: "/voyage.js?v=perf1", module: true, defer: false },
           { src: "/home-4.js?v=light19", module: true, defer: false },

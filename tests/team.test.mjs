@@ -1,3 +1,5 @@
+import {member} from '../public/roster.js'
+import sharp from 'sharp'
 import {proofId} from '../server/staff.mjs'
 import assert from 'node:assert/strict'
 import {TablesDB,Account} from 'node-appwrite'
@@ -15,7 +17,7 @@ Account.prototype.get=async()=>({$id:actor,email:'test@example.org',emailVerific
 Account.prototype.createEmailToken=async()=>({$id:'otp'})
 Account.prototype.createSession=async()=>({secret:'test'})
 TablesDB.prototype.updateRow=async({tableId,rowId,data})=>Object.assign(rows[tableId].get(rowId),data)
-const member='__Host-participant=test'
+
 const reply=(body,status)=>({body,status})
 async function call(path,data,cookie=''){
  return main({req:{path,method:data?'POST':'GET',headers:{cookie,origin:process.env.PUBLIC_ORIGIN,'content-type':'application/json','x-appwrite-key':'stub'},bodyText:JSON.stringify(data)},res:{json:reply,text:reply},error:console.error})
@@ -34,5 +36,35 @@ const result=(await call('/api/events')).body.content.find(x=>x.title==='Example
 for(const key of ['publicEmail','teamEmail','github','instagram','phone','message'])assert.equal(result[key],profile[key].replace(/^@/,''))
 assert.notEqual((await call('/save',{...profile,phone:'invalid'},cookie)).status,200)
 assert.notEqual((await call('/save',{...profile,teamEmail:'invalid'},cookie)).status,200)
-console.log('Public profile round trip passed')
 
+
+const image=(await sharp('public/sample-team.webp').resize(80).webp().toBuffer()).toString('base64')
+const full={...profile,title:'Team fixture',role:'Design lead',linkedin:'https://www.linkedin.com/in/example-name/',link:'https://example.org/',image,message:'Find me at the help desk.'}
+delete full.details
+assert.equal((await call('/save',full,cookie)).status,200)
+const team=async title=>(await call('/api/events')).body.content.find(e=>e.title===title)
+const saved=await team(full.title)
+assert.ok(saved.asset)
+assert.equal(saved.role,full.role)
+const badge=member(saved,saved.tier)
+assert.equal(badge.image,'/images/'+saved.id+'?v='+saved.asset)
+assert.equal(badge.bio,full.message)
+assert.deepEqual(badge.links.map(x=>x.href),[
+ 'https://www.linkedin.com/in/example-name','https://www.instagram.com/test.name',
+ 'https://github.com/test-name','https://example.org/','mailto:a@example.org','tel:+910000000000'
+])
+const legacy=member({title:'Member',tier:'Design',details:'Private description',photo:'https://example.org/a.webp'},'Design')
+assert.equal(legacy.role,'Design')
+assert.equal(legacy.bio,undefined)
+assert.equal(legacy.image,'https://example.org/a.webp')
+assert.deepEqual(legacy.links,[])
+assert.ok(!JSON.stringify(legacy).includes('Private description'))
+assert.notEqual((await call('/save',{...profile,role:'x'.repeat(81)},cookie)).status,200)
+assert.notEqual((await call('/save',{...profile,category:6,details:''},cookie)).status,200)
+assert.equal((await call('/save',{...profile,id:saved.id,title:full.title,details:'',message:'',role:'Updated'},cookie)).status,200)
+const updated=await team(full.title)
+assert.equal(updated.role,'Updated')
+assert.equal(updated.asset,saved.asset)
+assert.equal(member(updated,updated.tier).bio,undefined)
+
+console.log('Public profile round trip passed')
