@@ -9,6 +9,7 @@ import "./festival-header.css"
 import "./finishing.css"
 import "./afterhours.css"
 import "./timetable.css"
+import "./mono.css"
 function Intro() {
   return (
     <div id={"intro"}>
@@ -365,55 +366,12 @@ function Main() {
 }
 function Footer() {
   return (
-    <footer id="festivalFoot" className={"horizon"}>
-      <div className={"signature"}>
-        <span className="footYear">NIT Puducherry &nbsp; / &nbsp; 2027</span>
-        <button
-          className={"sunset"}
-          type={"button"}
-          aria-label={"Illuminate the Gyanith wordmark"}
-        >
-          <svg
-            viewBox={"0 0 892 110"}
-            fill={"currentColor"}
-            aria-hidden={"true"}
-          >
-            <path
-              d={
-                "M132 0H24L0 24V86L24 110H132V45H65L49 65H106V87H34L26 79V31L34 23H114Z M140 0H173L214 46L255 0H288L227 68V110H201V68Z M252 110L322 0H351L421 110H390L337 25L309 71H348L362 93H295L284 110Z M430 110V0H456L540 76V0H566V110H540L456 35V110Z M590 0H617V110H590Z M636 0H752V23H707V110H681V23H636Z M768 0H794V43H866V0H892V110H866V66H794V110H768Z"
-              }
-            />
-          </svg>
-          <svg
-            viewBox={"0 0 892 110"}
-            fill={"url(#spectral)"}
-            aria-hidden={"true"}
-          >
-            <defs>
-              <linearGradient
-                id={"spectral"}
-                x1={"0"}
-                x2={"1"}
-                y1={"0"}
-                y2={"0.25"}
-              >
-                <stop stopColor={"#89e3ff"} />
-                <stop offset={".3"} stopColor={"#8e8cff"} />
-                <stop offset={".58"} stopColor={"#fff0ce"} />
-                <stop offset={".8"} stopColor={"#ff9557"} />
-                <stop offset={"1"} stopColor={"#ffcf82"} />
-              </linearGradient>
-            </defs>
-            <path
-              d={
-                "M132 0H24L0 24V86L24 110H132V45H65L49 65H106V87H34L26 79V31L34 23H114Z M140 0H173L214 46L255 0H288L227 68V110H201V68Z M252 110L322 0H351L421 110H390L337 25L309 71H348L362 93H295L284 110Z M430 110V0H456L540 76V0H566V110H540L456 35V110Z M590 0H617V110H590Z M636 0H752V23H707V110H681V23H636Z M768 0H794V43H866V0H892V110H866V66H794V110H768Z"
-              }
-            />
-          </svg>
-        </button>
-        <p className="footNote">Annual technical festival<br/><span>Karaikal, India</span></p>
-      </div>
-      <div className="directory">
+    <footer id="festivalFoot" className="mono">
+      <div className="footWrap">
+        <button className="footSunset" type="button" aria-label="Illuminate the Gyanith wordmark"><canvas aria-hidden="true" /></button>
+        <div className="footContent">
+          <div className="footMeta"><strong>Gyanith 2027</strong><p>Annual technical festival<br /><span>NIT Puducherry, Karaikal, India</span></p></div>
+      <div className="footDirectory">
         <div><small>Festival</small>
           <a href="/memories">Memories</a>
           <a href="/team">Team</a>
@@ -432,13 +390,15 @@ function Footer() {
           <a href="/contact">Contacts &amp; FAQ</a>
         </div>
       </div>
-      <div className="base">
+      </div>
+      <div className="footBase">
         <a href="/">© 2027 Gyanith</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
         <a id="organiser" href="/admin">Organiser login ↗</a>
         <button id={"replay"}>{"↻ Replay intro"}</button>
         <button data-nav-action={"top"}>{"Back to top ↑"}</button>
+      </div>
       </div>
     </footer>
   )
@@ -588,7 +548,7 @@ export function FestivalShell() {
         scripts={[
           { src: "/routes.js?v=light20", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=team1", module: false, defer: false },
+          { src: "/home-1.js?v=festival2", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
           { src: "/voyage.js?v=perf1", module: true, defer: false },
           { src: "/home-4.js?v=light19", module: true, defer: false },

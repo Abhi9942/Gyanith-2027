@@ -1495,6 +1495,10 @@ if(preview){
  if(current==='passes')previewPlans(info)
 
 }
+if(current==='passes'){
+ const grid=section.querySelector('.passGrid')
+ if(grid)import('/engraved.js?v=1').then(m=>m.mount(grid))
+}
 if(current==='schedule'){
  $('#kind').value=scheduleFilter;$('#onlySaved').ariaPressed=String(scheduleSaved)
  const filter=()=>{scheduleFilter=$('#kind').value;scheduleSaved=$('#onlySaved').ariaPressed==='true';let any=false;for(const slot of all('.timeSlot')){slot.hidden=!!(($('#kind').value&&slot.dataset.kind!==$('#kind').value)||($('#onlySaved').ariaPressed==='true'&&!saved.includes(slot.querySelector('[data-save]').dataset.save)));if(!slot.hidden)any=true}
@@ -1811,16 +1815,111 @@ stageMotion();previewBanner();festivalTools.init()
 }
 
 {
- const mark=$('footer .sunset')
- let turn,off
- function shine(e){
- const box=mark.getBoundingClientRect()
- mark.style.setProperty('--mx',e.clientX-box.left+'px');mark.style.setProperty('--my',e.clientY-mark.querySelector('svg').getBoundingClientRect().top+'px');mark.classList.add('illuminated')
+
+const surface=document.querySelector('.footSunset'),canvas=surface.firstElementChild,ctx=canvas.getContext('2d'),logo=new Path2D('M132 0H24L0 24V86L24 110H132V45H65L49 65H106V87H34L26 79V31L34 23H114Z M140 0H173L214 46L255 0H288L227 68V110H201V68Z M252 110L322 0H351L421 110H390L337 25L309 71H348L362 93H295L284 110Z M430 110V0H456L540 76V0H566V110H540L456 35V110Z M590 0H617V110H590Z M636 0H752V23H707V110H681V23H636Z M768 0H794V43H866V0H892V110H866V66H794V110H768Z')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let w,h,pitch,points=[],word='',raf=0,prev=0,mouse=null,wave=null,timer,cache=new Map(),awake=true,colors
+function targets(label){
+ if(cache.has(label))return cache.get(label)
+ const mask=document.createElement('canvas'),s=2
+ mask.width=Math.ceil(w*s);mask.height=Math.ceil(h*s)
+ const c=mask.getContext('2d',{willReadFrequently:true});c.scale(s,s)
+ if(label==='GYANITH'){
+  const k=Math.min(w*.94/892,h*.75/110)
+  c.translate((w-892*k)/2,(h-110*k)/2);c.scale(k,k);c.fill(logo)
+ }else{
+  c.font='700 100px "Segoe UI",Arial'
+  const size=Math.min(h*.75,w*.86/c.measureText(label).width*100)
+  c.font='700 '+size+'px "Segoe UI",Arial'
+  const m=c.measureText(label)
+  c.fillText(label,(w-m.width)/2,(h+m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
  }
- mark.onpointermove=e=>{if(!turn)turn=requestAnimationFrame(()=>{turn=0;shine(e)})}
- mark.onpointerdown=shine
- mark.onpointerleave=mark.onpointercancel=()=>{cancelAnimationFrame(turn);turn=0;mark.classList.remove('illuminated')}
- mark.onclick=e=>{if(!e.detail){mark.style.setProperty('--mx','50%');mark.style.setProperty('--my','50%')}mark.classList.add('litAll');clearTimeout(off);off=setTimeout(()=>mark.classList.remove('litAll','illuminated'),1200)}
+ const pix=c.getImageData(0,0,mask.width,mask.height).data
+ const inc=label==='GYANITH'?Math.min(w/(w<600?132:186),7):Math.min(w/174,6.7,h/32)
+ const result=[]
+ for(let y=h/2-Math.floor(h/2/inc)*inc;y<h;y+=inc)
+ for(let x=w/2-Math.floor(w/2/inc)*inc;x<w;x+=inc){
+ if(pix[4*(Math.floor(y*s)*mask.width+Math.floor(x*s))+3]>125)result.push({x,y,r:inc*(w<600?.395:.33)})
+ }
+ cache.set(label,result);return result
+}
+function request(){if(!raf&&awake)raf=requestAnimationFrame(frame)}
+function resize(){
+ w=surface.clientWidth;h=surface.clientHeight;if(!w||!h)return
+ const dpr=Math.max(2,Math.min(3,devicePixelRatio))
+ canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)
+ colors='#fff'
+ cache.clear();points=[];pitch=Math.max(8,Math.min(15,w/84))
+ const cols=Math.floor(w/pitch),rows=Math.floor(h/pitch)
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+ let x=w/2+(i-(cols-1)/2)*pitch,y=h/2+(j-(rows-1)/2)*pitch
+ points.push({x,y,gx:x,gy:y,r:1,alpha:0})
+ }
+ let old=word;word=null;setWord(old||'GYANITH',true)
+}
+function setWord(label,instant=false){
+ clearTimeout(timer)
+ if(word===label)return
+ word=label
+ const shape=word?targets(word):[]
+ while(points.length<shape.length){
+ let a=points[points.length%Math.max(1,Math.floor(w/pitch)*Math.floor(h/pitch))]
+ points.push({x:a.gx,y:a.gy,gx:a.gx,gy:a.gy,extra:true,r:0,alpha:0})
+ }
+
+ points.forEach((p,k)=>{
+ let dest=shape[k],ghost=!!word&&!dest
+ p.tx=dest?.x??p.gx;p.ty=dest?.y??p.gy
+ p.radius=dest?.r??(ghost?pitch*.065:pitch*.104)
+ p.opacity=dest?1:p.extra||ghost?0:.82
+ p.main=!!dest
+ if(instant){p.x=p.tx;p.y=p.ty;p.r=p.radius;p.alpha=p.opacity}
+ })
+ request()
+}
+function frame(now){
+ raf=0
+ const dt=Math.min(40,now-prev||16),ease=reduced.matches?1:1-Math.exp(-dt/87)
+ prev=now;ctx.clearRect(0,0,w,h)
+ let active=false
+ if(wave&&now-wave.t>1200)wave=null
+ for(let p of points){
+ let x=p.tx,y=p.ty,r=p.radius,a=p.opacity
+ if(mouse&&!reduced.matches){
+  const dx=x-mouse.x,dy=y-mouse.y,d=Math.hypot(dx,dy)||.01,R=Math.min(105,h*.48)
+  if(d<R){const push=(1-d/R)**2*R*.8;x+=dx/d*push;y+=dy/d*push;r+=1-d/R}
+ }
+ if(wave&&!reduced.matches){
+ const dx=x-wave.x,dy=y-wave.y,d=Math.hypot(dx,dy)||1
+ const age=(now-wave.t)/1200,q=Math.exp(-(((d/w-age*1.12)/.082)**2))*(1-age)
+ x+=dx/d*q*26;y+=dy/d*q*26;r+=q*2;a=Math.min(1,a+q)
+ }
+ p.x+=(x-p.x)*ease;p.y+=(y-p.y)*ease;p.r+=(r-p.r)*ease;p.alpha+=(a-p.alpha)*ease
+ if(Math.abs(p.x-x)+Math.abs(p.y-y)+Math.abs(p.alpha-a)>.018)active=true
+ if(p.alpha<.01)continue
+ ctx.globalAlpha=p.alpha;ctx.fillStyle=p.main?(wave?colors:word==='GYANITH'?'#efefef':'#fff'):word?'#999':'#ddd'
+ ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,2*Math.PI);ctx.fill()
+ }
+ if(active||wave)request()
+}
+function reset(){clearTimeout(timer);timer=setTimeout(()=>setWord('GYANITH'),120)}
+function pos(e){const b=canvas.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top}}
+surface.onpointermove=e=>{if(e.pointerType==='touch'&&!e.buttons)return;mouse=pos(e);if(!wave)setWord('');request()}
+surface.onpointerleave=surface.onpointercancel=()=>{mouse=null;reset();request()}
+surface.onclick=e=>{
+ mouse=null;wave={...(e.detail?pos(e):{x:w/2,y:h/2}),t:performance.now()}
+ setWord('GYANITH');request()
+ if(e.pointerType==='touch'||!e.detail){setWord('');timer=setTimeout(()=>setWord('GYANITH'),520)}
+}
+document.querySelectorAll('.footDirectory a,.footBase a,.footBase button').forEach(link=>{
+ const label=link.textContent.replace(/[↻↗↑]/g,'').trim().replace('© 2027 Gyanith','GYANITH')
+ const show=()=>{mouse=null;wave=null;setWord(label)}
+ link.onpointerenter=show;link.onfocus=show;link.onpointerleave=reset;link.onblur=reset
+})
+new ResizeObserver(resize).observe(surface)
+new IntersectionObserver(([e])=>{awake=e.isIntersecting;if(awake)request()}).observe(surface)
+document.fonts.ready.then(resize)
+
 }
 let lastP=-1
 function frame(t){
