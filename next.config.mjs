@@ -1,4 +1,7 @@
-import {jsPath,br} from './scripts/delivery.mjs'
+// Appwrite starts Next with the config outside the build scripts directory.
+const scripts='programme home-0 home-1 home-3 home-4 routes register voyage rail geometry afterhours street signage optics arcade blocks facades memories timetable clouds tunnel three-170'.split(' ')
+const jsPath='/:file('+scripts.join('|')+').js'
+const br=[{type:'header',key:'accept-encoding',value:'(?:.*?,\\s*)?br(?:\\s*;\\s*q=(?:1(?:\\.0+)?|0?\\.0*[1-9]\\d*))?\\s*(?:,.*)?'}]
 const production=process.env.NODE_ENV==='production'
 export default {
   outputFileTracingRoot: import.meta.dirname,
