@@ -1,0 +1,9 @@
+#gyTunnel{display:none}
+html.schedule-open #journey:not([hidden]) + #gyTunnel{
+ display:block;position:relative;height:440svh;background:#fff;isolation:isolate
+}
+#gyTunnel>div{position:sticky;top:0;width:100%;height:100dvh;overflow:hidden}
+#gyTunnel canvas{display:block;width:100%;height:100%;touch-action:pan-y pinch-zoom}
+#gyTunnel[data-flat]>div{background:center/100% auto repeat-y url('/tunnel-432.webp')}
+html.schedule-open #journey:not([hidden]) + #gyTunnel[data-flat]{height:100dvh}
+#gyTunnel[data-flat] canvas{display:none}
