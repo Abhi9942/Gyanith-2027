@@ -4,16 +4,70 @@ const selector=q=>document.querySelector(q),msg=selector('#notice')
 const params=new URLSearchParams(location.search)
 const mail=selector('#mail'),code=selector('#code'),submit=selector('#submitAuth'),retry=selector('#switchMode'),notice=selector('#notice')
 let busy=false,until=Number(sessionStorage.otpUntil)||0
+const digits=selector('#digits'),authForm=selector('#auth')
+function showDigits(){
+ const size=Math.max(6,code.value.length)
+ if(digits.childElementCount!==size){
+  digits.replaceChildren(...Array.from({length:size},(_,i)=>{
+   const cell=document.createElement('span')
+   cell.style.setProperty('--index',i)
+   return cell
+  }))
+  digits.classList.toggle('compact',size>8)
+ }
+ const at=code.selectionStart??0
+ Array.from(digits.children).forEach((cell,i)=>{
+  cell.textContent=code.value[i]||''
+  cell.classList.toggle('cursor',i===Math.min(at,size-1))
+  cell.classList.toggle('selected',i>=at&&i<code.selectionEnd)
+ })
+}
+code.addEventListener('input',()=>{
+ const at=code.selectionStart
+ const clean=code.value.replace(/[^0-9]/g,'')
+ if(code.value!==clean){
+  const caret=code.value.slice(0,at).replace(/[^0-9]/g,'').length
+  code.value=clean;code.setSelectionRange(caret,caret)
+ }
+ showDigits();tick()
+})
+code.addEventListener('paste',event=>{
+ const text=event.clipboardData?.getData('text')
+ if(!text)return
+ const value=text.replace(/[^0-9]/g,'').slice(0,12)
+ if(!value)return
+ event.preventDefault();code.value=value;showDigits();tick()
+})
+code.addEventListener('click',ev=>{
+ if(!ev.detail)return
+ const box=digits.getBoundingClientRect()
+ const index=Math.min(code.value.length,Math.max(0,Math.floor((ev.clientX-box.left)/box.width*digits.children.length)))
+ code.setSelectionRange(index,index);showDigits()
+})
+document.addEventListener('selectionchange',()=>{if(document.activeElement===code)showDigits()})
+function syncCard(){
+ const card=authForm.closest('.auth')
+ if(!card)return
+ card.classList.toggle('verifying',!code.disabled)
+ card.querySelector('.authDefault').hidden=!code.disabled
+ card.querySelector('.authVerify').hidden=code.disabled
+ card.querySelector('.authSwap').hidden=!code.disabled
+ card.querySelector('.editEmail').hidden=code.disabled
+ selector('#social').hidden=!code.disabled
+}
 function tick(){
  const seconds=Math.max(0,Math.ceil((until-Date.now())/1000))
  retry.disabled=busy||seconds>0
- submit.disabled=busy||(code.disabled&&seconds>0)
+ submit.disabled=busy||(code.disabled?seconds>0:code.value.length<6)
  retry.textContent=seconds?'Resend in '+seconds+'s':'Resend code'
  submit.textContent=!code.disabled?'Verify code →':seconds?'Retry in '+seconds+'s':'Send code →'
 }
 function step(sent){
  selector('#codeRow').hidden=retry.hidden=code.disabled=!sent
  code.value=''
+ digits.replaceChildren()
+ if(sent)showDigits()
+ syncCard()
  tick()
 }
 mail.oninput=()=>{sessionStorage.removeItem('otpChallenge');step(false);notice.textContent=''}
@@ -25,7 +79,7 @@ async function attempt(send){
  if(send){
  await api('email-code',{email:mail.value.trim()})
  sessionStorage.otpUntil=until=Date.now()+60000
- sessionStorage.otpChallenge=JSON.stringify({email:mail.value.trim(),until:Date.now()+900000});step(true);code.focus();notice.textContent='Check your inbox and spam folder.'
+ sessionStorage.otpChallenge=JSON.stringify({email:mail.value.trim(),until:Date.now()+900000});step(true);code.focus();notice.textContent=''
  }else{await api('confirm',{code:code.value});sessionStorage.removeItem('otpChallenge');sessionStorage.removeItem('otpUntil');location.reload()}
  }catch(e){notice.textContent=e.message;if(e.status===429&&send)sessionStorage.otpUntil=until=Date.now()+60000}
  finally{busy=false;mail.readOnly=false;tick()}
@@ -34,21 +88,28 @@ selector('#auth').onsubmit=e=>{e.preventDefault();attempt(code.disabled)}
 retry.onclick=()=>attempt(true)
 try{
  const challenge=JSON.parse(sessionStorage.otpChallenge||'null')
- if(challenge?.until>Date.now()){mail.value=challenge.email;step(true);notice.textContent='Enter the emailed code or edit the address.'}
+ if(challenge?.until>Date.now()){mail.value=challenge.email;step(true);notice.textContent=''}
 }catch{}
 tick();setInterval(tick,500)
 async function signIn(){
  selector('#signin').hidden=false
  msg.textContent=''
  const note=selector('#googleNote')
- note.textContent='Loading Google sign-in…'
+ const retryGoogle=selector('#googleRetry')
+ retryGoogle.disabled=true
+ retryGoogle.onclick=()=>signIn()
+ note.textContent=''
+ const unavailable=()=>{
+  retryGoogle.disabled=false
+  note.textContent='Google couldn’t connect. Retry above or use email.'
+ }
  const script=document.createElement('script')
  script.src='https://accounts.google.com/gsi/client'
  script.async=true
- const loaded=new Promise((resolve,reject)=>{
+ const loaded=window.google?.accounts?.id?Promise.resolve():new Promise((resolve,reject)=>{
   script.onload=resolve;script.onerror=reject;setTimeout(()=>reject(Error('timeout')),15000)
  })
- document.head.append(script)
+ if(!window.google?.accounts?.id)document.head.append(script)
  try{
   const [{nonce,clientId}]=await Promise.all([api('google-start'),loaded])
   google.accounts.id.initialize({client_id:clientId,nonce,auto_select:false,callback:async response=>{
@@ -56,10 +117,10 @@ async function signIn(){
    try{await api('google-login',{credential:response.credential});location.reload()}
    catch(e){msg.textContent=e.message+' Refresh to try again.'}
   }})
-  google.accounts.id.renderButton(selector('#googleButton'),{type:'standard',theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:Math.min(320,selector('#signin').clientWidth)})
+  google.accounts.id.renderButton(selector('#googleButton'),{type:'standard',theme:'outline',size:'large',shape:'rectangular',text:'continue_with',width:Math.min(320,selector('#signin').clientWidth)})
   note.textContent=''
-  setTimeout(()=>{if(!selector('#googleButton iframe')?.offsetHeight&&!selector('#googleButton button'))note.textContent='If Google is unavailable, use email below.'},6000)
- }catch{note.textContent='Google is unavailable. Use email below.'}
+  setTimeout(()=>{if(!selector('#googleButton iframe')?.offsetHeight&&!selector('#googleButton button'))unavailable()},6000)
+ }catch{unavailable()}
 }
 async function api(path,data={}){
 const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
@@ -98,8 +159,14 @@ function render(){
  ${home?hero():''}${auth?welcome():page==='signup'?form(true):page==='edit'?form(false):page==='profile'?profile():page==='registrations'?registrations():cart()}
  <div class="foot"><a href="/privacy">Privacy & terms</a>${auth?'<a href="/admin">Organisers</a>':'<a href="/my">My schedule</a><a href="/tickets">Festival passes</a>'}</div>`
  app.querySelector('header').prepend(brand)
- if(auth&&page!=='welcome'){
+ if(auth){
   $('authMount').append(signin);$('authTitle').hidden=true
+  syncCard()
+  app.querySelector('.editEmail').onclick=()=>{
+   if(busy)return
+   sessionStorage.removeItem('otpChallenge')
+   step(false);notice.textContent='';mail.focus();mail.select()
+  }
   if(!started){started=true;signIn()}
  }
  if(page==='cart'&&$('swipe'))swipe()
@@ -170,15 +237,22 @@ async function init(){
   }
   await ready()
  }catch(err){
-  if(err.status===401)return go(sessionStorage.otpChallenge?'login':'welcome')
+  if(err.status===401)return go(sessionStorage.otpChallenge?'login':'register')
   app.innerHTML='<h2>Passport unavailable</h2><p class="gap">'+esc(err.message)+'</p><a class="btn gap" href="/login">Retry</a>'
  }
 }
 
 function welcome(){
- const start=page==='welcome',signup=page==='register'
- return `<section class="panel auth stack">${start?'':btn(icon('back')+' Back','welcome','mono back dim')}<span class="eyebrow">NIT Puducherry</span><h1>${start?'Gyanith<em>’27</em>':signup?'Register':'Login'}</h1>
- ${start?`<p class="dim">Your festival ID, passes and teams in one place.</p><div class="row gap">${btn('Register','register','btn primary grow')}${btn('Login','login','btn grow')}</div>`:`<p class="dim">${signup?'Choose an account and complete your profile to get your Gyanith ID.':'Use the account you registered with to open your profile.'}</p><div id="authMount"></div>`}</section>`
+ const signup=page!=='login'
+ return `<section class="panel auth stack">
+ <div class="glassMark"><span aria-hidden="true">✦</span> GYANITH 2027</div>
+ <div class="authDefault"><h1>${signup?'Create <em>account</em>':'Welcome <em>back</em>'}</h1>
+ <p>${signup?'Register for your Gyanith ID.':'Sign in to your Gyanith account.'}</p></div>
+ <div class="authVerify" hidden><h1>Verify <em>email</em></h1><p>Enter the code sent to your inbox.</p></div>
+ <div id="authMount"></div>
+ <button type="button" class="editEmail" hidden>← Change email address</button>
+ <div class="authSwap">${signup?'Already registered?':'New to Gyanith?'} ${btn(signup?'Sign in':'Register',signup?'login':'register','swapLink')}</div>
+ </section>`
 }
 
 const field=(label,k,val,attrs='',req=true)=>`<label class="field"><span>${label}${req?' <b class="accent">*</b>':''}</span><input name="${k}" value="${esc(val)}" ${attrs} ${req?'required':''} maxlength="90"></label>`

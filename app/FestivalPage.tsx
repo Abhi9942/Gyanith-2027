@@ -10,6 +10,7 @@ import "./finishing.css"
 import "./afterhours.css"
 import "./timetable.css"
 import "./mono.css"
+import "./tunnel.css"
 function Intro() {
   return (
     <div id={"intro"}>
@@ -356,6 +357,7 @@ function Main() {
         </section>
       </div>
       {"\n"}
+      <section id="gyTunnel" aria-label="Gyanith 2026 photo gallery"><div><canvas role="img" aria-label="Concert crowds, live performances and the Gyanith Auto Expo" /></div></section>
       <section id="nightSchedule" aria-label="Three-day festival schedule" hidden={false} />
       <PortalNav />
       {"\n"}
@@ -551,6 +553,7 @@ export function FestivalShell() {
           { src: "/home-1.js?v=festival2", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
           { src: "/voyage.js?v=perf1", module: true, defer: false },
+          { src: "/tunnel.js", module: true, defer: false },
           { src: "/home-4.js?v=light19", module: true, defer: false },
           { src: "/register.js?v=harbour3", module: false, defer: true },
         ]}
@@ -558,8 +561,3 @@ export function FestivalShell() {
     </>
   )
 }
-
-
-
-
-

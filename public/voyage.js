@@ -323,7 +323,7 @@ if(entry.get('train')==='1'&&location.pathname==='/'){
  requestAnimationFrame(ready)
 }
 import('./memories.js?v=light19').then(m=>m.memories(root)).catch(console.warn)
-import('./timetable.js?v=light19').then(m=>{m.timetable();q('#nightSchedule').hidden=track.hidden}).catch(console.warn)
+import('./timetable.js?v=timeline1').then(m=>{m.timetable();q('#nightSchedule').hidden=track.hidden}).catch(console.warn)
 if(!reduce.matches)import('./clouds.js?v=summit16').then(m=>m.cloudBank(q('#intro'))).catch(console.warn)
 addEventListener('arrival:move',({detail:t})=>{
  if(!draw||reduce.matches||track.hidden||busy||active!==0)return
@@ -414,7 +414,3 @@ window.addEventListener('keydown',e=>{
  const dir=({ArrowDown:1,ArrowUp:-1,PageDown:1,PageUp:-1})[e.key]
  if(dir&&consume(dir)){e.preventDefault();if(!e.repeat)advance(dir)}
 })
-
-
-
-

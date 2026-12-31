@@ -1,6 +1,7 @@
 import FestivalBrand from "../FestivalBrand"
 import Runtime from "../Runtime"
 import "./login.css"
+import "./glass.css"
 export default function Page(){
  return <>
  <title>Passport · Gyanith 2027</title>
@@ -12,12 +13,6 @@ export default function Page(){
         <form id={"auth"} method={"post"}>
           {"\n"}
           <h2 id={"authTitle"}>{"Sign in"}</h2>
-          {"\n"}
-          <div id={"social"}>
-            <div id={"googleButton"} />
-            <div id={"googleNote"} role={"status"} />
-            <div className={"divider"}>{"or use email"}</div>
-          </div>
           {"\n"}
           <label id={"emailRow"}>
             {"Email address"}
@@ -32,9 +27,14 @@ export default function Page(){
           </label>
           {"\n"}
           <label hidden={true} id={"codeRow"}>
-            {"Email verification code"}
+            <span>Verification code</span>
+            <span className="splitField">
+              <span id="digits" aria-hidden="true" />
             <input
               id={"code"}
+              aria-label="Verification code"
+              aria-describedby="notice"
+              type="text"
               autoComplete={"one-time-code"}
               inputMode={"numeric"}
               pattern={"[0-9]{6,12}"}
@@ -42,6 +42,7 @@ export default function Page(){
               disabled={true}
               required={true}
             />
+            </span>
           </label>
           {"\n"}
           <p id={"guide"} hidden={true} />
@@ -53,6 +54,14 @@ export default function Page(){
           </button>
           {"\n"}
           <div id={"notice"} role={"status"} />
+          {"\n"}
+          <div id={"social"}>
+            <div className="divider">or continue with</div>
+            <div id={"googleButton"} />
+            <button type="button" id="googleRetry"><strong aria-hidden="true">G</strong>Continue with Google</button>
+            <div id={"googleNote"} role={"status"} />
+
+          </div>
           {"\n"}
         </form>
         {"\n"}
@@ -67,6 +76,6 @@ export default function Page(){
  <div id="certificate"/>
  <dialog id="modal" aria-labelledby="title"/>
  <div id="toast" role="status"/>
- <Runtime scripts={[{src:"/login-0.js?v=harbour3",module:false,defer:false}]}/>
+ <Runtime scripts={[{src:"/login-0.js?v=glass1",module:false,defer:false}]}/>
  </>
 }
