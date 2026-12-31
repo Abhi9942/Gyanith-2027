@@ -75,9 +75,12 @@ export function mount(host,m){
  const cursor=focus==='query'?root.activeElement.selectionStart:0
  if(!root.querySelector('link')){
   const link=document.createElement('link');link.rel='stylesheet';link.href='/programme.css?v=light19'
-  root.append(link)
+  const placeholders=document.createElement('link')
+  placeholders.rel='stylesheet';placeholders.href='/placeholders.css?v=cards1'
+  const slot=document.createElement('slot')
+  root.append(placeholders,link,slot)
   const main=document.createElement('div');main.className='directory';main.style.visibility='hidden'
-  link.onload=link.onerror=()=>{main.style.visibility='';if(restore)scrollTo(0,state.y)}
+  link.onload=link.onerror=()=>{slot.remove();main.style.visibility='';if(restore)scrollTo(0,state.y)}
   root.append(main)
  }
  root.querySelector('.directory').style.setProperty('--tone',accent[index])
@@ -131,7 +134,7 @@ function paint(){
  const el=root.querySelector('.directory')
  const e=byId(m.id)
  const warning=m.offline?'<div class="notice">Offline programme · Booking paused <button data-action="retry">Retry</button></div>':''
- el.innerHTML=warning+(m.id?(e?detail(e):`<div class="wrap missing">${back()}<h2>${m.ready?'Listing unavailable':'Loading…'}</h2></div>`):shell())+'<div role="status" class="toast"></div>'
+ el.innerHTML=warning+(m.id?(e?detail(e):`<div class="wrap missing">${back()} ${m.ready?'<h2>Listing unavailable</h2>':window.gyPlaceholderCards('Loading event',false,1)}</div>`):shell())+'<div role="status" class="toast"></div>'
  coast(el.querySelector('.coast'),live.index)
  if(!m.id)renderCards()
 }
@@ -151,12 +154,18 @@ function filterList(){
 function renderCards(){
  const {root,m,index,state:s}=live
  const count=['fee','format','dept','status','sort'].filter(k=>s[k]).length
+ const grid=root.querySelector('.grid')
+ if(!m.ready){
+  root.querySelector('.results').replaceChildren()
+  grid.innerHTML='<div style="grid-column:1/-1">'+window.gyPlaceholderCards('Loading programme',false,6)+'</div>'
+  return
+ }
  const list=filterList()
  const label=index===3?'event':labels[index].toLowerCase()
  root.querySelector('.filter strong').textContent=count||''
- root.querySelector('.results').innerHTML=m.ready?`<span>${list.length} ${label}${list.length===1?'':'s'}</span>${count||s.text||s.sort?'<button data-action="reset">Clear filters ×</button>':''}`:'Loading programme…'
+ root.querySelector('.results').innerHTML=`<span>${list.length} ${label}${list.length===1?'':'s'}</span>${count||s.text||s.sort?'<button data-action="reset">Clear filters ×</button>':''}`
  const empty=count||s.text||s.sort?'No matches. Try another filter.':'The programme will appear here when published.'
- root.querySelector('.grid').innerHTML=list.map(card).join('')||`<p class="empty">${m.ready?empty:'Getting the latest listings…'}</p>`
+ root.querySelector('.grid').innerHTML=list.map(card).join('')||`<p class="empty">${empty}</p>`
 }
 function card(e){
  const {m}=live

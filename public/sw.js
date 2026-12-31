@@ -1,5 +1,5 @@
 // Activate immediately. A mobile visit must not wait for large models or images.
-const CACHE='gyanith-27-light20'
+const CACHE='gyanith-27-cards1'
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim()
@@ -11,11 +11,13 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',e=>{
  const req=e.request,u=new URL(req.url)
  if(req.method!=='GET'||u.origin!==location.origin||req.headers.has('rsc')||req.headers.has('range'))return
- const immutable=u.pathname.startsWith('/_next/static/')||
+ const immutable=(u.search==='?v=cards1'&&/^\/(?:home-1|register|voyage|programme|placeholders)\.(?:js|css)$/.test(u.pathname))||
+   (u.search==='?v=fast28'&&/^\/[\w-]+\.(?:js|webp|planes\.gz)$/.test(u.pathname))||
+   u.pathname.startsWith('/_next/static/')||
    (['?v=book17','?v=light19','?v=light20','?v=summit16'].includes(u.search)&&/^\/[\w-]+\.js$/.test(u.pathname))
  const offlineAsset=!u.search&&(/^\/city-stills\/[\w-]+\.webp$/.test(u.pathname)||
-  /^\/(stone\.jpg|rain-normal\.jpg|cloud-bank\.webp|carriage\.bin\.gz|afterhours\.bin\.gz|passes\.webp|register\.webp|manifest\.webmanifest|app192\.png|app512\.png|pulse-stage\.webp|stay\d+\.jpg|art-[\da-f]+\.webp)$/.test(u.pathname))
- const home=u.pathname==='/'&&req.mode==='navigate'
+  /^\/(stone\.jpg|rain-normal\.jpg|cloud-bank\.webp|passes\.webp|register\.webp|manifest\.webmanifest|app192\.png|app512\.png|pulse-stage\.webp|stay\d+\.jpg|art-[\da-f]+\.webp)$/.test(u.pathname))
+ const home=u.pathname==='/'&&!u.search&&req.mode==='navigate'
  const feed=u.pathname==='/api/events'&&!u.search
  if(!home&&!feed&&!immutable&&!offlineAsset)return
  e.respondWith((async()=>{
@@ -24,19 +26,23 @@ self.addEventListener('fetch',e=>{
    const hit=await cache.match(req).catch(()=>null)
    if(hit)return hit
   }
+  async function offline(hit){
+   if(!feed)return hit
+   return new Response(await hit.text(),{headers:{'Content-Type':'application/json','X-Gyanith-Offline':'1'}})
+  }
   try{
    const r=await fetch(req,immutable?{}:{cache:'no-cache'})
-   if(r.ok&&!r.redirected&&cache&&(!home||!u.search)){
+   if(r.ok&&!r.redirected&&cache&&!/\bprivate\b/i.test(r.headers.get('Cache-Control')||'')&&!r.headers.has('X-Gyanith-Offline')){
     const save=cache.put(req,r.clone()).catch(()=>{})
     e.waitUntil(save)
    }
    if(r.status<500)return r
-   return await cache?.match(req).catch(()=>null)||r
+   const saved=await cache?.match(req).catch(()=>null)
+   return saved?offline(saved):r
   }catch{
    const hit=await cache?.match(req).catch(()=>null)
    if(!hit)return Response.error()
-   if(feed)return new Response(await hit.text(),{headers:{'Content-Type':'application/json','X-Gyanith-Offline':'1'}})
-   return hit
+   return offline(hit)
   }
  })())
 })

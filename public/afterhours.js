@@ -1,6 +1,7 @@
 import {buildArcade} from './arcade.js?v=light19'
 import {makeLens,focusDistance,pavementShadow} from './optics.js?v=light19'
-import {createRail} from './rail.js?v=light19'
+import {createRail} from './rail.js?v=fast28'
+import {model} from './geometry.js?v=fast28'
 import {world,local,districts} from './blocks.js?v=summit16'
 import {signage} from './signage.js?v=light19'
 import {streetLife} from './street.js?v=light19'
@@ -200,12 +201,26 @@ void main(){
 export async function createCity(canvas){
  const loader=new T.TextureLoader()
  const tex=async path=>{const t=await loader.loadAsync(path); t.wrapS=t.wrapT=T.RepeatWrapping;return t}
- const data=fetch('/afterhours.bin.gz').then(async r=>{
-  const b=await r.arrayBuffer()
-  return new Uint8Array(b)[0]===31?new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b
- })
- const textureWidth=matchMedia('(max-width: 820px), (pointer:coarse)').matches?768:1536
- const [buf,stone,rough,...posters]=await Promise.all([data,tex('/stone-'+textureWidth+'.webp'),tex('/rain-normal-'+textureWidth+'.webp'),tex('/passes.webp'),tex('/register.webp')])
+ const texture=(key,width)=>tex('/'+key+'-'+width+'.webp?v=fast28')
+ const [buf,stone,rough,...posters]=await Promise.all([
+  model('afterhours'),texture('stone',768),texture('rain-normal',768),
+  tex('/passes.webp?v=fast28'),tex('/register.webp?v=fast28')
+ ])
+ // Keep the same texture objects for all shader uniforms, including the train.
+ if(!matchMedia('(max-width: 820px), (pointer:coarse)').matches){
+  for(const [key,target] of [['stone',stone],['rain-normal',rough]]){
+   texture(key,1536).then(full=>{
+    target.image=full.image
+    target.needsUpdate=true
+   }).catch(error=>console.warn('Texture upgrade failed',key,error))
+  }
+ }
+ let stamp=performance.now()
+ const checkpoint=async label=>{
+  performance.measure('Gyanith '+label,{start:stamp})
+  if(performance.now()-stamp>6)await new Promise(resolve=>setTimeout(resolve,0))
+  stamp=performance.now()
+ }
  const scene=new T.Scene(),renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -216,6 +231,7 @@ export async function createCity(canvas){
  const uniforms={dawn:{value:0},arrival:{value:8},fault:{value:new T.Vector2(-1,1)},stone:{value:stone},rough:{value:rough},time:{value:0},mirror:{value:mirror.texture},reflectMatrix:{value:new T.Matrix4()}}
  const shader=fragmentShader=>new T.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader,side:T.DoubleSide})
  const material=shader(surface),objects={}
+ await checkpoint("WebGL context and materials")
  const length=new Uint32Array(buf,0,1)[0],meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,length)))
  let at=length+4
  for(const [name,n,count] of meta){
@@ -246,7 +262,9 @@ export async function createCity(canvas){
  floor.material.lights=true
  floor.material.uniforms={...T.UniformsUtils.clone(T.UniformsLib.lights),...uniforms}
  floor.receiveShadow=true
+ await checkpoint("city geometry")
  const arcade=buildArcade(scene)
+ await checkpoint("arcade")
  const clouds=new T.Mesh(new T.SphereGeometry(500,32,18),shader(sky))
  scene.add(floor,clouds)
  const post=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,2)
@@ -299,11 +317,20 @@ export async function createCity(canvas){
  }
 
 
- const updateRail=await createRail(scene,objects,stone,glow)
- const signs=signage(scene,camera,renderer,posters),life=streetLife(scene,glow)
+ await checkpoint("particles and lighting")
+ const updateRail=createRail(scene,objects,stone,glow)
+ await checkpoint("viaduct and labels")
+ const signs=signage(scene,camera,renderer,posters)
+ await checkpoint("signage")
+ const life=streetLife(scene,glow)
  let failure=-1,segment=0,scheduled=4,previous=0
  let width,height,shadowReady=false
- return function draw(p,look,t,stop){
+ await checkpoint("street life")
+ let first=true
+ draw.installTrain=updateRail.install
+ return draw
+ function draw(p,look,t,stop){
+  const start=first?performance.now():0
   uniforms.dawn.value=p[8]??0
   const [x,y,z,tx,ty,tz]=p
   if(width!==innerWidth||height!==innerHeight){
@@ -345,6 +372,8 @@ export async function createCity(canvas){
   for(const k of ["Core","Orbit0","Orbit1","Orbit2"])objects[k].visible=y>-3
   const railProgress=p[7]??(stop===9?3:0)
   const aboard=updateRail(railProgress,t,camera)
+  if(first)performance.measure("Gyanith first camera and rail",{start})
+  const gpuStart=first?performance.now():0
   arcade(t)
   lens.focus.value=stop===9?aim.length():focusDistance(railProgress,aim.length())
   for(let i=0;i<3;i++)objects['Orbit'+i].rotation.set(.12+.24*i+.12*Math.sin(t*.63+i),t*.18+i,.28*Math.sin(t*.43+i*2))
@@ -372,6 +401,7 @@ export async function createCity(canvas){
   floor.visible=true;rain.visible=raining
   renderer.setRenderTarget(rt);renderer.render(scene,camera)
   renderer.setRenderTarget(null);renderer.render(post,ortho)
+  if(first){first=false;performance.measure("Gyanith first render and shader setup",{start:gpuStart})}
  }
 }
 

@@ -169,7 +169,12 @@ export function timetable(){
   step=links[1]?links[1].parentElement.getBoundingClientRect().left-links[0].parentElement.getBoundingClientRect().left:1
   go(Math.max(0,active),true)
  }
- new ResizeObserver(measure).observe(rail)
+ let measuredWidth=-1
+ new ResizeObserver(()=>{
+  if(measuredWidth===rail.clientWidth)return
+  measuredWidth=rail.clientWidth
+  measure()
+ }).observe(rail)
  rail.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(update)},{passive:true})
  prev.onclick=()=>go(active-1)
  next.onclick=()=>go(active+1)

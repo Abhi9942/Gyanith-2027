@@ -92,6 +92,7 @@ const headers={'strict-transport-security':'max-age=31536000','permissions-polic
 const send=(v,status=200)=>res.json(v,status,headers)
 try{
 const path=req.path,post=req.method==='POST'
+if(post&&path!=='/webhook')check(env.PUBLIC_ORIGIN&&req.headers.origin===env.PUBLIC_ORIGIN&&req.headers['content-type']?.startsWith('application/json'),'Origin rejected',403)
 const admin=client().setKey(req.headers['x-appwrite-key'])
 const db=new TablesDB(admin)
 async function list(t,queries=[]){
@@ -295,14 +296,19 @@ async function recoverOrders(rows){
  await Promise.all(pending.slice(0,3).map(r=>reconcileOrder(r).catch(()=>error('Order status unavailable'))))
 }
 const gatewayTable=table('activity')
-const setting=['/checkout','/resume-order','/api/events','/register','/dashboard','/gateway','/save-pass','/me','/reconcile-test','/save','/delete'].includes(path)?await maybe(gatewayTable,'gateway_mode'):null
+let publicRows,setting
+if(path==='/api/events'&&req.method==='GET'){
+ // Fetch catalogue and public payment availability concurrently, without caching sales state.
+ if(!catalogueFlight)catalogueFlight=list(events,[Query.equal('state',['open','closed','archive']),Query.orderDesc('$createdAt')]).finally(()=>{catalogueFlight=null})
+ ;[publicRows,setting]=await Promise.all([catalogueFlight,maybe(gatewayTable,'gateway_mode')])
+}else setting=['/checkout','/resume-order','/register','/dashboard','/gateway','/save-pass','/me','/reconcile-test','/save','/delete'].includes(path)?await maybe(gatewayTable,'gateway_mode'):null
 const checkout=setting&&Object.hasOwn(gateways,setting.subject)?setting.subject:'off'
 let mode=path==='/webhook'?preferred:checkout
 let {key,secret,hook,razor}=gateways[mode]||{}
 if(path==='/api/events'&&req.method==='GET'){
 // Only coalesce simultaneous public reads. Registration always checks the database.
-if(!catalogueFlight)catalogueFlight=list(events,[Query.equal('state',['open','closed','archive']),Query.orderDesc('$createdAt')]).finally(()=>{catalogueFlight=null})
-const entries=(await catalogueFlight).map(publicEvent)
+
+const entries=publicRows.map(publicEvent)
 for(const e of entries){
  if(e.category>3&&e.category!==14)continue
  if(retiredListing(e)&&checkout!=='test')Object.assign(e,{state:'closed',retired:true})
@@ -317,7 +323,7 @@ if(path==='/webhook'){
  mode=Object.keys(gateways).find(m=>gateways[m].hook&&equal(mac(gateways[m].hook,raw),req.headers['x-razorpay-signature']))
  check(mode,'Bad signature',403)
 }
-else check(env.PUBLIC_ORIGIN&&req.headers.origin===env.PUBLIC_ORIGIN&&req.headers['content-type']?.startsWith('application/json'),'Origin rejected',403)
+
 let b
 try{b=JSON.parse(raw.toString())}catch{check(false,'Invalid JSON',400)}
 check(b&&typeof b==='object'&&!Array.isArray(b),'Expected a JSON object',400)

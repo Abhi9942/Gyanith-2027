@@ -195,3 +195,14 @@ body header#festivalBar #menu svg{position:static!important;display:block!import
  body header#festivalBar .pillLinks a,body header#festivalBar .registerLink{font-size:19px!important}
  body header#festivalBar .registerLink{padding-inline:12px}
 }
+
+/* The fixed bar fades without changing the document height or scroll position. */
+html body:not(.open)>header#festivalBar[data-at-footer]:not(:has(:focus-visible)){
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+  transition:opacity .18s ease,visibility 0s .18s!important;
+}
+@media(prefers-reduced-motion:reduce){
+  html body:not(.open)>header#festivalBar[data-at-footer]:not(:has(:focus-visible)){transition:none!important}
+}

@@ -1,6 +1,7 @@
 const track = document.querySelector('#gyTunnel')
 const canvas = track.querySelector('canvas')
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const handheld=matchMedia('(max-width:820px), (pointer:coarse)')
 let active = false, started = false, paint, frame, target = 0, progress = 0
 let previous = 0, spin = 0, pointer, current, fading
 
@@ -88,7 +89,9 @@ function render(time){
   if(!active)return
   const dt=Math.min(50,time-previous)
   previous=time
-  progress+=(target-progress)*(1-Math.exp(-dt/105))
+  // Native touch scrolling already has momentum. Do not chase a stale
+  // target after the user has reached the schedule or reversed direction.
+  progress=handheld.matches?target:progress+(target-progress)*(1-Math.exp(-dt/105))
   if(Math.abs(target-progress)<.00005)progress=target
   const turn=ease((progress-.65)/.29)
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -152,10 +155,13 @@ async function start(){
 }
 function visibility(visible){
   active=visible&&!motion.matches
-  track.toggleAttribute('data-flat',motion.matches||track.hasAttribute('data-unavailable'))
+  if(!active){cancelAnimationFrame(frame);frame=0;pointer=null;previous=0}
+  track.toggleAttribute('data-flat',motion.matches||(track.hasAttribute('data-unavailable')&&(track.hasAttribute('data-flat')||track.getBoundingClientRect().top>=0)))
   if(active&&!started){
     started=true
-    start().catch(()=>{track.setAttribute('data-unavailable','');track.setAttribute('data-flat','')})
+    start().catch(()=>{track.setAttribute('data-unavailable','')
+      // A late error must not collapse several screens above the reader.
+      if(track.getBoundingClientRect().top>=0)track.setAttribute('data-flat','')})
   }
   update()
 }

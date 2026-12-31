@@ -15,6 +15,7 @@ export function renderDirectory(host: HTMLElement, props: Roster, root?: Root) {
   root.render(<>
     <link rel="stylesheet" href="/team.generated.css?v=1"/>
     <link rel="stylesheet" href="/roster.css?v=team1"/>
+    <link rel="stylesheet" href="/placeholders.css?v=cards1"/>
     <Page {...props}/>
   </>)
   return root
@@ -88,7 +89,10 @@ function Page({people,preview,ready}:Roster){
  <div className="dirhead"><h2>Team directory</h2>
  {groups.length>0&&<label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
  <input aria-label="Search by name, team or role" type="search" value={q} placeholder="Name, team or role" onChange={e=>query(e.target.value)}/></label>}</div>
- {!groups.length?<p className="empty" role="status">{ready?"The organising team will be announced here.":"Loading the team…"}</p>:
+ {!groups.length?(ready?<p className="empty" role="status">The organising team will be announced here.</p>:
+ <div className="gyPlaceholders" role="status" aria-label="Loading team">
+  {[0,1,2].map(n=><div key={n} className="gyPlaceholder" aria-hidden="true"><i/><i/><i/></div>)}
+ </div>):
  <div className="layout"><aside><strong>Teams</strong><nav aria-label="Jump to department">
  {filtered.map((g,i)=>g.items.length>0&&<button key={g.name} aria-current={selected===i?"location":undefined} onClick={()=>jump(i)}>{g.name}<small>{String(g.items.length).padStart(2,"0")}</small></button>)}
  </nav></aside>

@@ -11,7 +11,7 @@ import {renderToStaticMarkup} from 'react-dom/server'
 for(const key of ['stone','rain-normal']){
  for(const size of [768,1536]){
   await sharp('public/'+key+'.jpg').resize({width:size,withoutEnlargement:true})
-   .webp({quality:key==='stone'?82:90}).toFile('public/'+key+'-'+size+'.webp')
+   .webp({lossless:true,effort:5}).toFile('public/'+key+'-'+size+'.webp')
  }
 }
 
@@ -44,4 +44,4 @@ writeFileSync('public/team.generated.css',teamCSS.css)
 const sheet=sharp('public/sample-team.webp')
 const dimensions=await sheet.metadata()
 const width=dimensions.width/4,height=dimensions.height/3
-for(let i=0;i<12;i++)await sheet.clone().extract({left:i%4*width,top:Math.floor(i/4)*height,width,height}).webp({quality:92}).toFile('public/team-sample-'+i+'.webp')
+for(let i=0;i<12;i++)await sheet.clone().extract({left:i%4*width,top:Math.floor(i/4)*height,width,height}).webp({lossless:true,effort:5}).toFile('public/team-sample-'+i+'.webp')

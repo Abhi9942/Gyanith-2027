@@ -1,0 +1,19 @@
+/* No images or timers. Each placeholder occupies the space of the incoming card. */
+.gyPlaceholders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:clamp(16px,3vw,42px);width:100%;max-width:1200px;margin:24px auto;box-sizing:border-box}
+gy-directory>.gyPlaceholders,gy-roster>.gyPlaceholders{padding:clamp(105px,15vh,165px) 5vw 30px;margin-top:0}
+.gyPlaceholder{display:block;position:relative;box-sizing:border-box;min-width:0;overflow:hidden;border-radius:20px;background:#211e32;border:1px solid #b4a0d82e;isolation:isolate}
+.gyPlaceholder::before{content:"";display:block;aspect-ratio:4/3;background:linear-gradient(120deg,#36334f,#403659 55%,#294055)}
+.gyPlaceholder>i{display:block;height:11px;border-radius:12px;margin:19px;width:38%;background:#98e6d844}
+.gyPlaceholder>i+i{width:74%;height:21px;margin-top:0;background:#e4d6ff40}
+.gyPlaceholder>i+i+i{width:54%;height:11px;margin:0 19px 28px;background:#e4d6ff26}
+.gyPlaceholder::after,.gyBoarding::after{content:"";position:absolute;inset:0;transform:translateX(-105%);background:linear-gradient(105deg,transparent 25%,#d5faff22 50%,transparent 75%);animation:gySweep 1.55s ease-in-out infinite;pointer-events:none}
+@keyframes gySweep{to{transform:translateX(105%)}}
+.gyRows{grid-template-columns:1fr;gap:12px;margin:16px 0}
+.gyRows>.gyPlaceholder{min-height:86px;padding:0 0 0 76px;border-radius:14px}
+.gyRows>.gyPlaceholder::before{position:absolute;inset:12px auto 12px 12px;height:60px;border-radius:10px;aspect-ratio:1}
+.gyRows>.gyPlaceholder>i{height:9px;width:61%;margin:15px 12px 9px}
+.gyRows>.gyPlaceholder>i+i{width:78%;height:12px;margin-top:0}
+.gyRows>.gyPlaceholder>i+i+i{width:32%;height:8px;margin-top:0}
+.gyBoarding{position:relative;display:inline-block;overflow:hidden;vertical-align:middle;border-radius:6px;width:82px;height:12px;background:#b2e3fd55}
+@media(max-width:570px){.gyPlaceholders{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.gyPlaceholder::after,.gyBoarding::after{animation:none}}

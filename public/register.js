@@ -13,7 +13,7 @@ const display=html=>{box.innerHTML=html;if(!dialog.open)dialog.showModal();dialo
 const heading=['Competitions','Workshops','Gaming & strategy','Registration']
 let seq=0
 async function show(i,selected){
-let token=++seq;display('Loading events…')
+let token=++seq;display(window.gyPlaceholderCards('Loading events',true))
 try{
 let {events,mode,content=[]}=await request('/api/events')
 const all=events
