@@ -114,7 +114,7 @@ const logTable=table('activity')
 const parseEvent=r=>{
  const mark=r.details.lastIndexOf('\n@gy:')
  if(mark<0)return r
- try{const meta=JSON.parse(r.details.slice(mark+5));const out={...r,details:r.details.slice(0,mark)};for(const k of ['start','end','limit','deadline','earlyFee','earlyUntil','department','rulebook','tier','format','faq','rules','prize','photo','link','asset','parts','reveal','includes','revision','message','publicEmail','teamEmail','github','instagram','linkedin','phone'])if(meta[k]!=null)out[k]=meta[k];return out}catch{return r}
+ try{const meta=JSON.parse(r.details.slice(mark+5));const out={...r,details:r.details.slice(0,mark)};for(const k of ['start','end','limit','deadline','earlyFee','earlyUntil','department','rulebook','tier','format','faq','rules','prize','photo','link','asset','parts','reveal','includes','revision','role','message','publicEmail','teamEmail','github','instagram','linkedin','phone'])if(meta[k]!=null)out[k]=meta[k];return out}catch{return r}
 }
 const retired=new Map([['6b2a6a3100057afd8388','test 2'],['6b296e0500280f013d4d','TEST EVENT'],['6b29386200282e1706a8','klnlnkd'],['6b20f527001d9cce23b1','hh']])
 const retiredListing=e=>retired.has(e.id)&&(e.id==='6b20f527001d9cce23b1'||retired.get(e.id)===e.title)
@@ -883,7 +883,7 @@ if(path==='/save-pass'){
 check(!b.id||!isPass(b.id),'Use the Passes tab.')
 
 check(Number.isInteger(b.category)&&b.category>=0&&b.category<=13&&Number.isSafeInteger(b.fee)&&b.fee>=0&&b.fee<=10000000&&['archive','closed','open','draft'].includes(b.state))
-let data={category:b.category,title:text('title'),details:text('details',5000),venue:text('venue',180,false),schedule:text('schedule',120,false),fee:b.fee,state:b.state}
+let data={category:b.category,title:text('title'),details:b.category===7&&b.details==null?'':text('details',5000,b.category!==7),venue:text('venue',180,false),schedule:text('schedule',120,false),fee:b.fee,state:b.state}
 check(!data.details.includes('\n@gy:'),'Remove the reserved metadata marker.')
 const metadata={}
 for(const k of ['start','end','deadline','reveal']){
@@ -928,6 +928,7 @@ if(b.category===7){
  check(/^[a-z0-9_-]{1,100}$/i.test(handle),'Enter a LinkedIn username or profile URL')
  metadata.linkedin=handle
  }
+ if(b.role)metadata.role=text('role',80,false)
  if(b.message)metadata.message=text('message',160,false)
  for(const [k,pattern] of [['github',/^[a-z0-9-]{1,39}$/i],['instagram',/^[a-z0-9._]{1,30}$/i],['phone',/^\+?[0-9]{7,15}$/]]){
   if(!b[k])continue
