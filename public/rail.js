@@ -110,26 +110,32 @@ void main(){
  col=mix(col,vec3(.245,.365,.52),smoothstep(6.,155.,dist)*.7);
  gl_FragColor=vec4(col,1.);
 }`
-export async function createRail(scene,objects,stone,glow){
- const raw=await (await fetch('/carriage.bin.gz')).arrayBuffer()
- const bytes=new Uint8Array(raw)[0]===31?await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():raw
+export function createRail(scene,objects,stone,glow){
+ const coach=new T.Group();scene.add(coach);coach.matrixAutoUpdate=false
+ const clock={value:0}
+ coach.visible=false
+ async function install(bytes){
+ const start=performance.now()
  const view=new DataView(bytes);let offset=0
  function read(){const n=view.getUint32(offset,true);offset+=4;return n}
  const len=read(),mats=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,offset,len)));offset+=len
- const coach=new T.Group();scene.add(coach);coach.matrixAutoUpdate=false
- const clock={value:0}
+ const params=mats.map(m=>m.slice(2))
  for(let k=0;k<2;k++){
   const n=read(),count=read()
-  const g=new T.BufferGeometry(),a=new Float32Array(bytes.slice(offset,offset+n*28));offset+=n*28
+  const g=new T.BufferGeometry(),a=new Float32Array(bytes,offset,n*7);offset+=n*28
   const data=new T.InterleavedBuffer(a,7),rgb=new Float32Array(n*3),prm=new Float32Array(n*3)
   for(let j=0;j<n;j++){
-   const m=mats[a[j*7+6]];rgb.set(m[1],j*3);prm.set(m.slice(2),j*3)
+   const id=a[j*7+6];rgb.set(mats[id][1],j*3);prm.set(params[id],j*3)
+   if(j&&j%32768===0)await new Promise(resolve=>setTimeout(resolve,0))
   }
   g.setAttribute('position',new T.InterleavedBufferAttribute(data,3,0));g.setAttribute('normal',new T.InterleavedBufferAttribute(data,3,3))
   g.setAttribute('tint',new T.BufferAttribute(rgb,3));g.setAttribute('params',new T.BufferAttribute(prm,3))
-  g.setIndex(new T.BufferAttribute(new Uint32Array(bytes.slice(offset,offset+count*4)),1));offset+=count*4
+  g.setIndex(new T.BufferAttribute(new Uint32Array(bytes,offset,count),1));offset+=count*4
   const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms:{grit:{value:stone},clock,glass:{value:k}},side:T.DoubleSide,transparent:!!k,depthWrite:!k})
   const shell=new T.Mesh(g,material);shell.name=k?'Saloon glazing':'Gyanith Express';coach.add(shell)
+ }
+ coach.visible=true
+ performance.measure('Gyanith train setup including yields',{start})
  }
  const cube=new T.BoxGeometry(),palette=new Map()
  function paint(c){
@@ -255,6 +261,7 @@ export async function createRail(scene,objects,stone,glow){
  const pos=convoy.geometry.attributes.position,original=Array.from({length:pos.count},(_,i)=>V(pos.getX(i),pos.getY(i),pos.getZ(i)))
  let oldX=NaN
  convoy.frustumCulled=false
+ const scratch=V(0,0,0)
  function couple(x){
   if(x===oldX)return;oldX=x
   const frames=new Map()
@@ -262,7 +269,7 @@ export async function createRail(scene,objects,stone,glow){
    const v=original[i],shift=v.x-41
    const bucket=Math.round(shift*2)
    if(!frames.has(bucket))frames.set(bucket,frame(x+bucket/2))
-   const point=V(shift-bucket/2,v.y-36-v.x*Math.tan(.105),v.z-11.42).applyMatrix4(frames.get(bucket))
+   const point=scratch.set(shift-bucket/2,v.y-36-v.x*Math.tan(.105),v.z-11.42).applyMatrix4(frames.get(bucket))
    pos.setXYZ(i,point.x,point.y,point.z)
   }
   pos.data.needsUpdate=true
@@ -368,7 +375,7 @@ export async function createRail(scene,objects,stone,glow){
   if(i>=0)gyRoutes.go(['/events','/competitions','/gaming'][i])
  })
 
- return (s,t,camera)=>{
+ const update=(s,t,camera)=>{
   cameraRef=camera
   hitArea.hidden=s!==3||surface.dataset.stop!=="12"||surface.classList.contains("travelling")
   clock.value=t
@@ -386,5 +393,7 @@ export async function createRail(scene,objects,stone,glow){
   }
   return onboard
  }
+ update.install=install
+ return update
 }
 

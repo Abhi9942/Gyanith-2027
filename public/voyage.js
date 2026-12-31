@@ -1,5 +1,13 @@
 // Install navigation before downloading Three.js, textures or rolling stock.
-let railView
+import {model} from './geometry.js?v=fast28'
+let railView,gallery
+let trainData,installation,boardRequest=0,trainReady=false
+function requestTrain(){
+ return trainData??=model('carriage').catch(error=>{trainData=null;throw error})
+}
+function warmTrain(){
+ if(!trainReady&&(draw||loading)&&window.DecompressionStream)requestTrain().catch(()=>{})
+}
 const railIndex=i=>[0,10,1,12].indexOf(i)
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const q=s=>document.querySelector(s)
@@ -27,6 +35,12 @@ const exhibits=node('div','');exhibits.id='exhibits';root.append(exhibits)
 const railStyle=document.createElement('style')
 railStyle.textContent=`
 html.schedule-open,html.schedule-open body{height:auto!important;overflow:visible!important;position:static!important;overscroll-behavior:auto}
+@media(max-width:820px),(pointer:coarse){
+ html.schedule-open{overflow-x:clip!important;overflow-y:auto!important;overscroll-behavior-y:none;scroll-behavior:auto!important;overflow-anchor:none}
+ html.schedule-open body{overflow:visible!important;overscroll-behavior-y:none}
+ html.schedule-open body #journey:not([hidden]),html.schedule-open body #journey:not([hidden]) #voyage{height:100lvh!important}
+ html.schedule-open body #journey #voyage #portCopy{padding-bottom:max(env(safe-area-inset-bottom),calc(100lvh - 100svh))}
+}
 html.schedule-open body #journey:not([hidden]),html.schedule-open body #journey:not([hidden]) #voyage{position:relative!important;touch-action:pan-y pinch-zoom!important;overscroll-behavior:auto}
 html.schedule-open body #journey:not([hidden]) ~ #nightSchedule:not([hidden]),html.schedule-open body #festivalFoot{display:block!important}
 body #nightSchedule{min-height:0;padding:clamp(74px,8vw,110px) max(6%,calc((100vw - 1180px)/2)) 92px;background:#f6f2e9;color:#101927}
@@ -70,6 +84,11 @@ document.head.append(railStyle)
 const tabs=route.map(i=>{
  const button=node('button','',go(i));button.setAttribute('aria-label',chapters[i]);button.append(node('span',chapters[i]));stops.append(button);return button
 })
+for(const event of ['pointerenter','focusin','pointerdown']){
+ for(const target of [q('#portActions'),...tabs.slice(1,4)]){
+  target.addEventListener(event,()=>{if(active===0&&!track.hidden)warmTrain()})
+ }
+}
 const info={
  0:['NIT PUDUCHERRY   /   2027','Gyanith','',['Board train ↓',10]],
  1:['CITY CENTRE','The Nexus','',['View districts ↓',12]],
@@ -112,6 +131,7 @@ function skyline(rise,day){
          4+111*side,72+65*rise,11+25*rise,innerWidth<innerHeight?82:60+10*rise,0,day]
 }
 function morning(shell=null,frame=null){
+ prepareGallery().then(()=>{for(const img of root.querySelectorAll("#afterReel img"))img.loading="eager"})
  if(busy||shell?.classList.contains('departure'))return
  const reduced=reduce.matches
  const token=++run
@@ -220,10 +240,15 @@ function content(){
  q('#portActions').replaceChildren(...actions.map(([label,d])=>node(typeof d==='string'?'a':'button',label,typeof d==='number'?go(d):d)))
 }
 function unlockSchedule(on){
- document.documentElement.classList.toggle('schedule-open',on&&!track.hidden)
+ const page=document.documentElement.classList
+ const free=on&&!track.hidden
+ page.toggle('tour-pinned',!free&&!track.hidden)
+ page.toggle('schedule-open',free)
+ if(free)touch=null
 }
 function stop(i){
  if(!info[i])i=0
+ if(i===9)prepareGallery()
  journey=null;cue.hidden=true;active=i;busy=false;look=desired=0;pose=endpoint(i)
  unlockSchedule(i===9&&!root.classList.contains('rising'))
  root.dataset.stop=i
@@ -241,6 +266,24 @@ function stop(i){
 function endpoint(i){return i===9?skyline(1,1):railView?.(railIndex(i))}
 function jump(i,instant=false){
  if(track.hidden||ride||(!instant&&busy&&(!journey||railIndex(i)<0)))return
+ const request=++boardRequest
+ if(railIndex(i)>0&&!trainReady&&(loading||draw)){
+  warmTrain()
+  if(draw){
+   const btn=q('#portActions button')
+   if(btn&&active===0)btn.innerHTML='<span class="gyBoarding" role="status" aria-label="Boarding train"></span>'
+   installation??=requestTrain().then(bytes=>draw.installTrain(bytes)).then(()=>{trainReady=true})
+   installation.then(()=>{
+    if(request===boardRequest&&!track.hidden)jump(i,instant)
+   }).catch(error=>{
+    console.warn(error);installation=null
+    if(request===boardRequest&&!track.hidden){pending=i;fallback()}
+   })
+   return
+  }
+ }
+ if(instant||i===0)pending=null
+ if(active===9&&i!==9&&scrollY>0)scrollTo({top:0,behavior:'instant'})
  if(instant&&busy){++run;cancelAnimationFrame(tunnelFrame);opacity(0);stop(active)}
  if(i===9){if(instant||active===9)return stop(9);return morning()}
  if(i===2){if(!instant&&active===12)throughTunnel();else openStage();return}
@@ -248,7 +291,7 @@ function jump(i,instant=false){
  if(loading&&!draw&&!instant){
   pending=i
   const btn=q('#portActions button')
-  if(btn&&i===10)btn.textContent='Boarding train…'
+  if(btn&&i===10)btn.innerHTML='<span class="gyBoarding" role="status" aria-label="Boarding train"></span>'
   return
  }
  const token=++run
@@ -294,7 +337,7 @@ for(const event of ['pointerup','pointercancel'])addEventListener(event,()=>{dra
 function routed(){
  if(ride&&location.pathname!=='/proshow')ride.close('route')
  q('#nightSchedule').hidden=track.hidden
- if(track.hidden){unlockSchedule(false);pending=null;journey=null;run++;busy=false;cancelAnimationFrame(tunnelFrame);opacity(0);return}
+ if(track.hidden){boardRequest++;unlockSchedule(false);pending=null;journey=null;run++;busy=false;cancelAnimationFrame(tunnelFrame);opacity(0);return}
  loadCity()
  jump(location.pathname==='/proshow'?2:active,true)
 }
@@ -302,7 +345,16 @@ new MutationObserver(routed).observe(track,{attributes:true,attributeFilter:['hi
 addEventListener('festival:navigate',routed)
 addEventListener('programme:update',()=>queueMicrotask(content))
 addEventListener('concert:change',content)
-addEventListener('resize',()=>{if(!busy){pose=endpoint(active);draw?.(pose,0,reduce.matches?0:performance.now()/1000,active)}})
+let resizeFrame=0
+addEventListener('resize',()=>{
+ if(resizeFrame||track.hidden||scrollY>=innerHeight)return
+ resizeFrame=requestAnimationFrame(()=>{
+  resizeFrame=0
+  if(!busy&&!track.hidden&&scrollY<innerHeight){
+   pose=endpoint(active);draw?.(pose,0,reduce.matches?0:performance.now()/1000,active)
+  }
+ })
+})
 reduce.onchange=()=>jump(active,true)
 stop(active)
 const entry=new URLSearchParams(location.search)
@@ -322,9 +374,14 @@ if(entry.get('train')==='1'&&location.pathname==='/'){
  }
  requestAnimationFrame(ready)
 }
-import('./memories.js?v=light19').then(m=>m.memories(root)).catch(console.warn)
-import('./timetable.js?v=timeline1').then(m=>{m.timetable();q('#nightSchedule').hidden=track.hidden}).catch(console.warn)
-if(!reduce.matches)import('./clouds.js?v=summit16').then(m=>m.cloudBank(q('#intro'))).catch(console.warn)
+function prepareGallery(){
+ gallery??=import('./memories.js?v=light19').then(m=>m.memories(root)).catch(console.warn)
+ return gallery
+}
+// The photo reel is only visible on the final approach.
+tabs.at(-1).addEventListener('pointerenter',prepareGallery,{once:true})
+import('./timetable.js?v=fast28').then(m=>{m.timetable();q('#nightSchedule').hidden=track.hidden}).catch(console.warn)
+if(!reduce.matches&&!matchMedia('(max-width:800px), (pointer:coarse)').matches)import('./clouds.js?v=summit16').then(m=>m.cloudBank(q('#intro'))).catch(console.warn)
 addEventListener('arrival:move',({detail:t})=>{
  if(!draw||reduce.matches||track.hidden||busy||active!==0)return
  if(innerWidth<800&&t<1&&performance.now()-last<29)return
@@ -345,7 +402,7 @@ let last=0
 function tick(now){
  if(!draw)return
  requestAnimationFrame(tick)
- if(reduce.matches||!q('#intro').hidden||document.hidden||q('dialog[open]')||track.hidden||scrollY>=innerHeight||now-last<(innerWidth<800?30:16))return
+ if(!draw||reduce.matches||!q('#intro').hidden||document.hidden||q('dialog[open]')||track.hidden||scrollY>=innerHeight||now-last<(innerWidth<800?30:16))return
  const dt=Math.min(.1,(now-last)*.001)
  last=now;look+=(desired-look)*(1-Math.exp(-5*dt))
  draw(pose,busy?0:look,now*.001,active)
@@ -358,7 +415,7 @@ function loadCity(){
 if(!window.DecompressionStream)fallback()
 else {
  const timeout=setTimeout(()=>{if(loading)fallback()},15000)
- Promise.all([import('./rail.js?v=light19'),import('./afterhours.js?v=perf1')])
+ Promise.all([import('./rail.js?v=fast28'),import('./afterhours.js?v=fast28')])
  .then(([rail,city])=>{railView=rail.railView;return city.createCity(canvas)})
  .then(render=>{
  clearTimeout(timeout)
@@ -375,9 +432,13 @@ function inTour(){
 function eligible(){
  return inTour()&&!q('main').inert&&q('#intro').hidden
 }
+// Once the final scene opens, use one native scroll surface all the way
+// through the footer. Only an explicit control re-enters the phone tour.
+const phoneScroll=matchMedia('(max-width: 820px), (pointer:coarse)')
+function browsing(){return active===9&&!busy&&phoneScroll.matches}
 function consume(dir){return busy||(active===9?dir<0&&scrollY<=1:dir>0||active!==0)}
 window.addEventListener('wheel',e=>{
- if(e.ctrlKey||e.metaKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX)||!inTour())return
+ if(browsing()||e.ctrlKey||e.metaKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX)||!inTour())return
  if(!q('#intro').hidden&&e.deltaY>0)q('#skip')?.click()
  if(!eligible())return
  const now=performance.now(),dir=Math.sign(e.deltaY),tail=now-previousWheel<145
@@ -393,11 +454,11 @@ window.addEventListener('wheel',e=>{
  advance(Math.sign(wheelDelta))
 },{passive:false})
 window.addEventListener('touchstart',e=>{
- touch=inTour()&&(active!==9||scrollY<=1)&&!e.target.closest('input,textarea,select')&&e.touches.length===1?e.touches[0].clientY:null
+ touch=active!==9&&inTour()&&!e.target.closest('input,textarea,select')&&e.touches.length===1?e.touches[0].clientY:null
  if(touch!==null)touchX=e.touches[0].clientX
 },{passive:true})
 window.addEventListener('touchmove',e=>{
- if(touch===null||e.touches.length!==1)return
+ if(active===9||touch===null||e.touches.length!==1||!e.cancelable){touch=null;return}
  const dy=touch-e.touches[0].clientY,dir=Math.sign(dy)
  if(!consume(dir)||Math.abs(e.touches[0].clientX-touchX)>Math.abs(dy))return
  if(e.cancelable)e.preventDefault()
@@ -410,7 +471,24 @@ window.addEventListener('touchmove',e=>{
 },{passive:false})
 for(const event of ['touchend','touchcancel'])window.addEventListener(event,()=>{touch=null},{passive:true})
 window.addEventListener('keydown',e=>{
- if(!eligible()||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||e.target.closest('input,textarea,select,[contenteditable]'))return
+ if(browsing()||!eligible()||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented||e.target.closest('input,textarea,select,[contenteditable]'))return
  const dir=({ArrowDown:1,ArrowUp:-1,PageDown:1,PageUp:-1})[e.key]
  if(dir&&consume(dir)){e.preventDefault();if(!e.repeat)advance(dir)}
 })
+
+// Opt-in, local-only diagnostics for the sample tour. No data is sent.
+if(entry.get('preview')==='1'&&entry.get('profile')==='1'){
+ const panel=document.createElement('pre')
+ panel.style.cssText='position:fixed;z-index:2147483647;top:12%;left:4px;padding:8px;background:#020910ed;color:white;font:11px/1.4 monospace;pointer-events:none'
+ document.body.append(panel)
+ const show=()=>{
+  const items=performance.getEntriesByType('measure').filter(x=>x.name.startsWith('Gyanith '))
+  const files=performance.getEntriesByType('resource').filter(x=>x.name.includes('.planes.gz'))
+  const paint=performance.getEntriesByName('first-contentful-paint')[0]
+  const rendered=items.find(x=>x.name.includes('first render'))
+  panel.textContent=['Tour timings (ms)','First content '+(paint?.startTime.toFixed(0)??'…'),'3D submitted '+(rendered?(rendered.startTime+rendered.duration).toFixed(0):'…'),...items.map(x=>x.name.slice(8)+' '+x.duration.toFixed(1)),...files.map(x=>x.name.split('/').pop().split('.')[0]+' transfer '+x.duration.toFixed(1))].join('\n')
+ }
+ const observer=new PerformanceObserver(show)
+ observer.observe({entryTypes:['measure','resource','paint']})
+ show()
+}

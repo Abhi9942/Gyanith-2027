@@ -1448,7 +1448,7 @@ if(current==='team'){
  section.dataset.route=current
  section.dataset.bookshop=''
  let host=section.querySelector('gy-roster')
- if(!host){host=document.createElement('gy-roster');host.textContent='Loading team…';section.replaceChildren(host)}
+ if(!host){host=document.createElement('gy-roster');host.innerHTML=placeholderCards('Loading team');section.replaceChildren(host)}
  const people=group(7),ready=preview||!!feedSignature||offline
  host.roster={people,ready,preview:preview&&people.some(e=>e.sample)}
  host.dispatchEvent(new Event('roster-update'))
@@ -1460,7 +1460,7 @@ let body='',title=names[idx]
 const note=offline?'<p>Offline · Saved programme. Reconnect for current availability.</p>':''
 switch(current){
 case 'home':return
-case 'my':title='My schedule';body='<div class="gyDash"><p>Loading your schedule…</p></div>';break
+case 'my':title='My schedule';body='<div class="gyDash">'+placeholderCards('Loading your schedule',true)+'</div>';break
 case 'live':title='Announcements';body='<div class="gyLive" data-panel="'+(location.pathname==='/live/alerts'?1:0)+'"></div>';break
 case 'discover':title='Find events';body=cards(items.filter(e=>e.category<=2))||'<p>Programme coming soon.</p>';break
 case 'competitions':case 'workshops':case 'gaming':
@@ -1475,7 +1475,7 @@ case 'guide':title='Festival guide';body=guide();break
 
 case 'partners':title='Sponsors';body=tierWall()+row('team','Meet the team');break
 case 'results':body=updates()+(group(10).length?tiles(group(10)):'<p>No results published yet.</p>');break
-case 'leaderboard':body='<p>Solar Rush · Top 20 pilots across all colleges. Sign in and post a run to join under an automatic alias.</p>'+link('arcade','Play Solar Rush')+'<section class="scoreStage"><button id="scoreScreen">⛶ Projector mode</button><strong>Solar Rush</strong><small>Top 20 · Updates every 20 seconds</small><div id="ranks" aria-live="polite">Loading scores…</div></section>';break
+case 'leaderboard':body='<p>Solar Rush · Top 20 pilots across all colleges. Sign in and post a run to join under an automatic alias.</p>'+link('arcade','Play Solar Rush')+'<section class="scoreStage"><button id="scoreScreen">⛶ Projector mode</button><strong>Solar Rush</strong><small>Top 20 · Updates every 20 seconds</small><div id="ranks" aria-live="polite" >'+placeholderCards('Loading scores',true,5)+'</div></section>';break
 case 'passes':body=festivalPasses()+'<p class="termsLink">Fees are non-refundable. Events may be cancelled after payment. <a href="/terms">Read registration terms ↗</a></p>'+'<p>Register for an individual event or workshop. Fees and availability are shown with each listing.</p>'+note+(local?'<p>This is the offline preview. Registration is available when the local festival server is running.</p><a class="action" href="http://127.0.0.1:3210/tickets">Open registration site ↗</a>':open.length?'<h3>Open now</h3>'+cards(open.filter(e=>e.category!==14)):'<p>Registration is currently closed.</p>');break
 case 'accommodation':body=roomMarkup+(group(12).length?tiles(group(12)):'');break
 case 'memories':body='<section class="walk" aria-label="Gyanith through the years"><div class="years"></div><div class="hall" aria-live="polite"></div><div class="walkbar"><button type="button">← Back</button><small></small><button type="button">Next →</button></div></section>'+tiles(group(5).filter(e=>!e.photo&&!e.asset||group(5).filter(j=>j.photo||j.asset).indexOf(e)>=12));break
@@ -1530,6 +1530,11 @@ campusMap($('#navigator'),points,false,Math.max(0,points.findIndex(p=>p.event&&e
 all('[data-save]').forEach(b=>b.onclick=()=>{let id=b.dataset.save;saved=saved.includes(id)?saved.filter(v=>v!==id):[...saved,id];try{localStorage.setItem('gyanith-shortlist',JSON.stringify(saved))}catch{}
 if(current==='profile')render();else b.textContent=saved.includes(id)?'✓ Saved · Remove':'+ Save to shortlist'})
 all('[data-booking]').forEach(b=>b.onclick=()=>{let trigger=$('#bookingActions button');trigger.dataset.selected=b.dataset.booking;trigger.click()})}
+function placeholderCards(label,rows=false,count=3){
+ const tile='<div class="gyPlaceholder" aria-hidden="true"><i></i><i></i><i></i></div>'
+ return '<div class="gyPlaceholders'+(rows?' gyRows':'')+'" role="status" aria-label="'+esc(label)+'">'+tile.repeat(count)+'</div>'
+}
+window.gyPlaceholderCards=placeholderCards
 function isDirectory(id){return ['discover','competitions','gaming','workshops'].includes(id)}
 function mountDirectory(section){
  section.classList.remove('program','long')
@@ -1539,7 +1544,7 @@ function mountDirectory(section){
  if(!host){
   host=document.createElement('gy-directory')
   section.replaceChildren(host)
-  host.textContent='Loading programme…'
+  host.innerHTML=placeholderCards('Loading programme')
  }
  let id=''
  try{id=decodeURIComponent(location.pathname.split('/')[2]||'')}catch{}
@@ -1550,7 +1555,7 @@ function mountDirectory(section){
     try{localStorage.setItem('gyanith-shortlist',JSON.stringify(saved))}catch{}
   },
   reserve:e=>festivalTools.reserve(e),reload:()=>syncDirectory(true)}
- import('/programme.js?v=harbour2').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
+ import('/programme.js?v=cards1').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
   console.warn(err)
   if(!host.shadowRoot)host.textContent='The programme could not load. Please reconnect and refresh.'
  })
@@ -1953,6 +1958,8 @@ function finish(immediate=false){
  $('#splash').classList.add('lit')
  requestAnimationFrame(()=>window.dispatchEvent(new Event('lotusReady')))
 }
+// Keep navigation usable throughout the cinematic sequence.
+$('#festivalBar').addEventListener('click',()=>finish(true),true)
 addEventListener('pagehide',()=>finish(true))
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finish(true)})
 addEventListener('keydown',e=>{if(opening&&e.key==='Escape')finish(true)})
@@ -1964,7 +1971,7 @@ function start(){
  const turn=++runNumber
  intro.classList.remove('descending');opening=true;intro.hidden=false;intro.style.pointerEvents='auto'
  document.body.style.overflow='hidden'
- $('main').inert=$('header').inert=$('footer').inert=true
+ $('main').inert=$('footer').inert=true
  window.scrollTo({top:0,behavior:'instant'})
  introTimeout=setTimeout(()=>{if(runNumber===turn)finish(true)},10500)
  const logo=all('#mobileSeal>svg:first-child path')
@@ -1972,10 +1979,11 @@ function start(){
  $('#fill').style.width='0%'
  intro.querySelector('output').value='000%'
 const begin=performance.now(),compactIntro=matchMedia('(max-width:800px), (pointer:coarse)').matches,speed=1
+ const sealTime=2350/speed
  const landingTime=compactIntro?2700:3800
  let lastPercent=-1
  if(compactIntro){
-  $('#mobileSeal>svg:first-child').animate([{opacity:0,transform:'scale(.83)'},{opacity:1,transform:'scale(1)'}],{duration:920,easing:'ease-out'})
+  $('#mobileSeal>svg:first-child').animate([{opacity:0,transform:'scale(.83)'},{opacity:1,transform:'scale(1)'}],{duration:920/speed,easing:'ease-out'})
   // The whole seal is animated as one layer on phones.
  }
 if(!compactIntro)logo.forEach((el,i)=>{
@@ -1984,17 +1992,17 @@ el.setAttribute('pathLength','1')
 el.animate([{transform:'translate('+Math.cos(a)*200+'px,'+Math.sin(a)*200+'px) rotate(120deg)',opacity:0,fillOpacity:0,stroke:'#6fccfb',strokeDasharray:'1',strokeDashoffset:1},{offset:.65,opacity:1,fillOpacity:0,stroke:'#f0fdff',strokeDasharray:'1',strokeDashoffset:0,transform:'none'},{opacity:1,fillOpacity:1,stroke:'transparent',transform:'none'}],{duration:1530/speed,delay:i*68/speed,fill:'backwards',easing:'cubic-bezier(.3,.76,.42,1)'})})
 $('#burst').animate([{opacity:0,scale:0},{opacity:.84,scale:1},{opacity:0,scale:1.5}],{duration:800/speed,delay:1700/speed})
 function tick(now){
-const ready=$('#voyage').matches('.ready,.still')
-const elapsedIntro=now-begin
-const n=Math.floor(Math.min(1,elapsedIntro/2350)*90+Math.min(1,Math.max(0,elapsedIntro-2350)/3150)*9)
-const percent=ready&&elapsedIntro>=2350||elapsedIntro>=5500?100:n
+const percent=Math.min(100,Math.floor((now-begin)*100/sealTime))
 if(percent!==lastPercent){
  lastPercent=percent
  $('#progress').setAttribute('stroke-dashoffset',100-percent);$('#fill').style.width=percent+'%';intro.querySelector('output').value=String(percent).padStart(3,'0')+'%'
 }
 const elapsed=now-begin
- if(elapsed>2350&&!intro.classList.contains('descending')&&
-    ($('#voyage').matches('.ready,.still')||elapsed>5500)){
+ if(elapsed>=sealTime&&!intro.classList.contains('descending')&&($('#voyage').matches('.ready,.still')||elapsed>=5500)){
+  // Continue the camera flight behind usable controls. Interaction ends the flight.
+  $('main').inert=$('footer').inert=false
+  document.body.style.overflow=''
+  intro.style.pointerEvents='none'
   intro.classList.add('descending')
   intro.landingStart=now
  }
@@ -2012,6 +2020,9 @@ document.addEventListener('click',ev=>{
  else if(el.dataset.navAction==='top')scrollTo({top:0,behavior:motion?'smooth':'auto'})
  else el.closest('dialog')?.close()
 })
+document.addEventListener('click',event=>{
+ if(opening&&intro.classList.contains('descending')&&!intro.contains(event.target))finish(true)
+},true)
 $('#skip').onclick=()=>finish(true)
 $('#replay').onclick=()=>{gyRoutes.go('/',true);start()}
 history.scrollRestoration='manual';route()

@@ -111,7 +111,7 @@ function Intro() {
       </div>
       <div id="burst" />
       <div className="introBar">
-        <output aria-live="off">000%</output>
+        <output aria-live="off" aria-label="Intro animation">000%</output>
         <button id="skip" className="micro">Skip intro ↗</button>
       </div>
       <div id="fill" />
@@ -497,9 +497,19 @@ function Lightbox() {
   )
 }
 export default function FestivalPage({ path }: { path: string }) {
-  const canonical = "https://gyanith2027.sgp.appwrite.run" + path
+  const canonical = "https://gyanith-next.appwrite.network" + path
   return (
     <>
+      {path === "/" && <>
+        <link rel="preload" href="/city-stills/0.webp" as="image" fetchPriority="high" />
+        <link rel="preload" href="/cloud-bank.webp" as="image" media="(min-width:801px) and (pointer:fine) and (prefers-reduced-motion:no-preference)" />
+        {["voyage.js?v=cards1","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
+          <link key={file} rel="modulepreload" href={"/"+file} />)}
+        {["afterhours"].map(name =>
+          <link key={name} rel="preload" as="fetch" crossOrigin="anonymous" href={"/"+name+".planes.gz?v=fast28"} />)}
+        {["stone-768","rain-normal-768","passes","register"].map(name =>
+          <link key={name} rel="preload" as="image" crossOrigin="anonymous" href={"/"+name+".webp?v=fast28"} fetchPriority="low" />)}
+      </>}
       <link rel="canonical" href={canonical} />
       <meta property="og:url" content={canonical} />
     </>
@@ -526,16 +536,18 @@ export function FestivalShell() {
       />
       <meta
         property={"og:image"}
-        content={"https://gyanith2027.sgp.appwrite.run/city-stills/0.webp"}
+        content={"https://gyanith-next.appwrite.network/city-stills/0.webp"}
       />
+      <meta property="og:image:alt" content="Gyanith 2027 festival city at NIT Puducherry" />
+      <meta name="twitter:image" content="https://gyanith-next.appwrite.network/city-stills/0.webp" />
       <meta name={"twitter:card"} content={"summary_large_image"} />
       <title>{"Gyanith 2027 — NIT Puducherry"}</title>
-      <link rel="preload" href="/cloud-bank.webp" as="image" fetchPriority="high" />
-      <link rel="preload" href="/city-stills/0.webp" as="image" fetchPriority="high" />
+
       <link rel={"manifest"} href={"/manifest.webmanifest"} />
       <meta name={"theme-color"} content={"#10141a"} />
       
       <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/bebas-neue.woff2" />
+      <link rel="stylesheet" href="/placeholders.css?v=cards1" />
       <Intro />
       <Header />
       <Drawer />
@@ -550,12 +562,12 @@ export function FestivalShell() {
         scripts={[
           { src: "/routes.js?v=light20", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=festival2", module: false, defer: false },
+          { src: "/home-1.js?v=cards1", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
-          { src: "/voyage.js?v=perf1", module: true, defer: false },
-          { src: "/tunnel.js", module: true, defer: false },
+          { src: "/voyage.js?v=cards1", module: true, defer: false },
+          { src: "/tunnel.js?v=fast28", module: true, defer: false },
           { src: "/home-4.js?v=light19", module: true, defer: false },
-          { src: "/register.js?v=harbour3", module: false, defer: true },
+          { src: "/register.js?v=cards1", module: false, defer: true },
         ]}
       />
     </>

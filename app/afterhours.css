@@ -63,10 +63,10 @@ body #intro.descending:not([hidden]){background:transparent!important}
 body #intro.descending .monsoon{translate:calc(var(--side) * 88%) -13%;opacity:0}
 body #intro.descending::before,body #intro.descending :is(.tag,#mobileSeal,#fill,output,#burst){opacity:0!important;transition:opacity .6s}
 body #intro.descending #skip{background:#08131fa6;border:1px solid #fff4;padding:0 17px;border-radius:25px}
-body:has(#intro:not([hidden])) :is(header#festivalBar,#portDate,#portCopy,#portStops,#portBase,.previewFlag){visibility:hidden!important}
+body:has(#intro:not([hidden])) :is(#portDate,#portCopy,#portStops,#portBase,.previewFlag){visibility:hidden!important}
 body:has(#intro:not([hidden])) #tidelight{opacity:0}
 @media(prefers-reduced-motion:reduce){#intro .monsoon{animation:none}}
-body:has(> #intro:not([hidden])) > header#festivalBar{opacity:0!important;pointer-events:none!important}
+body:has(> #intro:not([hidden])) > header#festivalBar{pointer-events:auto!important}
 body #intro:not([hidden]) .monsoon{display:block!important;visibility:visible!important}
 body #intro:not([hidden]).descending .monsoon{transition:translate 3s cubic-bezier(.58,0,.22,1),opacity 2.95s ease-in}
 body #journey #voyage.still{background-repeat:no-repeat}

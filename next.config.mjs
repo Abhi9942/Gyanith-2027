@@ -1,3 +1,5 @@
+import {jsPath,br} from './scripts/delivery.mjs'
+const production=process.env.NODE_ENV==='production'
 export default {
   outputFileTracingRoot: import.meta.dirname,
   devIndicators: false,
@@ -16,11 +18,21 @@ export default {
     }));
   },
   async headers() {
-    return ["/sw.js", "/tour-version.json", "/pulse.html"].map(source => ({
+    return [...(production?[
+      {source:jsPath,headers:[{key:'Vary',value:'Accept-Encoding'},{key:'Content-Type',value:'application/javascript; charset=utf-8'}]},
+      {source:jsPath,has:br,headers:[{key:'Content-Encoding',value:'br'}]}
+    ]:[]),{source:"/:item(home-1|voyage|register|programme|placeholders).:format(js|css)",has:[{type:"query",key:"v",value:"cards1"}],headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]},
+    { source: "/:asset(afterhours|carriage|stone-768|stone-1536|rain-normal-768|rain-normal-1536|passes|register|rail|geometry|voyage|home-1|tunnel|timetable).:ext(planes\\.gz|webp|js)", has: [{type:"query",key:"v",value:"fast28"}], headers: [{key:"Cache-Control",value:"public, max-age=31536000, immutable"}] }, ...["/sw.js", "/tour-version.json", "/pulse.html"].map(source => ({
       source, headers: [{key: "Cache-Control", value: "no-cache, must-revalidate"}]
-    }));
+    }))];
   },
   async rewrites() {
-    return [{ source: "/favicon.ico", destination: "/app192.png" }];
+    return {beforeFiles:[
+      ...(production?[
+        {source:jsPath,has:br,destination:'/fast28/:file.js.br'},
+        {source:jsPath,destination:'/fast28/:file.js'}
+      ]:[]),
+      {source:'/favicon.ico',destination:'/app192.png'}
+    ]};
   },
 };

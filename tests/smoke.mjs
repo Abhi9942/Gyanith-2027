@@ -3,7 +3,8 @@ const base=process.env.TEST_ORIGIN||'http://localhost:3000'
 for(const path of ['/','/admin','/login','/privacy','/register.js','/scanner.js','/three-170.js','/sw.js','/manifest.webmanifest','/favicon.ico']){
  const response=await fetch(base+path)
  assert.equal(response.status,200,path)
- if(!path.includes('.'))assert.match(response.headers.get('content-security-policy'),/nonce-/)
+ if(path==='/privacy')assert.match(response.headers.get('content-security-policy'),/script-src 'none'/)
+ else if(!path.includes('.'))assert.match(response.headers.get('content-security-policy'),/nonce-/)
  await response.arrayBuffer()
 }
 const video=await fetch(base+'/orbit.mp4',{headers:{range:'bytes=0-99'}})
