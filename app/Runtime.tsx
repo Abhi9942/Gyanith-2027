@@ -1,4 +1,6 @@
 "use client";
+import { PageReveal } from "../components/ui/liquid-glass-logo-reveal";
+import { spotlight } from "../public/spotlight.js";
 import { watchGlass } from "./glass";
 import { preload } from "react-dom";
 import { useEffect, useRef } from "react";
@@ -54,6 +56,7 @@ export default function Runtime({ scripts }: { scripts: Asset[] }) {
     };
   }, []);
   useEffect(() => watchGlass(document), []);
+  useEffect(spotlight, []);
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
@@ -67,5 +70,9 @@ export default function Runtime({ scripts }: { scripts: Asset[] }) {
       document.body.append(script);
     }
   }, [scripts]);
-  return <link rel="stylesheet" href="/liquid.css?v=pill2" precedence="festival" />;
+  return <>
+    <link rel="stylesheet" href="/liquid.css?v=glass3" precedence="festival" />
+    <link rel="stylesheet" href="/spotlight.css?v=glass3" precedence="festival" />
+    <PageReveal />
+  </>;
 }

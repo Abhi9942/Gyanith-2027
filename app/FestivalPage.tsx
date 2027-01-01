@@ -11,6 +11,7 @@ import "./afterhours.css"
 import "./timetable.css"
 import "./mono.css"
 import "./tunnel.css"
+import "./festival-effects.css"
 function Intro() {
   return (
     <div id={"intro"}>
@@ -124,12 +125,12 @@ function Header() {
       <div className="navRow">
         <FestivalBrand />
         <nav className="pillLinks" aria-label="Main navigation">
-          <a href="/events">Events</a>
-          <a href="/accommodation">Accommodation</a>
-          <a href="/team">Team</a>
-          <a href="/map">Map</a>
-          <a href="/sponsors">Sponsors</a>
-          <a href="/tickets">Passes</a>
+          <a href="/events"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 2v4m10-4v4M3 9h18M8 14l3 3 5-5" /></svg>Events</a>
+          <a href="/accommodation"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4v16m18 0v-7a3 3 0 0 0-3-3h-6v6M3 16h18M9 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" /></svg>Accommodation</a>
+          <a href="/team"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 20a7 6 0 0 1 14 0M16 4a4 4 0 0 1 0 8m2 3q4 1 4 5" /></svg>Team</a>
+          <a href="/map"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10a8 8 0 0 1 16 0q0 5-8 12Q4 15 4 10Zm11 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" /></svg>Map</a>
+          <a href="/sponsors"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 2 3 6.4 7 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-1Z" /></svg>Sponsors</a>
+          <a href="/tickets"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4ZM15 5v2m0 4v2m0 4v2" /></svg>Passes</a>
         </nav>
         <div className="navActions">
           <a className="registerLink" href="/login"><span>Register</span></a>
@@ -515,7 +516,7 @@ export function FestivalShell() {
         scripts={[
           { src: "/routes.js?v=reg27", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=about28", module: false, defer: false },
+          { src: "/home-1.js?v=glass3", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
           { src: "/voyage.js?v=about28", module: true, defer: false },
           { src: "/tunnel.js?v=fast28", module: true, defer: false },

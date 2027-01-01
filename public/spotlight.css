@@ -1,0 +1,24 @@
+/* The same surface is used in the directory shadow root and the legacy tickets. */
+[data-spotlight]>.gyGlow{
+ position:absolute!important;display:block!important;pointer-events:none!important;inset:0!important;
+ width:auto!important;height:auto!important;z-index:5;border-radius:inherit;
+ background:radial-gradient(200px circle at var(--gx) var(--gy),hsl(var(--gh) 100% 70% / .1),transparent);
+ opacity:0;transition:opacity .22s
+}
+[data-spotlight]>.gyGlow::after{
+ content:"";position:absolute;inset:0;padding:3px;border-radius:inherit;
+ background:radial-gradient(100px circle at var(--gx) var(--gy),white,transparent),
+ radial-gradient(150px circle at var(--gx) var(--gy),hsl(var(--gh) 100% 50%),transparent);
+ filter:brightness(2);
+ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-composite:exclude
+}
+[data-spotlight]>.gyGlow[data-near]{opacity:1}
+[data-spotlight]:focus-within{outline:2px solid #c4deff;outline-offset:3px}
+.grid article[data-spotlight]:hover{box-shadow:0 18px 34px #0005}
+@media(prefers-reduced-motion:reduce){[data-spotlight]>.gyGlow{display:none!important}}
+
+[data-spotlight]>.gyGlow::before{
+ content:"";position:absolute;inset:-10px;border-radius:inherit;padding:10px;filter:blur(20px);
+ background:radial-gradient(150px circle at var(--gx) var(--gy),hsl(var(--gh) 100% 70% / .5),transparent);
+ mask:linear-gradient(black 0 0) content-box,linear-gradient(black 0 0);mask-composite:exclude
+}

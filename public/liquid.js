@@ -28,6 +28,22 @@ function bind(row, key) {
   let target, frame, last, release, pointer, hover, lit, preventClick = false
   const axes = ['x','y','w','h','lift']
   row.classList.add('liquid')
+  // Pedro's tab lens, with per-link widths and the original native hit targets.
+  const magnifier=row.matches('.pillLinks')?document.createElement('span'):null
+  const copies=[]
+  if(magnifier){
+    magnifier.setAttribute('aria-hidden','true')
+    magnifier.className='navOptics'
+    for(const anchor of row.querySelectorAll('a')){
+      const label=document.createElement('span')
+      label.append(...anchor.childNodes)
+      anchor.append(label)
+      const copy=label.cloneNode(true)
+      magnifier.append(copy)
+      copies.push({anchor,label,copy})
+    }
+    row.append(magnifier)
+  }
   function draw(now) {
     frame = 0
     if (!row.isConnected || !target) return
@@ -58,6 +74,18 @@ function bind(row, key) {
     style.setProperty('--lens-w',width+'px')
     style.setProperty('--lens-h',height+'px')
     style.setProperty('--zoom',String(1+.16*rise))
+    if(magnifier){
+      const mag=1+.16*Math.min(rise,1)
+      for(const {anchor,label,copy} of copies){
+        const mid=anchor.offsetLeft+anchor.offsetWidth/2
+        const x=width/2+(mid-state.x)*mag
+        copy.style.transform='translate3d('+x+'px,0,0) translateX(-50%) scale('+mag+')'
+        const left=state.x-width/2-anchor.offsetLeft
+        const right=left+width
+        // Cut out the unmagnified glyphs underneath the moving lens.
+        label.style.clipPath='polygon(0 0,'+left+'px 0,'+left+'px 100%,'+right+'px 100%,'+right+'px 0,100% 0,100% 100%,0 100%)'
+      }
+    }
     if (moving) frame = requestAnimationFrame(draw)
   }
   function animate() {
@@ -130,7 +158,7 @@ function bind(row, key) {
     aim(el,1)
     const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
     if (options.some(item=>item.offsetLeft!==el.offsetLeft))
-      target.x=clamp(x,target.w/2,row.scrollWidth-target.w/2)
+      target.x=magnifier?rubberBand(x,options[0].offsetWidth/2,row.clientWidth-options.at(-1).offsetWidth/2):clamp(x,target.w/2,row.scrollWidth-target.w/2)
     if (options.some(item=>item.offsetTop!==el.offsetTop))
       target.y=clamp(y,target.h/2,row.scrollHeight-target.h/2)
   })
@@ -184,6 +212,8 @@ function bind(row, key) {
     events.abort()
     size.disconnect()
     changes.disconnect()
+    magnifier?.remove()
+    for(const {label} of copies)label.replaceWith(...label.childNodes)
   }
 }
 
@@ -223,4 +253,10 @@ export function watchGlass(root, tahoe) {
   })
   observer.observe(root,{childList:true,subtree:true})
   return ()=>{observer.disconnect();active.forEach(dispose=>dispose());tahoe.dispose()}
+}
+
+function rubberBand(val,min,max,overscroll=14){
+  if(val<min)return min-overscroll*(1-Math.exp((val-min)/42))
+  if(val>max)return max+overscroll*(1-Math.exp((max-val)/42))
+  return val
 }
