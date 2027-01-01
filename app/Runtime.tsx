@@ -67,5 +67,5 @@ export default function Runtime({ scripts }: { scripts: Asset[] }) {
       document.body.append(script);
     }
   }, [scripts]);
-  return <link rel="stylesheet" href="/liquid.css?v=pill2" />;
+  return <link rel="stylesheet" href="/liquid.css?v=pill2" precedence="festival" />;
 }

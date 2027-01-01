@@ -454,13 +454,16 @@ export default function FestivalPage({ path }: { path: string }) {
       {path === "/" && <>
         <link rel="preload" href="/city-stills/0.webp" as="image" fetchPriority="high" />
         <link rel="preload" href="/cloud-bank.webp" as="image" media="(min-width:801px) and (pointer:fine) and (prefers-reduced-motion:no-preference)" />
-        {["voyage.js?v=reg27","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
+        {["voyage.js?v=about28","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
           <link key={file} rel="modulepreload" href={"/"+file} />)}
         {["afterhours"].map(name =>
           <link key={name} rel="preload" as="fetch" crossOrigin="anonymous" href={"/"+name+".planes.gz?v=fast28"} />)}
         {["stone-768","rain-normal-768","passes","register"].map(name =>
           <link key={name} rel="preload" as="image" crossOrigin="anonymous" href={"/"+name+".webp?v=fast28"} fetchPriority="low" />)}
       </>}
+      {path !== "/" && <span hidden data-inner-route="" />}
+      {path === "/tickets" && <link rel="preload" as="style" href="/engraved.css?v=reg27-lens1" />}
+      {path === "/team" && <link rel="preload" as="style" href="/roster.css?v=lens1" />}
       <link rel="canonical" href={canonical} />
       <meta property="og:url" content={canonical} />
     </>
@@ -498,7 +501,7 @@ export function FestivalShell() {
       <meta name={"theme-color"} content={"#10141a"} />
       
       <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/bebas-neue.woff2" />
-      <link rel="stylesheet" href="/placeholders.css?v=cards1" />
+      <link rel="stylesheet" href="/placeholders.css?v=cards1" precedence="festival" />
       <Intro />
       <Header />
       <Main />
@@ -512,9 +515,9 @@ export function FestivalShell() {
         scripts={[
           { src: "/routes.js?v=reg27", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=reg27", module: false, defer: false },
+          { src: "/home-1.js?v=about28", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
-          { src: "/voyage.js?v=reg27", module: true, defer: false },
+          { src: "/voyage.js?v=about28", module: true, defer: false },
           { src: "/tunnel.js?v=fast28", module: true, defer: false },
           { src: "/home-4.js?v=reg27", module: true, defer: false },
           { src: "/register.js?v=reg27", module: false, defer: true },

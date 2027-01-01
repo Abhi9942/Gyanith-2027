@@ -1066,7 +1066,7 @@ const festivalTools=(()=>{
     const response=await fetch('/tour-version.json',{cache:'no-store'})
     if(!response.ok)return
     const data=await response.json()
-    if(data.version&&data.version!=='reg27'&&current==='home'&&!document.querySelector('dialog[open]'))location.reload()
+    if(data.version&&data.version!=='about28'&&current==='home'&&!document.querySelector('dialog[open]'))location.reload()
    }catch{}
   })
  }
@@ -1237,7 +1237,10 @@ if(preview){
 }
 if(current==='passes'){
  const grid=section.querySelector('.passGrid')
- if(grid)import('/engraved.js?v=reg27').then(m=>m.mount(grid))
+ if(grid){
+  grid.dataset.loading=''
+  import('/engraved.js?v=about28').then(m=>m.mount(grid)).catch(()=>delete grid.dataset.loading)
+ }
 }
 if(current==='schedule'){
  $('#kind').value=scheduleFilter

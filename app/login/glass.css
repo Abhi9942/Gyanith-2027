@@ -1,0 +1,107 @@
+body:has(#app > .sessionCheck),body.landing{
+ color-scheme:light;color:#152d48;background:#dbecfc url(/passport-glass.webp) center/cover no-repeat;
+ --paper:#142b49;--muted:#435770;--orange:#2d4c72;--line:#35537644;
+}
+body.landing #app{padding-block:18px;gap:22px;width:min(93%,1320px)}
+.landing #app header{padding:0;margin:0}
+.landing #app header .btn,.landing #app .brand,.landing #app .festivalWordmark span,.landing #app .foot a{
+ color:#183253;text-shadow:none
+}
+.landing #app header .btn{background:#eff7ffa8;border:1px solid #32547c45}
+.landing #app .foot{margin:0;font:500 13px Body,Arial,sans-serif}
+.landing #app .auth.panel{
+ width:min(452px,96%);max-width:none;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);
+ position:relative;isolation:isolate;padding:32px 36px 31px;gap:20px;
+ border-radius:25px;border:1px solid #36588052;
+ background:linear-gradient(118deg,#779bc455,#f9fdff88 10%,#adc7e53b 43%,#55799f4a 85%,#e6f3ffb8);
+ box-shadow:inset 2px 3px 4px #fff9,inset -3px -4px 8px #264e7740,0 18px 60px #2b517e25,0 3px 8px #24466a23;
+ backdrop-filter:blur(13px) saturate(1.18);color:#192f4b;font:400 14px/1.45 Body,Arial,sans-serif
+}
+.landing #app .auth.panel:before,.landing #app .auth.panel:after{
+ content:"";display:block;position:absolute;inset:9px;width:auto;height:auto;pointer-events:none;border-radius:17px;z-index:-1;
+ background:linear-gradient(115deg,#f2f8ff88 16%,#d5e7fb80 43%,#fff5 49%,#c6dbf145 57%,#e2efffa1);
+ border:1px solid #fff9;box-shadow:0 0 5px #32577b45,inset 0 1px 5px #fff9;
+}
+.landing #app .auth.panel:after{
+ inset:0;border:6px solid transparent;border-radius:inherit;box-shadow:none;
+ background:linear-gradient(128deg,#28477766,transparent 15%,#fff 27%,transparent 35%,#46669377 48%,#fff9 52%,transparent 71%,#213d6266 84%,transparent) border-box;
+ mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude
+}
+.landing .glassMark{font:600 10px Body,Arial,sans-serif;letter-spacing:.28em;display:flex;align-items:center;gap:8px;color:#385370}
+.landing .glassMark span{font-size:22px;line-height:1}
+.landing #app .auth h1{
+ font:650 clamp(32px,4vw,43px)/1.12 Body,Arial,sans-serif;
+ text-transform:none;letter-spacing:-.045em;color:#172e4c;text-shadow:none;margin:0 -22px 9px;transform:none
+}
+.landing #app .auth h1 em{font:inherit;font-style:normal;letter-spacing:inherit;margin:0;color:#365375}
+.landing #app .auth p{font-size:14px;margin:0;color:#40536c}
+.landing #auth{gap:17px;margin:2px 0 0}
+.landing #auth label{font:500 13px Body,Arial,sans-serif;gap:7px;color:#152d49;position:relative}
+.landing #auth #mail,.landing #digits span{
+ border:1px solid #4a668c59;border-radius:10px;background:#f7fbff78;min-height:46px;
+ box-shadow:inset 0 2px 4px #304e7324,0 1px 1px #fffa;color:#152b48
+}
+.landing #auth #mail{font:400 15px Body,Arial,sans-serif;padding:10px 14px 10px 40px}
+.landing #auth #mail::placeholder{color:#586d84}
+.landing #emailRow:before{content:"";position:absolute;left:15px;bottom:17px;width:14px;height:10px;border:1.5px solid #405978;border-radius:3px;pointer-events:none}
+.landing #emailRow:after{content:"";position:absolute;left:18px;bottom:23px;width:8px;height:8px;border:solid #405978;border-width:0 1px 1px 0;transform:rotate(45deg);pointer-events:none}
+.landing #auth #mail:focus,.landing #auth button:focus-visible,.landing .auth button:focus-visible{outline:2px solid #385786;outline-offset:2px}
+.landing #auth #submitAuth{
+ min-height:46px;background:linear-gradient(160deg,#435f84,#192f50 75%,#2f507a)!important;
+ color:#fff;border:1px solid #244265;box-shadow:inset 0 1px 1px #fff8,0 6px 15px #1b426742;
+ font:600 15px Body,Arial,sans-serif;letter-spacing:0;text-transform:none
+}
+.landing #auth #submitAuth:enabled:hover{filter:brightness(1.15)}
+.landing #auth #switchMode,.landing .auth :is(.swapLink,.editEmail){
+ padding:0;min-height:0;background:transparent;border:none;color:#1d3d65;font:600 13px Body,Arial,sans-serif;text-transform:none;letter-spacing:0
+}
+.landing #auth #switchMode{grid-row:3;justify-self:end;align-self:start;z-index:2;font-size:12px}
+.landing #auth #codeRow{grid-row:3;grid-column:1}
+.landing #auth #switchMode{grid-column:1}
+.landing .auth.verifying #auth{grid-template-rows:auto 0 auto auto;row-gap:10px}
+.landing .auth.verifying #emailRow{grid-row:1}
+.landing .auth.verifying #submitAuth{grid-row:4;margin-top:8px}
+.landing .auth.verifying #mail{opacity:.76}
+.landing #signin .policy,.landing #notice:empty,.landing #googleNote:empty,.landing #googleButton:empty{display:none}
+.landing #googleNote,.landing #notice,.landing .authSwap{color:#394f69;font-size:13px}
+.landing #auth .divider{display:flex;align-items:center;gap:12px;text-transform:uppercase;font-size:10px;letter-spacing:.1em;color:#405777}
+.landing .divider:before,.landing .divider:after{content:"";height:1px;flex:1;background:#39597e36}
+.landing .authSwap{display:flex;align-items:center;gap:6px}
+.splitField{position:relative;display:block}
+.landing #auth #code{position:absolute;inset:0;z-index:1;width:100%;height:100%;opacity:0;font-size:16px;cursor:text}
+#digits{display:flex;gap:clamp(4px,1.4vw,9px);position:relative}
+#digits.compact{gap:3px}
+#digits span{flex:1;min-width:0;height:53px;display:grid;place-items:center;font:500 23px Body,Arial,sans-serif;position:relative}
+#digits.compact span{font-size:16px;border-radius:6px}
+#digits span:empty:before{content:"";width:5px;height:5px;background:#7390ae99;border-radius:50%}
+.splitField:focus-within #digits span.cursor{outline:2px solid #29486e;outline-offset:1px}
+.splitField:focus-within #digits span.cursor:empty:before{width:1px;height:24px;background:#284361;animation:gyBlink 1s steps(2) infinite}
+.landing #digits span.selected{background:#8fb4de}
+@keyframes gyBlink{50%{opacity:.2}}
+@media(prefers-reduced-motion:no-preference){
+ .landing .authDefault,.landing .authVerify{animation:gyTitle .36s ease-out both}
+ #digits:before{content:"";position:absolute;inset:0;border:1px solid #44628880;border-radius:10px;background:#f7fbff75;animation:gyPeel .6s .32s ease-in-out both}
+ #digits span{animation:gySplit .44s calc(.26s + var(--index)*.07s) cubic-bezier(.2,.7,.25,1) both}
+ #digits span:empty:before{animation:gyDot .46s cubic-bezier(.22,.6,.25,1) both}
+ #digits.compact span{animation:none}
+ @keyframes gyTitle{from{opacity:0;transform:translateY(7px);filter:blur(5px)}}
+ @keyframes gyPeel{from{clip-path:inset(0)}to{clip-path:inset(0 0 0 100%)}}
+ @keyframes gySplit{from{border-color:transparent;box-shadow:none;background:transparent;border-radius:0;outline-color:transparent}55%{transform:translateY(-2px)}}
+ @keyframes gyDot{from{transform:translateX(calc(var(--index)*-29px));opacity:.15}}
+}
+@media(max-width:530px){
+ body.landing #app{width:94%;gap:16px}
+ .landing #app .auth.panel{width:100%;padding:28px 23px;gap:17px}
+ .landing #auth #mail{font-size:16px}
+ .landing #app .auth h1{font-size:clamp(29px,8.8vw,40px)}
+ .landing #app .foot{justify-content:space-between}
+}
+@media(prefers-reduced-motion:reduce){.splitField:focus-within #digits span.cursor:empty:before{animation:none}}
+
+.landing #app header .brand .festivalWordmark{color:#173456;text-shadow:0 1px 4px #fff9}
+.landing #app header .brand{padding:5px 12px;background:#eff7ffad;border-radius:14px}
+.landing #auth #googleRetry{display:flex;align-items:center;justify-content:center;gap:10px;background:white;color:#26374b;border:1px solid #adbccc;font:500 14px Body,Arial,sans-serif;min-height:42px;width:min(100%,320px);margin:auto}
+.landing #auth #googleRetry:disabled{opacity:.85}
+.landing #googleRetry strong{font:bold 20px Arial;color:#346cdd}
+.landing #social:has(#googleButton iframe) #googleRetry{display:none}
+.landing #googleButton{min-width:0}

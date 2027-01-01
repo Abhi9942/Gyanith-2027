@@ -12,11 +12,17 @@ export type Roster = { people: Person[], preview: boolean, ready: boolean }
 type Group = {name: string, email?: string, people: Person[]}
 export function renderDirectory(host: HTMLElement, props: Roster, root?: Root) {
   const shadow = host.shadowRoot || host.attachShadow({mode:"open"})
-  if (!root) root = createRoot(shadow)
+  if (!root) {
+    root = createRoot(shadow)
+    host.style.visibility = "hidden"
+  }
+  const reveal = () => {
+    if (Array.from(shadow.querySelectorAll<HTMLLinkElement>("link")).every(link => link.sheet || link.dataset.failed)) host.style.visibility = ""
+  }
   root.render(<>
-    <link rel="stylesheet" href="/team.generated.css?v=camel1"/>
-    <link rel="stylesheet" href="/roster.css?v=lens1"/>
-    <link rel="stylesheet" href="/placeholders.css?v=cards1"/>
+    <link onLoad={reveal} onError={e=>{e.currentTarget.dataset.failed="1";reveal()}} rel="stylesheet" href="/team.generated.css?v=camel1"/>
+    <link onLoad={reveal} onError={e=>{e.currentTarget.dataset.failed="1";reveal()}} rel="stylesheet" href="/roster.css?v=lens1"/>
+    <link onLoad={reveal} onError={e=>{e.currentTarget.dataset.failed="1";reveal()}} rel="stylesheet" href="/placeholders.css?v=cards1"/>
     <Page {...props}/>
   </>)
   return root

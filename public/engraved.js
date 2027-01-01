@@ -171,6 +171,7 @@ export function mount(grid){
  sheet.href='/engraved.css?v=reg27-lens1'
  list.id='list'
  host.style.display='none'
+ sheet.onerror=()=>{host.remove();delete grid.dataset.loading}
  sheet.onload=()=>{
   grid.style.setProperty('display','none','important')
   const show=()=>{host.style.display=grid.classList.contains('away')?'none':'block'}
