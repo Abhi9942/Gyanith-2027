@@ -520,23 +520,38 @@ const mapURL='https://www.google.com/maps/search/?api=1&query=National+Institute
 let retiredItems=[],items=archive,offline=false,saved=[],current='home',active=0,run=false,clock,opening=false
 try{saved=JSON.parse(localStorage.getItem('gyanith-shortlist')||'[]')}catch{}
 $('#organiser').href=local?'http://127.0.0.1:3210/admin':'/admin'
-const navGroups=[
- ['Festival',[['/about','About'],['/memories','Memories'],['/results','Results']]],
- ['Programme',[['/competitions','Competitions'],['/workshops','Workshops'],['/gaming','Games'],['/proshow','Pro Shows']]],
- ['Plan your visit',[['/schedule','Schedule'],['/lineup','Lineup'],['/live/alerts','Announcements']]],
+const moreLinks=[
+ ['/about','About'],['/memories','Memories'],['/results','Results'],
+ ['/competitions','Competitions'],['/workshops','Workshops'],['/gaming','Games'],['/proshow','Pro Shows'],
+ ['/schedule','Schedule'],['/lineup','Lineup'],['/live/alerts','Announcements']
 ]
 const compactNav=matchMedia('(max-width: 900px)')
 function renderMenu(){
- const primary=Array.from(document.querySelectorAll('#festivalBar .pillLinks a'),a=>[a.pathname,a.textContent])
- const groups=compactNav.matches?[
-  ['Explore',primary.filter(([url])=>!['/accommodation','/map'].includes(url))],
-  ['Plan your visit',[...primary.filter(([url])=>['/accommodation','/map'].includes(url)),...navGroups[2][1].slice(0,2)]],
-  navGroups[1],['Festival',[...navGroups[0][1],navGroups[2][1][2]]]
- ]:navGroups
- $('#links').innerHTML=groups.map(([heading,list])=>'<div><small>'+heading+'</small>'+list.map(([href,label])=>'<a href="'+href+'">'+label+'</a>').join('')+'</div>').join('')
+ const primary=Array.from($('#festivalBar .pillLinks').children,a=>[a.pathname,a.textContent])
+ const items=compactNav.matches?[...primary,...moreLinks]:moreLinks
+ const links=$('#links')
+ links.replaceChildren(...items.map(([href,label])=>{
+  const a=document.createElement('a')
+  a.href=href
+  a.textContent=label
+  return a
+ }))
+ if(!$('#drawer').hidden)focusMenu()
+}
+function focusMenu(){
+ const links=$('#links')
+ for(const a of links.children)a.toggleAttribute('data-current',a.pathname===location.pathname)
+ links.firstElementChild.focus({preventScroll:true})
 }
 renderMenu()
 compactNav.addEventListener('change',renderMenu)
+
+document.addEventListener('pointerdown',e=>{
+ if(!$('#drawer').hidden&&!$('#festivalBar').contains(e.target))drawer(false)
+})
+$('#links').addEventListener('click',e=>{
+ if(e.target.closest('a')?.pathname===location.pathname)drawer(false,false)
+})
 
 $('#rail').innerHTML=names.slice(0,4).map(n=>'<button aria-label="'+n+'"></button>').join('')
 $('#wave').innerHTML=[7,13,21,12,17,8].map((h,i)=>'<i style="--h:'+h+'px;--d:-'+i*.21+'s"></i>').join('')
@@ -547,21 +562,20 @@ for(let i=0;i<3;i++){
 let title=names[i+1],id=ids[i+1]
 $('#scenes').insertAdjacentHTML('beforeend','<section class="scene" style="'+style(i)+'"><div class="poster"></div><div class="copy"><small>0'+(i+1)+' &nbsp; / &nbsp; '+['Launch complex','Glass observatory','Sky circuit'][i]+'</small><h2>'+['Ready for<br>launch','Build it<br>by hand','Take the<br>wheel'][i]+'</h2><p>'+stories[i]+'</p>'+link(id,title+' ↗')+'</div></section>')
 }
-function drawer(on){
+function drawer(on,restoreFocus=true){
  const d=$('#drawer'),toggle=$('#menu')
  if(on===(toggle.getAttribute('aria-expanded')==='true'))return
  toggle.setAttribute('aria-expanded',String(on))
  toggle.setAttribute('aria-label',on?'Close menu':'More navigation')
+ d.inert=!on
  d.hidden=!on
  document.body.classList.toggle('open',on)
  $('main').inert=$('footer').inert=on||opening
  document.body.style.overflow=on||opening?'hidden':''
  if(on){
   d.scrollTop=0
-  d.querySelector('.glassPanel').scrollTop=0
-  for(const link of d.querySelectorAll('a'))link.toggleAttribute('data-current',link.getAttribute('href')===location.pathname)
-  d.querySelector('#links a').focus({preventScroll:true})
- }else toggle.focus({preventScroll:true})
+  focusMenu()
+ }else if(restoreFocus)toggle.focus({preventScroll:true})
 }
 $('#menu').onclick=()=>drawer($('#menu').getAttribute('aria-expanded')!=='true')
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(opening)finish();else if(!$('#drawer').hidden){drawer(false);$('#menu').focus()}}})
@@ -1497,7 +1511,7 @@ if(preview){
 }
 if(current==='passes'){
  const grid=section.querySelector('.passGrid')
- if(grid)import('/engraved.js?v=1').then(m=>m.mount(grid))
+ if(grid)import('/engraved.js?v=lens1').then(m=>m.mount(grid))
 }
 if(current==='schedule'){
  $('#kind').value=scheduleFilter;$('#onlySaved').ariaPressed=String(scheduleSaved)
@@ -1555,7 +1569,7 @@ function mountDirectory(section){
     try{localStorage.setItem('gyanith-shortlist',JSON.stringify(saved))}catch{}
   },
   reserve:e=>festivalTools.reserve(e),reload:()=>syncDirectory(true)}
- import('/programme.js?v=cards1').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
+ import('/programme.js?v=speed1').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
   console.warn(err)
   if(!host.shadowRoot)host.textContent='The programme could not load. Please reconnect and refresh.'
  })
@@ -1591,7 +1605,7 @@ async function route(){
  if(typeof intro!=='undefined'&&opening)finish()
  disposeStay()
 const sequence=++loadSeq
-drawer(false)
+drawer(false,false)
 current=ids.includes(gyRoutes.key())?gyRoutes.key():'home'
 const home=current==='home'
 const sectionPath=location.pathname.split('/')[1]
@@ -1958,8 +1972,6 @@ function finish(immediate=false){
  $('#splash').classList.add('lit')
  requestAnimationFrame(()=>window.dispatchEvent(new Event('lotusReady')))
 }
-// Keep navigation usable throughout the cinematic sequence.
-$('#festivalBar').addEventListener('click',()=>finish(true),true)
 addEventListener('pagehide',()=>finish(true))
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finish(true)})
 addEventListener('keydown',e=>{if(opening&&e.key==='Escape')finish(true)})
@@ -1971,7 +1983,7 @@ function start(){
  const turn=++runNumber
  intro.classList.remove('descending');opening=true;intro.hidden=false;intro.style.pointerEvents='auto'
  document.body.style.overflow='hidden'
- $('main').inert=$('footer').inert=true
+ $('header').inert=$('main').inert=$('footer').inert=true
  window.scrollTo({top:0,behavior:'instant'})
  introTimeout=setTimeout(()=>{if(runNumber===turn)finish(true)},10500)
  const logo=all('#mobileSeal>svg:first-child path')

@@ -121,35 +121,33 @@ function Intro() {
 function Header() {
   return (
     <header id="festivalBar">
-      <FestivalBrand />
-      <nav className="pillLinks" aria-label="Main navigation">
-        <a href="/events">Events</a>
-        <a href="/accommodation">Accommodation</a>
-        <a href="/team">Team</a>
-        <a href="/map">Map</a>
-        <a href="/sponsors">Sponsors</a>
-        <a href="/tickets">Passes</a>
-      </nav>
-      <div className="navActions">
-        <a className="registerLink" href="/login"><span>Register</span></a>
-        <button id="menu" type="button" aria-label="More navigation" aria-controls="drawer" aria-expanded="false">
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M3 5h18" />
-            <path d="M3 12h18" />
-            <path d="M3 19h18" />
-          </svg>
-        </button>
+      <div className="navRow">
+        <FestivalBrand />
+        <nav className="pillLinks" aria-label="Main navigation">
+          <a href="/events">Events</a>
+          <a href="/accommodation">Accommodation</a>
+          <a href="/team">Team</a>
+          <a href="/map">Map</a>
+          <a href="/sponsors">Sponsors</a>
+          <a href="/tickets">Passes</a>
+        </nav>
+        <div className="navActions">
+          <a className="registerLink" href="/login"><span>Register</span></a>
+          <button id="menu" type="button" aria-label="More navigation" aria-controls="drawer" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M3 6h18" />
+              <path d="M3 18h18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <button type="button" className="revealNav" aria-label="Show full navigation" />
+      <div className="navExpansion">
+        <nav aria-label="Festival navigation" id="drawer" hidden>
+          <div id="links" />
+        </nav>
       </div>
     </header>
-  )
-}
-function Drawer() {
-  return (
-    <nav aria-label="Festival navigation" id={"drawer"} hidden={true}>
-      <div className="glassPanel">
-        <div id="links"/>
-      </div>
-    </nav>
   )
 }
 function Stage() {
@@ -503,7 +501,7 @@ export default function FestivalPage({ path }: { path: string }) {
       {path === "/" && <>
         <link rel="preload" href="/city-stills/0.webp" as="image" fetchPriority="high" />
         <link rel="preload" href="/cloud-bank.webp" as="image" media="(min-width:801px) and (pointer:fine) and (prefers-reduced-motion:no-preference)" />
-        {["voyage.js?v=cards1","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
+        {["voyage.js?v=pill2","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
           <link key={file} rel="modulepreload" href={"/"+file} />)}
         {["afterhours"].map(name =>
           <link key={name} rel="preload" as="fetch" crossOrigin="anonymous" href={"/"+name+".planes.gz?v=fast28"} />)}
@@ -550,7 +548,6 @@ export function FestivalShell() {
       <link rel="stylesheet" href="/placeholders.css?v=cards1" />
       <Intro />
       <Header />
-      <Drawer />
       <Main />
       <Footer />
       <Dialog />
@@ -562,11 +559,11 @@ export function FestivalShell() {
         scripts={[
           { src: "/routes.js?v=light20", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=cards1", module: false, defer: false },
+          { src: "/home-1.js?v=pill2", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
-          { src: "/voyage.js?v=cards1", module: true, defer: false },
+          { src: "/voyage.js?v=pill2", module: true, defer: false },
           { src: "/tunnel.js?v=fast28", module: true, defer: false },
-          { src: "/home-4.js?v=light19", module: true, defer: false },
+          { src: "/home-4.js?v=glass1", module: true, defer: false },
           { src: "/register.js?v=cards1", module: false, defer: true },
         ]}
       />

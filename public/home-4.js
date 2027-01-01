@@ -184,10 +184,7 @@ window.genesis=(p,t)=>{
 }
 window.genesis(0,0)
 }
-const $d=s=>document.querySelector(s),links=[...document.querySelectorAll('#links a')]
-const nav=$d('#drawer')
-links.forEach(a=>a.addEventListener('click',()=>{if(a.pathname===location.pathname)$d('#menu').click()}))
-nav.addEventListener('click',e=>{if(e.target===nav)$d('#menu').click()})
+const $d=s=>document.querySelector(s)
 const streetSign=$d('.archiveWalk')
 if(!still){
  $d('#stage').addEventListener('pointermove',e=>{stage.style.setProperty('--headX',(e.clientX/innerWidth-.5)*5+'px')})

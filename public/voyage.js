@@ -221,6 +221,7 @@ function openStage(){
 }
 
 function advance(dir){
+ window.dispatchEvent(new CustomEvent('festival:tour-step',{detail:dir}))
  if(journey){
   const position=pose[7]
   if(dir!==Math.sign(journey.end-position)){

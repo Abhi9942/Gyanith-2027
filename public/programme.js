@@ -51,11 +51,12 @@ function snapshot(){
 }
 window.addEventListener('scroll',snapshot,{passive:true})
 class Directory extends HTMLElement{
- disconnectedCallback(){if(live?.host===this)live=null}
+ disconnectedCallback(){this.stopLights?.();this.stopLights=null;this.stopGlass?.();this.stopGlass=null;if(live?.host===this)live=null}
 }
 if(!customElements.get('gy-directory'))customElements.define('gy-directory',Directory)
 export function mount(host,m){
  const root=host.shadowRoot||host.attachShadow({mode:'open'})
+ if(!host.stopGlass)host.dispatchEvent(new Event('gy-glass',{bubbles:true}))
  const index=categories.indexOf(m.route)
  if(!states.has(m.route))states.set(m.route,defaults())
  const path=m.route+'/'+m.id
@@ -74,7 +75,7 @@ export function mount(host,m){
  const focus=keep&&root.activeElement?.id
  const cursor=focus==='query'?root.activeElement.selectionStart:0
  if(!root.querySelector('link')){
-  const link=document.createElement('link');link.rel='stylesheet';link.href='/programme.css?v=light19'
+  const link=document.createElement('link');link.rel='stylesheet';link.href='/programme.css?v=speed1'
   const placeholders=document.createElement('link')
   placeholders.rel='stylesheet';placeholders.href='/placeholders.css?v=cards1'
   const slot=document.createElement('slot')
@@ -82,6 +83,19 @@ export function mount(host,m){
   const main=document.createElement('div');main.className='directory';main.style.visibility='hidden'
   link.onload=link.onerror=()=>{slot.remove();main.style.visibility='';if(restore)scrollTo(0,state.y)}
   root.append(main)
+ }
+ // Keep a single WebGL surface while categories change.
+ if(index >= 0 && !host.stopLights){
+  const canvas=document.createElement('canvas')
+  host.toggleAttribute('data-speed',true)
+  canvas.className='lightSpeed'
+  canvas.setAttribute('aria-hidden','true')
+  root.querySelector('.directory').before(canvas)
+  let dispose
+  host.stopLights=()=>{dispose?.();canvas.remove()}
+  import('./light-speed.js?v=1').then(({lightSpeed})=>{
+   if(canvas.isConnected)dispose=lightSpeed(canvas)
+  }).catch(()=>canvas.remove())
  }
  root.querySelector('.directory').style.setProperty('--tone',accent[index])
  root.addEventListener("click",onClick)
@@ -117,7 +131,7 @@ function shell(){
  return `<header class="hero">
  <canvas class="coast" aria-hidden="true"></canvas>
  <h1 aria-label="${name}"><svg aria-hidden="true" viewBox="0 0 ${width} 266">
- <text x="5" y="254" fill="#311839" textLength="${width-10}" lengthAdjust="spacingAndGlyphs">${name.toUpperCase()}</text>
+ <text x="5" y="254" textLength="${width-10}" lengthAdjust="spacingAndGlyphs">${name.toUpperCase()}</text>
  </svg></h1><p>${slogans[index]}</p></header>
  <div class="wrap listings">
  <nav class="categories" aria-label="Event categories">

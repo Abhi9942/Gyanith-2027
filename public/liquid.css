@@ -1,0 +1,129 @@
+/* Keep the highlight out of the DOM order. Several festival controls index
+   their buttons by position and replace them when the route changes. */
+.liquid {
+  isolation:isolate;
+  scrollbar-width:none;
+  user-select:none;
+  touch-action:pan-y pinch-zoom;
+  -webkit-tap-highlight-color:transparent;
+  --rim-shadow:0 14px 36px -10px #0004,0 2px 8px #0002,
+    inset 0 1.5px 1.5px #fffffff0,inset 0 -1.5px 2px #ffffffa6,0 0 0 1px #0001;
+}
+.liquid::-webkit-scrollbar{display:none;width:0;height:0}
+.liquid[data-scroll]{touch-action:pan-x pan-y pinch-zoom}
+.liquid:not(.tlDays,.stayPhotos nav){position:relative}
+.liquid:not(.pillLinks,#links),body #page #navigator .exploreMap nav.liquid{
+  box-sizing:border-box;
+  padding:5px;
+  border:0;
+  border-radius:32px;
+  background:linear-gradient(180deg,#ffffffa8,#ffffff80 55%,#ffffff94);
+  box-shadow:var(--rim-shadow);
+  backdrop-filter:blur(24px) saturate(1.85);
+  -webkit-backdrop-filter:blur(24px) saturate(1.85);
+}
+.liquid:is(.categories,.tabs,.filters,.gyStamps,.festivalNav,.choices,.switcher,.years),.liquid:is(.split nav){
+  width:max-content;max-width:100%;gap:2px;flex-wrap:nowrap;scrollbar-width:none
+}
+.liquid:is(.split nav,.tabs,.filters,.years,.choices,.festivalNav,.gyStamps){
+  overflow-x:auto;
+  scrollbar-width:none
+}
+.liquid:is(.split nav,.tlDays,.choices,.festivalNav,.filters,.gyStamps,.years)>button{padding:10px 15px;white-space:nowrap}
+.liquid:is(.split nav,.categories) > :is(a,button){border-bottom:0}
+.liquid:is(.layout aside nav){border-radius:23px}
+.liquid:is(.layout aside nav) button{margin:0}
+.liquid:is(.layout aside nav) button small{color:inherit}
+.liquid:is(.layout aside nav) button[aria-current]{font-weight:600}
+.liquid#links{--curve:18px}
+.liquid:is(.layout aside nav,.dayTabs){--curve:18px}
+body #page .dayTabs.liquid{padding:6px;gap:6px;border-radius:23px}
+.liquid::before{
+  content:"";position:absolute;pointer-events:none;z-index:-1;
+  top:0;left:0;box-sizing:border-box;
+  width:var(--lens-w,0px);height:var(--lens-h,0px);
+  transform:translate3d(var(--lens-x,0px),var(--lens-y,0px),0);
+  border-radius:var(--curve,99px);
+  opacity:0;transition:opacity .14s;
+  background:
+    radial-gradient(ellipse at 50% 50%,#ffffff07 45%,#ffffff24 86%,#ffffff55),
+    linear-gradient(110deg,#b6efff42,transparent 20% 78%,#ffbc8240),#ffffff45;
+  box-shadow:0 8px 22px #0002,0 0 0 .75px #0002,inset 0 1.5px 2px #fffffff5,
+    inset 0 -1.5px 2px #ffffffd1,inset 0 0 10px #ffffff30,
+    inset 1.5px 0 1px #bfefffab,inset -1.5px 0 1px #ffd2acb3;
+  backdrop-filter:saturate(1.75) contrast(1.05) brightness(1.04);
+  -webkit-backdrop-filter:saturate(1.75) contrast(1.05) brightness(1.04)
+}
+.liquid[data-lit]::before{opacity:1}
+.liquid > :is(a,button){cursor:pointer;touch-action:inherit}
+.liquid > [data-lens]{scale:var(--zoom,1)}
+.liquid > :is(a,button):focus-visible{outline:2px solid #8d3a3c;outline-offset:-3px;border-radius:24px}
+@layer liquidControls {
+.liquid > :is(a,button):not([data-tahoe]){
+  background:transparent!important;color:#280b0f!important;
+  border-color:transparent!important;box-shadow:none!important;text-shadow:none!important
+}
+.liquid > :is(a,button)[data-lens]:not([data-tahoe]){color:#79232e!important}
+}
+@media(max-width:560px){
+  .liquid.categories{padding:4px}
+  .liquid.categories a{padding-inline:2px}
+  .liquid.tabs{gap:0}
+}
+@media(prefers-reduced-motion:reduce){.liquid::before{transition:none}}
+@media(forced-colors:active){.liquid > [data-lens]{outline:2px solid Highlight}}
+
+/* Tahoe glass. Generated rim maps have two pixels of bleed on each edge.
+   Painting on the button preserves its accessible name and event targets. */
+[data-tahoe] {
+  --pane:linear-gradient(155deg,#ffffff35,#ffffff0a 48%,#fff4d91f),linear-gradient(#250e17a6,#250e17a6);
+  --label:#fff8ef;
+  --sheen:radial-gradient(var(--lg-glow-size,64px) circle at var(--lg-glow-x,50%) var(--lg-glow-y,50%),
+    rgb(255 255 255 / calc(var(--lg-glow,0) * .32)),transparent 65%);
+  --tahoe-edge:inset 0 1px 1px #ffffff80,inset 0 -1px 1px #ffffff47,0 3px 10px #1006122e;
+  -webkit-tap-highlight-color:transparent;
+  cursor:pointer;
+}
+[data-tahoe]:is(.primary,.solid,.book,.registerLink,.filter,.drawRoute,.proceed,[type=submit],[aria-pressed=true],.action){
+  --pane:linear-gradient(155deg,#ffffff36,transparent 50%,#ffa78738),linear-gradient(#953339de,#721f29eb);
+}
+[data-tahoe]:is(.cartBtn,.expandMap,.logout),[data-tahoe]#menu{
+  --label:#280b0f;
+  --pane:linear-gradient(155deg,#ffffffad,#ffffff3b 55%,#fff5de85);
+}
+
+[data-tahoe]:is(.bookmark,#skip,#portAudio button,#sound,#portActions > *,#portBase button){
+  --pane:linear-gradient(155deg,#ffffff33,#ffffff08 55%,#c4ecff26),linear-gradient(#070e1b63,#070e1b63);
+}
+/* Several older pages have route-specific !important button skins.
+   A named layer gives only the glass material priority over those skins. */
+@layer liquidControls {
+[data-tahoe]:is(.footBase button,.dialogtop button,#portBase button:not(#sound)){padding:8px 14px!important}
+[data-tahoe]:is(.dialogtop button){min-width:40px;min-height:40px;padding:8px!important}
+[data-tahoe] {
+  border-radius:999px!important;
+  background:var(--sheen) center/100% 100% no-repeat,
+    var(--tahoe-rim,none) center/calc(100% + 4px) calc(100% + 4px) no-repeat,
+    var(--pane)!important;
+  color:var(--label)!important;
+  border-color:transparent!important;
+  box-shadow:var(--tahoe-edge)!important;
+  backdrop-filter:var(--tahoe-filter,blur(10px) saturate(1.2) brightness(1.05))!important;
+  -webkit-backdrop-filter:var(--tahoe-filter,blur(10px) saturate(1.2) brightness(1.05))!important
+}
+[data-tahoe]:focus-visible{outline:2px solid #efdbbd!important;outline-offset:3px}
+[data-tahoe]:is(:disabled,[aria-disabled=true]){opacity:.55;cursor:not-allowed}
+}
+@media(forced-colors:active){[data-tahoe]{outline:1px solid ButtonText}}
+/* The lifted lens extends beyond the rim. Keep native horizontal scrolling
+   only on rows whose controls actually overflow. */
+nav.liquid.categories,.liquid.pillLinks,.liquid.choices:not([data-scroll]),
+.liquid.gyStamps:not([data-scroll]),.liquid.festivalNav:not([data-scroll]){
+  overflow:visible
+}
+.liquid.categories > a{white-space:nowrap}
+[data-tahoe].cartBtn{--pane:linear-gradient(155deg,#fffbefef,#e2cdb5db 55%,#ffeeceef)}
+@media(max-width:560px){
+  .liquid.categories{width:100%;gap:0}
+  .liquid.categories a{font-size:clamp(14px,4.4vw,21px)}
+}

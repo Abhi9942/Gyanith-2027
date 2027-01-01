@@ -1,3 +1,4 @@
+import {watchGlass} from "./glass"
 import * as React from "react"
 import {createRoot, type Root} from "react-dom/client"
 import {departments, member} from "../public/roster.js"
@@ -13,8 +14,8 @@ export function renderDirectory(host: HTMLElement, props: Roster, root?: Root) {
   const shadow = host.shadowRoot || host.attachShadow({mode:"open"})
   if (!root) root = createRoot(shadow)
   root.render(<>
-    <link rel="stylesheet" href="/team.generated.css?v=1"/>
-    <link rel="stylesheet" href="/roster.css?v=team1"/>
+    <link rel="stylesheet" href="/team.generated.css?v=camel1"/>
+    <link rel="stylesheet" href="/roster.css?v=lens1"/>
     <link rel="stylesheet" href="/placeholders.css?v=cards1"/>
     <Page {...props}/>
   </>)
@@ -48,6 +49,7 @@ function Wheel({images}:{images:string[]}) {
 function Page({people,preview,ready}:Roster){
  const [q,query]=React.useState(""),[selected,select]=React.useState(0)
  const container=React.useRef<HTMLElement>(null)
+ React.useEffect(()=>watchGlass(container.current!),[])
  const groups=React.useMemo(()=> (departments(people) as Group[]).map(({name,email,people},k)=>({
    name,email,items:people.map((person,j):LanyardMember=>{
      const item=member(person,name)

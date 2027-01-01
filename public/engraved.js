@@ -168,7 +168,7 @@ export function mount(grid){
  const host=document.createElement('gy-passes'),root=host.attachShadow({mode:'open'})
  const sheet=document.createElement('link'),list=document.createElement('div')
  sheet.rel='stylesheet'
- sheet.href='/engraved.css?v=1'
+ sheet.href='/engraved.css?v=lens1'
  list.id='list'
  host.style.display='none'
  sheet.onload=()=>{
@@ -179,6 +179,7 @@ export function mount(grid){
  }
  root.append(sheet,list)
  grid.before(host)
+ host.dispatchEvent(new Event('gy-glass',{bubbles:true}))
  list.innerHTML=data.map((p,i)=>{
  const title=esc(p.title),count=p.events.length+' event'+(p.events.length===1?'':'s')
  return '<article><button class="turn" aria-pressed="false" aria-label="Flip '+title+' pass"><span class="inner"><span class="face front">'+trim()+'' + (layers[i]?'<img class="lines" alt="" draggable="false" src="'+layers[i]+'">':'') + '<canvas class="ink"></canvas><span class="print"><span class="topline"><span>Gyanith<br>Festival ’27</span><span class="barcode"></span><span>NIT Puducherry<br>Karaikal, IN</span><span>Pass 0'+(i+1)+'<br>Admit one</span></span><span class="title">'+(/^[EXPLORMAKCS ]{1,12}$/i.test(p.title)?letters(title):'<span class="custom">'+title+'</span>')+'</span><span class="caption">GYANITH 2027 &nbsp; ✦ &nbsp; FESTIVAL PASS &nbsp; / &nbsp; ONE ENTRY PER INCLUDED EVENT</span></span></span><span class="face back" aria-hidden="true">'+trim()+'<span class="copy"><span class="info"><strong>'+title+'</strong><span class="meta">Included · '+count+'</span></span><span class="desc">'+esc(p.details)+'</span><span class="events">'+p.events.map(x=>'<span>'+esc(x)+'</span>').join('')+'</span></span><span class="bottom"><span>One QR · One entry per event</span><span class="flip">'+flip+' Back</span></span></span></span></button><div class="stub"><div class="price '+(p.price.length>9?'long':'')+'">'+p.price+'</div>'+(p.available?'<button class="book" aria-label="Book '+title+' pass">Book pass <span>↗</span></button>':'<button class="book" disabled>Sales closed</button>')+'</div></article>'
