@@ -109,3 +109,23 @@ body header#festivalBar .navOptics>span{position:absolute;left:0;width:max-conte
  body header#festivalBar .navRow .pillLinks>a{min-width:62px}
  body header#festivalBar .navRow .pillLinks>a>span{padding-inline:8px}
 }
+
+/* The campus map keeps its opaque navigation and standard map controls. */
+body:has(#page[data-route=map]:not([hidden])) header#festivalBar{
+ background:#171129!important;border:1px solid #7466a8!important;
+ border-radius:14px!important;box-shadow:0 5px 18px #0003!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar::before{display:none}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.brand,.navRow .pillLinks>a,#drawer #links a,#menu){
+ color:#f5f1ff!important
+}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar .festivalWordmark span{color:#8af0cd}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar .navRow .pillLinks>a{padding-inline:9px!important}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.pillLinks a[aria-current],#links a[data-current],.pillLinks a:hover,#links a:hover){
+ color:#c2afff!important;text-decoration:underline;text-underline-offset:4px
+}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.navActions .registerLink,#menu){
+ background:#332952!important;box-shadow:none!important;border-radius:9px!important
+}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar .navExpansion{border-radius:0 0 14px 14px}

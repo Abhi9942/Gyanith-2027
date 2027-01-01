@@ -224,7 +224,10 @@ const artwork = '.footSunset,.turn,button[data-flipped],.passList button,#portSt
 export function watchGlass(root, tahoe) {
   const active=new Map()
   // Map controls use the campus theme, including dynamically added 3D controls.
-  const inMap = el => el.closest('#page[data-route="map"], #navigator')
+  const header=root.querySelector('#festivalBar')
+  const isMap=()=>location.pathname.split('/')[1]==='map'
+  let onMap=isMap()
+  const inMap = el => el.closest('#page[data-route="map"], #navigator') || (onMap && header?.contains(el))
   function attach(el) {
     if (!active.has(el) && !inMap(el)) active.set(el,bind(el,groups.find(s=>el.matches(s))))
   }
@@ -240,7 +243,25 @@ export function watchGlass(root, tahoe) {
     if (node.matches?.(buttons)) attachButton(node)
     node.querySelectorAll(buttons).forEach(attachButton)
   }
+  // The header survives SPA navigations. Remove its glass bindings on
+  // campus pages, then reattach them when returning to the festival.
+  function syncHeader(){
+    if(!header||onMap===isMap())return
+    onMap=isMap()
+    if(!onMap){scan(header);return}
+    for(const [el,dispose] of active){
+      if(!header.contains(el))continue
+      dispose()
+      active.delete(el)
+      if(el.matches(rows)){
+        el.classList.remove('liquid')
+        el.removeAttribute('data-lit')
+        el.querySelectorAll('[data-lens]').forEach(item=>item.removeAttribute('data-lens'))
+      }
+    }
+  }
   scan(root)
+  if(header)window.addEventListener('festival:navigate',syncHeader)
   const observer=new MutationObserver(records=>{
     if (records.some(record=>Array.from(record.removedNodes).some(n=>n.nodeType===1))) {
       for (const [row,dispose] of active) if (!root.contains(row)) {
@@ -252,7 +273,7 @@ export function watchGlass(root, tahoe) {
       if (node.nodeType===1 && node.isConnected) scan(node)
   })
   observer.observe(root,{childList:true,subtree:true})
-  return ()=>{observer.disconnect();active.forEach(dispose=>dispose());tahoe.dispose()}
+  return ()=>{window.removeEventListener('festival:navigate',syncHeader);observer.disconnect();active.forEach(dispose=>dispose());tahoe.dispose()}
 }
 
 function rubberBand(val,min,max,overscroll=14){

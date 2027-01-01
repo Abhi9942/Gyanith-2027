@@ -21,7 +21,7 @@ class ScannerCardStream extends HTMLElement {
   if(!records.length)return
   const title=section.querySelector('h3').textContent
   const index=[...section.parentElement.querySelectorAll('.tierWall')].indexOf(section)
-  root.innerHTML='<link rel="stylesheet" href="/stream.css?v=glass3"><div class="scene"><div class="track"></div><canvas aria-hidden="true"></canvas><div class="beam" aria-hidden="true"></div></div><div class="controls"><button aria-label="Previous sponsor">←</button><button class="pause" aria-label="Pause stream">Ⅱ</button><button aria-label="Next sponsor">→</button></div>'
+  root.innerHTML='<link rel="stylesheet" href="/stream.css?v=flow4"><div class="scene"><div class="track"></div><canvas aria-hidden="true"></canvas><div class="beam" aria-hidden="true"></div></div><div class="controls"><button aria-label="Previous sponsor">←</button><button class="pause" aria-label="Pause stream">Ⅱ</button><button aria-label="Next sponsor">→</button></div>'
   const scene=root.querySelector('.scene'), track=root.querySelector('.track')
   const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d')
   const [prev,toggle,next]=root.querySelectorAll('button')
@@ -74,19 +74,20 @@ class ScannerCardStream extends HTMLElement {
   }
   const chips=records.map(card)
   let w=0,cw=0,pitch=0,offset=0,speed=0,frame=0,last=0,visible=false
-  let compact=false,paused=media.matches,drag=null,block=false,hover=false,focus=false
-  let elapsed=0,manual=false,slots=[]
+  const single=count===1
+  let narrow=false,paused=media.matches,drag=null,block=false,hover=false,focus=false
+  let elapsed=0,target=null,slots=[]
   const mod=(n,m)=>((n%m)+m)%m
   const particles=Array.from({length:620},()=>({y:Math.random(),vx:Math.random()*.8+.2,vy:Math.random()-.5,life:Math.random(),decay:Math.random()*.02+.005,radius:Math.random()*.6+.4}))
   function measure(){
    w=scene.clientWidth
    if(!w)return
-   compact=w<790||count===1
-   cw=Math.min(400,w-24)
+   narrow=w<790&&!single
+   cw=Math.min(400,narrow?Math.max(w*.82,w-88):w-24)
    pitch=cw+Math.min(60,w*.04)
    canvas.width=w;canvas.height=300
    scene.style.setProperty('--cw',cw+'px')
-   const total=compact?count:Math.ceil((Math.ceil(w/pitch)+2)/count)*count
+   const total=single?1:Math.ceil((Math.ceil(w/pitch)+2)/count)*count
    if(slots.length!==total){
     slots=Array.from({length:total},(_,i)=>i<count?chips[i]:card(records[i%count],i%count))
     track.replaceChildren(...slots)
@@ -95,29 +96,33 @@ class ScannerCardStream extends HTMLElement {
   }
   function render(dt){
    if(!w||!slots.length)return
-   const moving=!paused&&!hover&&!focus&&!drag
-   if(moving){
-    elapsed+=dt
-    speed*=Math.pow(.95,dt*60)
-    if(!compact)offset+=(speed-32)*dt/pitch
-    else if(elapsed>=7){elapsed=0;offset-=1}
+   // The same fractional position drives the whole strip at every width.
+   // Only wrap cards outside the viewport, with complete sets for short tiers.
+   if(target!==null){
+    offset+=(target-offset)*(1-Math.exp(-dt*10))
+    if(Math.abs(target-offset)<.002){offset=target;target=null}
+   }else if(!paused&&!hover&&!focus&&!drag){
+    if(single)elapsed=(elapsed+dt)%7
+    else{
+     speed*=Math.pow(.95,dt*60)
+     offset+=(speed-32)*dt/pitch
+    }
    }
-   // A small display needs a moving scan line, otherwise half the copy
-   // would have passed off screen before the rest became visible.
-   const progress=compact?Math.max(0,Math.min(1,(elapsed-.7)/2.6)):0
-   const beam=w/2+(compact?(progress-.5)*(cw+16):0)
+   const clamp=n=>Math.min(1,Math.max(0,n))
+   // A continuous strip always passes through the fixed centre seam.
+   // Only a solitary sponsor needs the beam to travel over a stationary card.
+   const beam=single?w/2+(clamp((elapsed-.7)/2.6)-.5)*(cw+16):w/2
    scene.style.setProperty('--scan',beam+'px')
-   scene.toggleAttribute('data-static',paused||focus||manual)
+   scene.toggleAttribute('data-static',paused||focus)
    let scanning=false
    for(let i=0;i<slots.length;i++){
     const el=slots[i]
-    let pos=mod(i+offset+slots.length/2,slots.length)-slots.length/2
-    if(compact&&!drag)pos=Math.round(pos)
+    const pos=mod(i+offset+slots.length/2,slots.length)-slots.length/2
     const x=w/2+pos*pitch-cw/2
-    const shown=compact?Math.abs(pos)<.6:x+cw>0&&x<w
+    const shown=x+cw>0&&x<w
     el.hidden=!shown
     if(!shown)continue
-    el.tabIndex=i<count?0:-1
+    el.tabIndex=Math.abs(pos)<=.5||(!narrow&&i<count)?0:-1
     el.style.transform='translate3d('+x+'px,0,0)'
     const edge=Math.min(cw,Math.max(0,beam-x))
     el.style.setProperty('--cut',edge+'px')
@@ -126,7 +131,7 @@ class ScannerCardStream extends HTMLElement {
    scene.toggleAttribute('data-cross',scanning)
    if(ctx){
     ctx.clearRect(0,0,w,300)
-    if(paused||focus||manual)return
+    if(paused||focus)return
     ctx.fillStyle='white'
     for(let i=0;i<(scanning?620:135);i++){
      const p=particles[i]
@@ -145,18 +150,24 @@ class ScannerCardStream extends HTMLElement {
    render(dt);run()
   }
   function run(){
-   if(!frame&&visible&&!paused&&!focus&&!hover&&!drag&&!document.hidden)
+   if(!frame&&visible&&!document.hidden&&(target!==null||(!paused&&!focus&&!hover&&!drag)))
     frame=requestAnimationFrame(animate)
   }
   function step(n){
-   offset=Math.round(offset)-n;elapsed=0;speed=0;manual=paused
+   target=Math.round(target??offset)-n
+   if(media.matches){offset=target;target=null}
+   speed=0
    render(0);run()
   }
   function sync(){
    toggle.textContent=paused?'▷':'Ⅱ'
    toggle.setAttribute('aria-label',paused?'Play stream':'Pause stream')
-   if(paused)offset=Math.round(offset)
-   manual=false;render(0);run()
+   if(paused){
+    target=null;speed=0
+    if(media.matches)offset=Math.round(offset)
+    else if(narrow)target=Math.round(offset)
+   }
+   render(0);run()
   }
   prev.onclick=()=>step(-1);next.onclick=()=>step(1)
   toggle.onclick=()=>{paused=!paused;sync()}
@@ -166,11 +177,12 @@ class ScannerCardStream extends HTMLElement {
   track.addEventListener('pointerout',e=>{if(!e.relatedTarget?.closest?.('.card')){hover=false;run()}},opt)
   track.addEventListener('focusin',e=>{
    if(!e.target.matches(':focus-visible'))return
-   focus=true;offset=-slots.indexOf(e.target);render(0)
+   focus=true;target=null;offset=-slots.indexOf(e.target);render(0)
   },opt)
   track.addEventListener('focusout',()=>{focus=false;run()},opt)
   scene.addEventListener('pointerdown',e=>{
-   if(e.button!==0||!e.isPrimary)return
+   if(single||e.button!==0||!e.isPrimary)return
+   target=null
    block=false;drag={id:e.pointerId,x:e.clientX,offset,time:e.timeStamp}
   },opt)
   scene.addEventListener('pointermove',e=>{
@@ -184,10 +196,10 @@ class ScannerCardStream extends HTMLElement {
   },opt)
   function release(e){
    if(e.pointerId!==drag?.id)return
-   if(block&&(paused||compact)){
+   if(block&&paused){
     const dx=e.clientX-drag.x
-    offset=Math.round(drag.offset)+(Math.abs(dx)>35?Math.sign(dx):0)
-    elapsed=0
+    target=Math.round(drag.offset)+(Math.abs(dx)>35?Math.sign(dx):0)
+    if(media.matches){offset=target;target=null}
    }
    drag=null;hover=false;render(0);run()
   }

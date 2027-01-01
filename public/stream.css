@@ -24,7 +24,8 @@ canvas,.beam{position:absolute;pointer-events:none;inset:0;width:100%;height:100
 .beam{left:var(--scan);width:3px;border-radius:100%;background:white;box-shadow:0 0 5px #fff,0 0 12px 3px #b49eff,0 0 32px 7px #9964ff;opacity:.55}
 .scene[data-cross] .beam{opacity:1;animation:scanPulse 1.5s infinite alternate ease-in-out}
 @keyframes scanPulse{from{opacity:.75;transform:scaleY(.96)}to{opacity:1;transform:scaleY(1.03)}}
-.scene[data-static] .beam,.scene:has(.card:hover) :is(canvas,.beam){display:none}
+.scene[data-static] .beam{display:none}
+@media(hover:hover){.scene:has(.card:hover) :is(canvas,.beam){display:none}}
 .scene[data-static] .card,.card:focus-visible{--cut:100%!important}
 @media(hover:hover){.card:hover{--cut:100%!important;box-shadow:0 0 28px #bc9afa44}}
 .controls{display:flex;justify-content:center;gap:9px;margin:6px 0 20px}

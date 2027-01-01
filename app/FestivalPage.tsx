@@ -516,7 +516,7 @@ export function FestivalShell() {
         scripts={[
           { src: "/routes.js?v=reg27", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=glass3", module: false, defer: false },
+          { src: "/home-1.js?v=flow4", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
           { src: "/voyage.js?v=about28", module: true, defer: false },
           { src: "/tunnel.js?v=fast28", module: true, defer: false },

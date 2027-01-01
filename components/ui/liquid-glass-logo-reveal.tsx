@@ -1113,6 +1113,7 @@ export function PageReveal() {
       const cover = veil.current
       if (!changed || reduced.matches || !cover || !cover.firstElementChild) return
       animation?.cancel()
+      if (path.split("/")[1] === "map") return
       cover.firstElementChild.dispatchEvent(new Event("reveal"))
       animation = cover.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.8},{opacity:0}],{duration:1080})
     }
