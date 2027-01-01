@@ -262,7 +262,7 @@ async function init(){
 function welcome(){
  const signup=page!=='login'
  return `<section class="panel auth stack">
- <div class="festivalLabel"><span aria-hidden="true">✦</span> GYANITH 2027</div>
+ <div class="glassMark"><span aria-hidden="true">✦</span> GYANITH 2027</div>
  <div class="authDefault"><h1>${signup?'Create <em>account</em>':'Welcome <em>back</em>'}</h1>
  <p>${signup?'Register for your Gyanith ID.':'Sign in to your Gyanith account.'}</p></div>
  <div class="authVerify" hidden><h1>Verify <em>email</em></h1><p>Enter the code sent to your inbox.</p></div>

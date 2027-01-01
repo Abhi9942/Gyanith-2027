@@ -1066,7 +1066,7 @@ const festivalTools=(()=>{
     const response=await fetch('/tour-version.json',{cache:'no-store'})
     if(!response.ok)return
     const data=await response.json()
-    if(data.version&&data.version!=='reg27'&&current==='home'&&!document.querySelector('dialog[open]'))location.reload()
+    if(data.version&&data.version!=='about28'&&current==='home'&&!document.querySelector('dialog[open]'))location.reload()
    }catch{}
   })
  }
