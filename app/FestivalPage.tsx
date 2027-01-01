@@ -455,7 +455,7 @@ export default function FestivalPage({ path }: { path: string }) {
       {path === "/" && <>
         <link rel="preload" href="/city-stills/0.webp" as="image" fetchPriority="high" />
         <link rel="preload" href="/cloud-bank.webp" as="image" media="(min-width:801px) and (pointer:fine) and (prefers-reduced-motion:no-preference)" />
-        {["voyage.js?v=about28","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
+        {["voyage.js?v=ops31","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
           <link key={file} rel="modulepreload" href={"/"+file} />)}
         {["afterhours"].map(name =>
           <link key={name} rel="preload" as="fetch" crossOrigin="anonymous" href={"/"+name+".planes.gz?v=fast28"} />)}
@@ -516,11 +516,11 @@ export function FestivalShell() {
         scripts={[
           { src: "/routes.js?v=reg27", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=flow4", module: false, defer: false },
+          { src: "/home-1.js?v=ops31", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
-          { src: "/voyage.js?v=about28", module: true, defer: false },
+          { src: "/voyage.js?v=ops31", module: true, defer: false },
           { src: "/tunnel.js?v=fast28", module: true, defer: false },
-          { src: "/home-4.js?v=reg27", module: true, defer: false },
+          { src: "/home-4.js?v=ops31", module: true, defer: false },
           { src: "/register.js?v=reg27", module: false, defer: true },
         ]}
       />

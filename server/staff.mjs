@@ -1,46 +1,93 @@
 import { Account } from 'node-appwrite'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 
 const digest = value => createHash('sha256').update(value).digest('hex').slice(0,32)
-const env = process.env
-const member = (list,id) => (list || '').split(',').some(item => item.trim() === id)
 const windowMs = 10 * 60_000
 const sessionMs = 8 * 60 * 60_000
 const cookie = '__Host-gyanith='
 const flags = '; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age='
 const recent = (at,ttl) => Date.parse(at) <= Date.now() && Date.parse(at) > Date.now()-ttl
-export const proofId = (id,token) => 'ok_' + digest(JSON.stringify([id,token]))
+export const ownerEmail='abhicbm10@gmail.com'
+const mailbox = user => String(user?.email||'').trim().toLowerCase()
+export const grantId = email => 'acl_'+digest(email)
+export const proofId = (id,token,email,version) => 'ok_' + digest(JSON.stringify([id,token,email,version]))
 
-export function staffRole(id) {
-  if (!id) return null
-  if (member(env.ADMIN_USER_IDS,id) || member(env.ORGANISER_USER_IDS,id)) return {role:'admin'}
-  let scope = []
-  try {
-    const categories = JSON.parse(env.COMMITTEE_SCOPES || '{}')[id]
-    if (Array.isArray(categories)) scope = categories.filter(n => Number.isInteger(n) && n>=0 && n<=13 && ![4,5,10].includes(n))
-  } catch { /* Invalid configuration does not grant committee access. */ }
-  const roles = [
-    scope.length && {role:'committee',scope},
-    member(env.FINANCE_USER_IDS,id) && {role:'finance'},
-    member(env.REGISTRATION_USER_IDS,id) && {role:'registration'},
-    member(env.GATE_USER_IDS,id) && {role:'gate'}
-  ].filter(Boolean)
-  return roles.length === 1 ? roles[0] : null
+// Each desk is a separate capability. A request always chooses just one.
+const desks = {
+  finance: {paths:['/collect']},
+  registration: {paths:[]},
+  boarding: {paths:['/lookup']},
+  gate: {paths:['/lookup','/admit']},
+  team: {scope:[7]},
+  accommodation: {scope:[12]},
+  programme: {scope:[0,1,2,3]},
+  sponsors: {scope:[6]},
+  support: {scope:[8,9]},
+  map: {scope:[13]}
 }
-
-const routes = {
-  finance: ['/dashboard','/collect'],
-  registration: ['/dashboard','/lookup','/admit'],
-  gate: ['/dashboard','/lookup','/admit'],
-  committee: ['/dashboard','/save']
+// Stable storage codes keep multi-desk grants within the indexed 255-character column.
+const roleNames={f:'finance',r:'registration',b:'boarding',g:'gate',t:'team',
+  a:'accommodation',p:'programme',s:'sponsors',h:'support',m:'map'}
+const codes=Object.fromEntries(Object.entries(roleNames).map(([k,v])=>[v,k]))
+export const encodeGrant=({email,roles,version})=>JSON.stringify({email,version,desks:roles.map(r=>codes[r]).join('')})
+export function auditSubject(fields){
+  const data={...fields}
+  for(const key of ['roles','before','after']){
+    if(Array.isArray(data[key])&&data[key].every(r=>Object.hasOwn(codes,r))){
+      data[key+'Codes']=data[key].map(r=>codes[r]).join('')
+      delete data[key]
+    }
+  }
+  // The actor ID is always recorded separately. Prefer IDs and amounts over long labels.
+  for(const key of ['title','email','action']){
+    if(JSON.stringify(data).length<=255)break
+    delete data[key]
+  }
+  return JSON.stringify(data)
 }
-export const permits = (role,path) => role === 'admin' || routes[role]?.includes(path)
+export function expandAudit(subject){
+  if(!subject?.startsWith('{'))return subject
+  try{
+    const data=JSON.parse(subject)
+    for(const key of ['roles','before','after']){
+      if(typeof data[key+'Codes']==='string'){
+        data[key]=Array.from(data[key+'Codes'],c=>roleNames[c])
+        delete data[key+'Codes']
+      }
+    }
+    return JSON.stringify(data)
+  }catch{return subject}
+}
+export function staffGrant(row){
+  if(row?.kind!=='staff_grant')return null
+  try{
+    const data=JSON.parse(row.subject)
+    if(typeof data.desks==='string')data.roles=Array.from(data.desks,c=>roleNames[c])
+    if(!data.email || !data.version || !Array.isArray(data.roles) || !data.roles.length ||
+      !data.roles.every(role=>typeof role==='string' && Object.hasOwn(desks,role)))return null
+    return data
+  }catch{return null}
+}
+export function changeGrant(email,roles,check){
+  check(email.length<=140,'Staff email must be at most 140 characters.')
+  check(/^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$/i.test(email)&&email!==ownerEmail,'Choose a staff email other than the owner.')
+  check(Array.isArray(roles)&&roles.length<=Object.keys(desks).length&&
+    roles.every(role=>typeof role==='string'&&Object.hasOwn(desks,role)),'Unknown desk.')
+  return {email,roles:[...new Set(roles)],version:randomBytes(12).toString('hex')}
+}
+async function accessFor(email,read){
+  if(!email)return null
+  if(email===ownerEmail)return {roles:['admin'],version:'owner'}
+  const grant=staffGrant(await read(grantId(email)))
+  return grant?.email===email?grant:null
+}
 export const securityKinds = ['login_failed','login_limit','mfa_failed','mfa_limit','mfa_sent',
-  'mfa_error','staff_login','staff_logout','staff_denied','access_denied','desk_view']
+  'mfa_error','staff_login','staff_logout','staff_denied','access_denied','desk_view',
+  'staff_action','staff_error','access_change','display_changed','staff_request']
 export function severity(kind) {
   if (['login_limit','mfa_limit','mfa_error'].includes(kind)) return 'critical'
-  if (['login_failed','mfa_failed','staff_denied','access_denied','order_review'].includes(kind)) return 'warning'
-  if (['cash','gateway_request','gateway_changed','delete','refund_request'].includes(kind)) return 'notice'
+  if (['login_failed','mfa_failed','staff_denied','access_denied','order_review','staff_error'].includes(kind)) return 'warning'
+  if (['access_change','display_changed','cash','gateway_request','gateway_changed','delete','refund_request'].includes(kind)) return 'notice'
   return 'info'
 }
 
@@ -49,6 +96,8 @@ export function deskRow(r,role) {
   if (role==='registration') return {name,title,created,college:r.college,confirmed:
     status==='free' || (status==='paid' && ['cash','live'].includes(r.mode))}
   if (role==='finance') return {name,title,created,status,fee:r.fee,mode:r.mode,
+    college:r.college,event:r.event,reference:r.id,refunded:r.refunded,net:r.net,
+    failures:r.failures,refundState:r.refundState,linked:r.linked,review:r.review,
     payment:r.payment,order:r.orderid}
   throw new Error('Unknown desk role')
 }
@@ -90,7 +139,7 @@ export async function authenticateStaff({path,body,admin,client,token,record,rea
     const id = session.userId
     check(id && session.secret,'Could not start a secure session.',503)
     const account = accountFor(session.secret)
-    if (!staffRole(id)) {
+    if (!await accessFor(email,read)) {
       await close(account)
       await record('staff_denied',id,'unassigned')
       check(false,'Sign in failed',401)
@@ -127,9 +176,8 @@ export async function authenticateStaff({path,body,admin,client,token,record,rea
     const pending = await read('mf_'+digest(secret))
     check(pending?.kind==='staff_pending' && recent(pending.at,windowMs),'Sign in again for a new code.',401)
     const id = pending.actor
-    const grant = proofId(id,secret)
-    check(staffRole(id) && !await read(grant),'Sign in again.',401)
-    await claim('mfa',id,grant,5)
+    check(!await read('used'+digest(secret)),'Sign in again.',401)
+    await claim('mfa',id,digest(secret),5)
     try {
       if (typeof body.code!=='string' || !/^\d{6,12}$/.test(body.code)) throw new Error('Invalid code')
       const result = await account.updateMFAChallenge({challengeId:pending.subject,otp:body.code})
@@ -139,30 +187,39 @@ export async function authenticateStaff({path,body,admin,client,token,record,rea
       check(false,'Incorrect or expired code. Try again or restart sign-in.',401)
     }
     const user = await account.get()
-    check(user.$id===id && user.emailVerification && staffRole(id),'Sign in again.',401)
-    await record('staff_login',id,'password + email',grant)
+    const email=mailbox(user)
+    const access=await accessFor(email,read)
+    check(user.$id===id && user.emailVerification && access,'Sign in again.',401)
+    const grant=proofId(id,secret,email,access.version)
+    check(!await read(grant),'Sign in again.',401)
+    await record('mfa_used',id,'email','used'+digest(secret))
+    await record('staff_login',id,email,grant)
     setCookie(secret,sessionMs/1000)
     return {response:send({ok:true})}
   }
 
   const user = await account.get().catch(()=>null)
   check(user?.emailVerification,'Sign in',401)
-  const proof = await read(proofId(user.$id,secret))
-  check(proof?.kind==='staff_login' && proof.actor===user.$id && recent(proof.at,sessionMs),'Sign in again.',401)
   if (path==='/logout') {
     await account.deleteSession({sessionId:'current'})
     setCookie('',0)
     await record('staff_logout',user.$id,'session')
     return {response:send({ok:true})}
   }
-  const access = staffRole(user.$id)
+  const email=mailbox(user)
+  const access=await accessFor(email,read)
   if (!access) {
     await record('staff_denied',user.$id,'revoked')
     check(false,'Sign in',401)
   }
-  if (!permits(access.role,path)) {
-    await record('access_denied',user.$id,access.role)
+  const proof=await read(proofId(user.$id,secret,email,access.version))
+  check(proof?.kind==='staff_login' && proof.actor===user.$id && recent(proof.at,sessionMs),'Sign in again.',401)
+  const roles=access.roles
+  const role=body.desk??roles[0]
+  const desk=typeof role==='string'?desks[role]:null
+  if (!roles.includes(role) || !(role==='admin'||path==='/dashboard'||desk?.paths?.includes(path)||(desk?.scope&&path==='/save'))) {
+    await record('access_denied',user.$id,auditSubject({email,roles,path:path.slice(0,60).replace(/[^a-z0-9/-]/gi,'')}))
     check(false,'Outside your staff permissions.',403)
   }
-  return {user,...access}
+  return {user,email,roles,role,scope:desk?.scope}
 }

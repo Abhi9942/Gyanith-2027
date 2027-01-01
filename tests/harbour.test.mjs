@@ -4,7 +4,7 @@ import {createRequire} from 'node:module'
 import {TablesDB,Account,Client} from 'node-appwrite'
 import sharp from 'sharp'
 import {mockTransactions} from './mock-transactions.mjs'
-import {proofId} from '../server/staff.mjs'
+import {proofId,ownerEmail} from '../server/staff.mjs'
 const require=createRequire(import.meta.url)
 const {DecodeHintType,QRCodeReader,RGBLuminanceSource,HybridBinarizer,BinaryBitmap}=require('@zxing/library')
 const axios=require('axios')
@@ -22,16 +22,16 @@ rows.createRow=async({tableId,rowId,data})=>{if(db[tableId].has(rowId))throw {co
 rows.updateRow=async({tableId,rowId,data})=>Object.assign(db[tableId].get(rowId),data)
 rows.deleteRow=async({tableId,rowId})=>db[tableId].delete(rowId)
 mockTransactions(TablesDB,db)
-Account.prototype.get=async function(){const id=this.client.config.session;return {$id:id==='stub'?'admin':id,email:id+'@example.org',emailVerification:true}}
-const proof=proofId('admin','stub')
+Account.prototype.get=async function(){const id=this.client.config.session;return {$id:id==='stub'?'admin':id,email:id==='stub'?ownerEmail:id+'@example.org',emailVerification:true}}
+const proof=proofId('admin','stub',ownerEmail,'owner')
 db.activity.set(proof,{$id:proof,kind:'staff_login',actor:'admin',subject:'password + email',at:new Date(Date.now()).toISOString()})
 db.activity.set('gateway_mode',{$id:'gateway_mode',subject:'live',kind:'gateway'})
 let posts=0
 const payment={id:'pay_mock',order_id:'order_mock',amount:90000,currency:'INR',status:'captured',method:'upi',international:false,captured:true,amount_refunded:0}
 axios.defaults.adapter=async config=>{
- if(config.url.endsWith('/orders')){posts++;return {data:{...JSON.parse(config.data),id:'order_mock'}}}
+ if(config.url.endsWith('/orders')){posts++;return {data:{...JSON.parse(config.data),id:payment.order_id}}}
  if(config.url.endsWith('/payments/pay_mock'))return {data:payment}
- if(config.url.endsWith('/orders/order_mock/payments'))return {data:{items:[]}}
+ if(config.url.endsWith('/orders/'+payment.order_id+'/payments'))return {data:{items:[]}}
  throw Error('Unexpected mock request')
 }
 const main=(await import('../server/main.mjs')).default
@@ -114,3 +114,58 @@ await call('/admit',{id:game},'gate')
 await call('/webhook',{event:'refund.processed',payload:{refund:{entity:{id:'rfnd_mock',payment_id:'pay_mock',amount:90000,currency:'INR'}}}})
 for(const id of codes)assert.equal((await call('/lookup',{id},'gate')).valid,false)
 console.log('Profile privacy, group pricing, replay, QR decoding, entry checks, pass coverage and refund checks passed')
+
+// Exercise the real checkout code with an isolated, signed gateway fixture.
+const eventsBefore=structuredClone(db.events)
+const listing=async()=>main({req:{path:'/api/events',method:'GET',headers:{'x-appwrite-key':'dummy'}},res:{json:body=>body},error:console.error})
+const toggle=enabled=>call('/display-mode',{enabled},'gate')
+assert.equal((await listing()).display,false)
+await toggle(true)
+const demo=await listing()
+assert.equal(demo.events.length,15)
+assert.equal(demo.content.filter(e=>e.category===14).length,3)
+assert.ok([...demo.events,...demo.content.filter(e=>e.category===14)].every(e=>e.fee===100&&e.state==='open'))
+const sample=demo.content.find(e=>e.category===14)
+const demoCart={items:[{event:sample.id,fee:100,revision:sample.revision}],total:100,checkout:'live'}
+await call('/checkout',{...demoCart,total:1},'captain',400)
+await call('/checkout',{...demoCart,items:[{...demoCart.items[0],fee:1}]},'captain',409)
+Object.assign(payment,{id:'pay_demo',order_id:'order_sample',amount:100})
+const paidDemo=await call('/checkout',demoCart)
+assert.equal(paidDemo.amount,100)
+const report=async()=> (await call('/dashboard',{},'gate')).rows.find(r=>r.id===paidDemo.id)
+const attempt={event:'payment.failed',payload:{payment:{entity:{...payment,id:'pay_failed',status:'failed',error_code:'BAD_REQUEST_ERROR'}}}}
+await call('/webhook',attempt);await call('/webhook',attempt)
+assert.equal((await report()).status,'failed')
+assert.equal((await report()).net,0)
+assert.equal((await report()).failures.length,1)
+await toggle(false)
+assert.equal((await listing()).display,false)
+assert.deepEqual(db.events,eventsBefore)
+assert.ok((await listing()).events.some(e=>e.id==='work'&&e.fee===25000))
+assert.ok(!(await listing()).events.some(e=>e.display))
+event('normal_after_demo',1,0)
+await call('/checkout',{items:[{event:'normal_after_demo',fee:0}],total:0},'friend')
+await call('/checkout',demoCart,'friend',409)
+await call('/resume-order',{id:paidDemo.id},'captain',409)
+await call('/webhook',{event:'payment.captured',payload:{payment:{entity:payment}}})
+await call('/webhook',attempt)
+assert.equal((await report()).status,'paid')
+assert.equal((await report()).net,100)
+const retained=(await mine('captain')).find(r=>r.event===sample.id)
+assert.ok(retained.qr)
+assert.equal(retained.access.length,sample.includes.length)
+const refundEvent=(event,id,amount)=>call('/webhook',{event,payload:{refund:{entity:{id,payment_id:payment.id,amount,currency:'INR'}}}})
+await refundEvent('refund.created','rfnd_1',40)
+assert.equal((await report()).refundState,'Refund pending')
+await refundEvent('refund.failed','rfnd_1',40)
+assert.equal((await report()).refundState,'Refund failed')
+assert.equal((await report()).net,100)
+await refundEvent('refund.processed','rfnd_1',40)
+await refundEvent('refund.processed','rfnd_1',40)
+assert.equal((await report()).refundState,'Partial refund')
+assert.equal((await report()).net,60)
+await refundEvent('refund.processed','rfnd_2',60)
+assert.equal((await report()).refunded,100)
+assert.equal((await report()).net,0)
+assert.equal((await report()).status,'refunded')
+console.log('₹1 display, disabled checkout, late capture, failure replay and net refund totals passed')

@@ -1,6 +1,9 @@
+import {storePhoto,loadPhoto,storedAsset} from './media.mjs'
 import {participants} from './participants.mjs'
 import {BoundedClient,readWithBackoff} from './network.mjs'
-import {authenticateStaff,deskRow,severity,securityKinds} from './staff.mjs'
+import {ledgerRows,ledgerKinds} from './ledger.mjs'
+import {displayItems,displayContent,displayRecord} from './display.mjs'
+import {authenticateStaff,deskRow,severity,securityKinds,staffGrant,grantId,changeGrant,encodeGrant,auditSubject,expandAudit} from './staff.mjs'
 function replayRun(seed,steps,moves){
  if(!Number.isInteger(seed)||seed<0||seed>=4294967296||!Number.isInteger(steps)||steps<1||steps>108000||!Array.isArray(moves)||moves.length>7000)return -1
  let time=0,dist=0,pos=0,lane=0,bonus=0,score=0,next=13,rows=[],cursor=0
@@ -87,13 +90,14 @@ async function drainBudget(){
   }
  }finally{draining=false}
 }
-let catalogueFlight
+let catalogueFlight,settingsFlight
 export default async function main({req,res,error}){
 const headers={'strict-transport-security':'max-age=31536000','permissions-policy':'microphone=(), geolocation=(self), camera=(self)','content-security-policy':"base-uri 'self'; object-src 'none'; frame-ancestors 'none'","content-security-policy-report-only":"default-src 'self'; img-src 'self' https: data: blob:; script-src 'self' https://accounts.google.com https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src https:; connect-src 'self' https://accounts.google.com https://*.razorpay.com",'cache-control':'no-store','x-frame-options':'DENY','x-content-type-options':'nosniff','referrer-policy':'same-origin'}
 const send=(v,status=200)=>res.json(v,status,headers)
+let display=false
 try{
 const path=req.path,post=req.method==='POST'
-if(post&&path!=='/webhook')check(env.PUBLIC_ORIGIN&&req.headers.origin===env.PUBLIC_ORIGIN&&req.headers['content-type']?.startsWith('application/json'),'Origin rejected',403)
+if(post&&path!=='/webhook')check(env.PUBLIC_ORIGIN&&req.headers.origin===env.PUBLIC_ORIGIN&&/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''),'Origin rejected',403)
 const admin=client().setKey(req.headers['x-appwrite-key'])
 const db=new TablesDB(admin)
 async function list(t,queries=[]){
@@ -105,18 +109,20 @@ cursor=rows.length===100?rows.at(-1).$id:null
 }while(cursor)
 return out}
 const find=async(t,k,v)=>(await list(t,[Query.equal(k,[v])]))[0]
-const get=async(t,rowId)=>clean(await db.getRow({...t,rowId}))
+const virtual=(t,id)=>t.tableId==='events'&&displayRecord(id,display)
+const get=async(t,rowId)=>virtual(t,rowId)||clean(await db.getRow({...t,rowId}))
 const put=(t,rowId,data)=>db.updateRow({...t,rowId,data})
 const create=(t,rowId,data)=>db.createRow({...t,rowId,data,permissions:[]})
 const digest=x=>createHash('sha256').update(x).digest('hex').slice(0,32)
 const active=r=>r.status==='free'||r.status==='paid'&&['cash','live'].includes(r.mode)
-const maybe=async(t,id)=>{try{const r=await db.getRow({...t,rowId:id});return r?clean(r):null}catch(err){if(err.code===404)return null;throw err}}
+const maybe=async(t,id)=>{if(virtual(t,id))return virtual(t,id);try{const r=await db.getRow({...t,rowId:id});return r?clean(r):null}catch(err){if(err.code===404)return null;throw err}}
 const stamp=()=>new Date().toISOString()
 const logTable=table('activity')
 const parseEvent=r=>{
+ if(typeof r.details!=='string')return r
  const mark=r.details.lastIndexOf('\n@gy:')
  if(mark<0)return r
- try{const meta=JSON.parse(r.details.slice(mark+5));const out={...r,details:r.details.slice(0,mark)};for(const k of ['start','end','limit','deadline','earlyFee','earlyUntil','department','rulebook','tier','format','faq','rules','prize','photo','link','asset','parts','reveal','includes','revision','role','message','publicEmail','teamEmail','github','instagram','linkedin','phone'])if(meta[k]!=null)out[k]=meta[k];return out}catch{return r}
+ try{const meta=JSON.parse(r.details.slice(mark+5));const out={...r,details:r.details.slice(0,mark)};for(const k of ['start','end','limit','deadline','earlyFee','earlyUntil','department','rulebook','tier','format','faq','rules','prize','photo','link','asset','thumbnail','parts','reveal','includes','revision','position','level','reportsTo','role','message','publicEmail','teamEmail','github','instagram','linkedin','phone'])if(meta[k]!=null)out[k]=meta[k];return out}catch{return r}
 }
 const retired=new Map([['6b2a6a3100057afd8388','test 2'],['6b296e0500280f013d4d','TEST EVENT'],['6b29386200282e1706a8','klnlnkd'],['6b20f527001d9cce23b1','hh']])
 const retiredListing=e=>retired.has(e.id)&&(e.id==='6b20f527001d9cce23b1'||retired.get(e.id)===e.title)
@@ -130,7 +136,7 @@ const publicEvent=r=>{
  }
  return e
 }
-const isPass=id=>/^festival_pass_[123]$/.test(id)
+const isPass=id=>/^(?:festival|ex27)_pass_[123]$/.test(id)
 const passEntry=(event,email)=>'in_'+digest(JSON.stringify([event,email]))
 async function privileges(r){
  if(!isPass(r.event))return []
@@ -148,6 +154,11 @@ if(req.method==='GET'&&(path.startsWith('/media/')||path.startsWith('/images/'))
  check(/^[a-zA-Z0-9_.-]{1,36}$/.test(id),'Invalid image',404)
  const e=publicEvent(await get(events,id))
  check(![4,5,10].includes(e.category)&&['open','closed','archive'].includes(e.state)&&e.asset,'Unavailable',404)
+ if(storedAsset(e.asset)){
+  const bytes=await loadPhoto(admin,e.asset,e.thumbnail&&path.endsWith('/small'))
+  if(path.startsWith('/media/'))return send({src:'data:image/webp;base64,'+bytes.toString('base64')})
+  return res.binary(bytes,200,{...headers,'content-type':'image/webp','cache-control':'private, max-age=300'})
+ }
  const keys=Array.from({length:e.parts},(_,i)=>e.asset+'_'+i)
  const batch=await db.listRows({...events,queries:[Query.equal('$id',keys),Query.limit(keys.length)]})
  const chunks=new Map(batch.rows.map(r=>[r.$id,r.details]))
@@ -279,10 +290,18 @@ async function applyRefund(f){
   return true
  })
 }
+// A failed attempt does not close an order. A later capture takes precedence.
+async function failedAttempt(r,p){
+ check(r&&p.status==='failed'&&/^pay_\w+$/.test(p.id)&&r.orderid===p.order_id&&r.fee===p.amount&&p.currency==='INR','Invalid failed payment',409)
+ const code=String(p.error_code||'failed').replace(/[^A-Z0-9_-]/gi,'').slice(0,50)
+ await create(logTable,'pf_'+digest(r.mode+':'+p.id),{kind:'payment_failed',actor:r.id,subject:p.id+' · '+code,at:stamp()})
+   .catch(e=>{if(e.code!==409)throw e})
+}
 async function reconcileOrder(r){
  if(!['test','live'].includes(r.mode)||!gateways[r.mode]||r.status!=='pending'||!r.orderid)return
  const payments=await gateway(()=>readWithBackoff(()=>gateways[r.mode].razor.orders.fetchPayments(r.orderid)))
  const p=payments.items.find(x=>x.status==='captured'&&x.captured===true&&x.amount_refunded===0&&x.order_id===r.orderid&&x.amount===r.fee&&x.currency==='INR')
+ for(const item of payments.items.filter(x=>x.status==='failed'))await failedAttempt(r,item)
  if(!p){
  if(r.mode==='live')check(!payments.items.some(x=>['captured','authorized'].includes(x.status)),'Payment is being reviewed. Do not pay again.',409)
  return
@@ -298,24 +317,34 @@ async function recoverOrders(rows){
 }
 const gatewayTable=table('activity')
 let publicRows,setting
+const readSettings=()=>db.listRows({...gatewayTable,queries:[Query.equal('$id',['gateway_mode','display_mode']),Query.limit(2)]})
+const settings=async()=>{
+ const {rows}=await readSettings()
+ display=rows.some(r=>r.$id==='display_mode'&&r.kind==='display'&&r.subject==='on')
+ return rows.find(r=>r.$id==='gateway_mode')
+}
 if(path==='/api/events'&&req.method==='GET'){
- // Fetch catalogue and public payment availability concurrently, without caching sales state.
+ // One settings query for both switches, shared only by concurrent public reads.
+ if(!settingsFlight)settingsFlight=readSettings().finally(()=>{settingsFlight=null})
  if(!catalogueFlight)catalogueFlight=list(events,[Query.equal('category',catalogueCategories),Query.equal('state',['open','closed','archive']),Query.orderDesc('$createdAt')]).finally(()=>{catalogueFlight=null})
- ;[publicRows,setting]=await Promise.all([catalogueFlight,maybe(gatewayTable,'gateway_mode')])
-}else setting=['/checkout','/resume-order','/register','/dashboard','/gateway','/save-pass','/me','/reconcile-test','/save','/delete'].includes(path)?await maybe(gatewayTable,'gateway_mode'):null
+ const [catalogue,config]=await Promise.all([catalogueFlight,settingsFlight])
+ display=config.rows.some(r=>r.$id==='display_mode'&&r.kind==='display'&&r.subject==='on')
+ setting=config.rows.find(r=>r.$id==='gateway_mode')
+ publicRows=display?[...displayItems,...displayContent]:catalogue
+}else if(['/checkout','/resume-order','/register','/dashboard','/gateway','/save-pass','/me','/reconcile-test','/save','/delete','/display-mode'].includes(path))setting=await settings()
 const checkout=setting&&Object.hasOwn(gateways,setting.subject)?setting.subject:'off'
 let mode=path==='/webhook'?preferred:checkout
 let {key,secret,hook,razor}=gateways[mode]||{}
 if(path==='/api/events'&&req.method==='GET'){
 // Only coalesce simultaneous public reads. Registration always checks the database.
-const entries=publicRows.map(publicEvent)
+const entries=publicRows.map(publicEvent).sort((a,b)=>(a.position??10000)-(b.position??10000))
 for(const e of entries){
  if(e.category>3&&e.category!==14)continue
  if(retiredListing(e)&&checkout!=='test')Object.assign(e,{state:'closed',retired:true})
  if(e.fee&&(e.fee<100||(checkout==='off'&&(enabled||env.CASH_DESK!=='yes'))||checkout==='live'&&!orderWindow())&&e.state==='open')e.state='closed'
 }
 for(const e of entries)if(e.category===14&&e.includes?.some(id=>!entries.some(t=>t.id===id&&t.state==='open')))e.state='closed'
-return send({mode:!enabled&&env.CASH_DESK==='yes'?'cash':checkout,content:entries.filter(r=>r.category>=4&&r.category<90),events:entries.filter(r=>r.category<4).sort((a,b)=>(a.state==='archive')-(b.state==='archive'))})}
+return send({display,mode:!enabled&&env.CASH_DESK==='yes'?'cash':checkout,content:entries.filter(r=>r.category>=4&&r.category<90),events:entries.filter(r=>r.category<4).sort((a,b)=>(a.state==='archive')-(b.state==='archive'))})}
 check(post,'Not found',404)
 const raw=Buffer.from(req.bodyBinary??req.bodyText??'')
 check(raw.length<100000)
@@ -328,6 +357,21 @@ let b
 try{b=JSON.parse(raw.toString())}catch{check(false,'Invalid JSON',400)}
 check(b&&typeof b==='object'&&!Array.isArray(b),'Expected a JSON object',400)
 if(path==='/webhook'){
+ if(b.event==='payment.failed'){
+  const p=b.payload?.payment?.entity
+  check(/^order_\w+$/.test(p?.order_id||''),'Invalid order')
+  const r=await find(regs,'orderid',p.order_id)
+  check(r?.mode===mode,'Order not yet linked',409)
+  await failedAttempt(r,p)
+ }
+ if(['refund.created','refund.failed'].includes(b.event)){
+  const f=b.payload?.refund?.entity
+  check(/^rfnd_\w+$/.test(f?.id||'')&&/^pay_\w+$/.test(f?.payment_id||''),'Invalid refund')
+  const r=await find(regs,'payment',f.payment_id)
+  check(r&&r.mode===mode&&f.amount>0&&Number.isInteger(f.amount)&&f.amount<=r.fee&&(!f.currency||f.currency==='INR'),'Check refund',409)
+  const failed=b.event==='refund.failed'
+  await create(logTable,(failed?'ff_':'fp_')+digest(mode+':'+f.id),{kind:failed?'refund_failed':'refund_pending',actor:r.id,subject:f.id,at:stamp()}).catch(e=>{if(e.code!==409)throw e})
+ }
  if(b.event==='payment.captured')check(/^order_\w+$/.test(b.payload?.payment?.entity?.order_id||'')&&/^pay_\w+$/.test(b.payload?.payment?.entity?.id||''),'Invalid capture',400)
  if(b.event==='refund.processed')check(b.payload?.refund?.entity,'Invalid refund',400)
 if(b.event==='payment.captured'){
@@ -525,6 +569,7 @@ if(path==='/checkout'){
   const e=publicEvent(await get(events,item.event)),bundle=e.category===14&&isPass(e.id)
   check((bundle||e.category>=0&&e.category<4)&&e.state==='open'&&!retiredListing(e),'Registration closed. Refresh the programme.',409)
   check(Number.isSafeInteger(e.fee)&&(e.fee===0||e.fee>=100)&&e.fee===item.fee&&(!bundle||item.revision===e.revision),'Price or pass changed. Refresh the programme.',409)
+  check(!!e.display===display,'The public programme changed. Refresh before booking.',409)
   const team=e.category<=2&&e.format==='Team'
   const ids=item.members||[]
   check(Array.isArray(ids)&&ids.length<=39&&new Set(ids).size===ids.length,'Check the member list.')
@@ -721,6 +766,7 @@ if(path==='/register')check(email===text('email',200).toLowerCase(),'Use your si
 }
 if(path==='/register'){
 const e=publicEvent(await get(events,text('event',36)))
+check(!!e.display===display&&(!e.display||e.state==='open'),'The public programme changed. Refresh before booking.',409)
 const sandbox=!!e.fee&&mode==='test'
 const email=text('email',200).toLowerCase();const regularId=digest(JSON.stringify([e.id,email]))
 const legacy=await maybe(regs,regularId)
@@ -794,23 +840,98 @@ const record=await gateway(()=>readWithBackoff(()=>razor.payments.fetch(payment)
 check(record?.id===payment,'Payment not confirmed',409)
 await capture(r,record)
 return send({status:(await get(regs,r.id)).status})}
+async function checkReports(id){
+ const team=await list(events,[Query.equal('category',[7])])
+ check(!team.some(e=>parseEvent(e).reportsTo===id),'Reassign this leader’s team members first.',409)
+}
 const auth=await authenticateStaff({
  path,body:b,admin,client,token:cookieValue('__Host-gyanith='),record,
  read:id=>maybe(activity,id),check,headers,send
 })
 if('response' in auth)return auth.response
-const {user,role,scope}=auth
+const {user,role,roles,scope}=auth
 const full=role==='admin'
-if(path==='/dashboard' && (role==='finance'||role==='registration')){
+const identity={role,roles,scope}
+const auditFields={email:auth.email,role,action:path.slice(1,55)}
+const audit=(kind,fields)=>record(kind,user.$id,auditSubject({...auditFields,...fields}))
+// Never log a scanned credential, session, password, OTP or raw request body.
+if(['/save','/delete','/save-pass'].includes(path)){
+ if(typeof b.id==='string')auditFields.target=b.id.slice(0,36).replace(/[^a-z0-9._-]/gi,'')
+ if(typeof b.title==='string')auditFields.title=b.title.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,60)
+ if(Number.isInteger(b.category))auditFields.category=b.category
+ if(['draft','open','closed','archive'].includes(b.state))auditFields.state=b.state
+}
+async function historyPage(after){
+ const kinds=[...securityKinds,'entry','cash','save','delete','refund_request','gateway_changed','gateway_request','order_review']
+ const {rows}=await db.listRows({...activity,queries:[Query.equal('kind',kinds),Query.orderDesc('$createdAt'),Query.limit(100),...(after?[Query.cursorAfter(after)]:[])]})
+ return {logs:rows.map(({kind,actor,subject,at})=>({kind,actor,subject:expandAudit(subject),at,severity:severity(kind)})),
+   logNext:rows.length===100?rows.at(-1).$id:null}
+}
+async function pageRows(){
  const cursor=b.after?text('after',36):''
  const page=await db.listRows({...regs,queries:[Query.orderDesc('$createdAt'),Query.limit(100),...(cursor?[Query.cursorAfter(cursor)]:[])]})
- const rows=page.rows.map(row=>deskRow(clean(row),role))
- const next=rows.length===100?page.rows.at(-1).$id:null
- await record('desk_view',user.$id,role)
- return send({role,next,deskRows:rows,events:[],rows:[],logs:[],mode:cash?'cash':checkout})
+ let rows=page.rows.map(clean)
+ const next=rows.length===100?rows.at(-1).id:null
+ if(!rows.length)return {rows,next}
+ if(role!=='registration'){
+  const due=rows.filter(r=>r.status==='pending'&&r.orderid)
+  if(path==='/dashboard'&&due.length){
+   const start=(Math.floor(Date.now()/30000)*3)%due.length
+   await recoverOrders([...due.slice(start),...due.slice(0,start)])
+   // Capturing one combined order changes its linked registrations too.
+   const captured=new Set(due.filter(r=>r.status==='paid').map(r=>'group_'+r.id))
+   for(const row of rows)if(captured.has(row.orderid)&&row.status==='creating')row.status='paid'
+  }
+  const ids=[...new Set(rows.map(r=>r.orderid?.startsWith('group_')?r.orderid.slice(6):r.id))]
+  const ledger=await list(activity,[Query.equal('kind',ledgerKinds),Query.equal('actor',ids)])
+  rows=ledgerRows(rows,ledger)
+ }
+ if(full){
+  const ids=rows.map(r=>r.id)
+  const [entries,groups]=await Promise.all([
+   list(activity,[Query.equal('kind',['entry']),Query.equal('subject',ids)]),
+   list(activity,[Query.equal('kind',['team']),Query.equal('actor',ids)])
+  ])
+  const admitted=new Map(entries.map(x=>[x.subject,x.at])),teams=new Map(groups.map(t=>[t.actor,t.subject]))
+  rows=rows.map(r=>({...r,team:teams.get(r.id)||'',entered:admitted.get(r.id)||''}))
+ }
+ return {rows,next}
 }
+async function handleDesk(){
+ if(path==='/dashboard'&&b.after)auditFields.page='continuation'
+ if(path==='/save'&&Number.isSafeInteger(b.fee))auditFields.paise=b.fee
+ if(path==='/save-pass'&&Number.isSafeInteger(b.fee))auditFields.paise=b.fee
+ if(full&&path==='/staff-access'){
+  const email=text('email',254).toLowerCase()
+  const grant=changeGrant(email,b.roles,check)
+  const id=grantId(email),previous=await maybe(activity,id)
+  check(!previous||previous.kind==='staff_grant','Access conflict',409)
+  const data={kind:'staff_grant',actor:user.$id,at:stamp(),subject:encodeGrant(grant)}
+  await (previous?put:create)(activity,id,data)
+  await audit('access_change',{target:email,before:staffGrant(previous)?.roles||[],after:grant.roles})
+  return send({ok:true})
+ }
+ if(full&&path==='/display-mode'){
+  check(typeof b.enabled==='boolean','Choose on or off.')
+  const old=await maybe(activity,'display_mode')
+  const subject=b.enabled?'on':'off'
+  await (old?put:create)(activity,'display_mode',{kind:'display',actor:user.$id,subject,at:stamp()})
+  await audit('display_changed',{target:subject})
+  return send({ok:true})
+ }
+ if(full&&path==='/history')return send(await historyPage(b.after?text('after',36):''))
+ if(full&&path==='/export-log'){
+  check(Number.isSafeInteger(b.count)&&b.count>=0)
+  auditFields.rows=b.count
+  return send({ok:true})
+ }
+ if(path==='/dashboard' && (role==='finance'||role==='registration')){
+  const {rows,next}=await pageRows()
+  return send({...identity,next,deskRows:rows.map(row=>deskRow(row,role)),events:[],rows:[],logs:[],mode:cash?'cash':checkout})
+ }
 if(scope?.length){
  if(path==='/save'){
+ if(b.id)check(typeof b.id==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,35}$/.test(b.id),'Invalid content reference')
  check(scope.includes(b.category),'Category outside your committee.',403)
  if(b.id)check(scope.includes((await get(events,text('id',36))).category),'Event outside your committee.',403)
  }
@@ -818,13 +939,16 @@ if(scope?.length){
 if(path==='/lookup'||path==='/admit'||path==='/collect'){
 let id=text('id',32)
 check(/^[a-f0-9]{32}$/.test(id),'Invalid reference')
-let r=await get(regs,id).catch(()=>null)
+let r=await maybe(regs,id)
 if(path!=='/collect'){
 if(!r)r=await find(regs,'passcode',id)
 check(r&&(!r.passcode||r.passcode===id),'Pass not found',404)
 id=r.id
 }
 check(r,'Registration not found',404)
+auditFields.target=id
+auditFields.event=r.event
+if(path==='/collect')auditFields.paise=r.fee
 const valid=active(r)
 if(isPass(r.event)&&path!=='/collect'){
  const access=await privileges(r)
@@ -832,6 +956,7 @@ if(isPass(r.event)&&path!=='/collect'){
  check(valid,'Registration is not confirmed',409)
  const target=access.find(e=>e.id===b.event)
  check(target&&target.available,'Select an included event that is available.',403)
+ auditFields.event=target.id
  check(!target.entered,'Already checked in for this event.',409)
  await record('entry',user.$id,id,passEntry(target.id,r.email))
  return send({ok:true,title:target.title})
@@ -847,10 +972,11 @@ const receipt=await db.getRow({...activity,rowId:'cs_'+id}).catch(e=>{if(e.code!
 if(!receipt)await record('cash',user.$id,id,'cs_'+id)
 await put(regs,id,{status:'paid',payment:'cash_'+id})
 return send({ok:true})}
-if(role==='gate'){check(path==='/dashboard','Admin access required',403);return send({gate:true,events:[],rows:[],mode,logs:[]})}
+if(role==='gate'||role==='boarding'){check(path==='/dashboard','Admin access required',403);return send({...identity,gate:true,events:[],rows:[],mode:'off',logs:[]})}
 if(path==='/gateway'){
  check(full,'Admin access required',403)
  const subject=text('mode',4)
+ auditFields.target=subject
  check(subject==='off'||Object.hasOwn(gateways,subject),'This mode needs matching configured Razorpay credentials.')
  const data={kind:'gateway',actor:user.$id,subject,at:new Date().toISOString()}
  await record('gateway_request',user.$id,checkout+' to '+subject)
@@ -858,10 +984,12 @@ if(path==='/gateway'){
  await record('gateway_changed',user.$id,checkout+' to '+subject)
  return send({ok:true})
 }
+if(['/save','/delete'].includes(path))check(!displayRecord(b.id,false),'Sample listings are managed by the public switch.',403)
 if(['/save-pass','/save'].includes(path)&&b.state==='open'&&b.fee)check(b.fee>=100,'Choose Free or enter at least ₹1.')
 if(path==='/save-pass'){
  const slot=text('slot',1);check(/^[123]$/.test(slot),'Choose one of three passes.')
  const id='festival_pass_'+slot
+ auditFields.target=id
  const prev=await maybe(events,id)
  const old=prev&&parseEvent(prev)
  check(!prev||prev.category===14,'Pass ID conflict',409)
@@ -877,7 +1005,7 @@ if(path==='/save-pass'){
  }
  for(const k of includes){
  const item=await maybe(events,k)
- check(item&&item.category<4&&item.state!=='archive','Only current events can be included.')
+ check(item&&!item.display&&item.category<4&&item.state!=='archive','Only current events can be included.')
  if(b.state==='open')check(!retiredListing(item)&&publicEvent(item).state==='open','Open each selected event before selling passes.')
  }
  const data={category:14,title,details:details+'\n@gy:'+JSON.stringify({includes,revision:randomBytes(8).toString('hex')}),venue:'',schedule:'',fee:b.fee,state:b.state}
@@ -886,11 +1014,16 @@ if(path==='/save-pass'){
  await record('save',user.$id,id)
 }else if(path==='/save'){
 check(!b.id||!isPass(b.id),'Use the Passes tab.')
+if(b.id)check(typeof b.id==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,35}$/.test(b.id),'Invalid content reference')
 
 check(Number.isInteger(b.category)&&b.category>=0&&b.category<=13&&![4,5,10].includes(b.category)&&Number.isSafeInteger(b.fee)&&b.fee>=0&&b.fee<=10000000&&['archive','closed','open','draft'].includes(b.state))
 let data={category:b.category,title:text('title'),details:b.category===7&&b.details==null?'':text('details',5000,b.category!==7),venue:text('venue',180,false),schedule:text('schedule',120,false),fee:b.fee,state:b.state}
 check(!data.details.includes('\n@gy:'),'Remove the reserved metadata marker.')
 const metadata={}
+if(b.position!=null&&b.position!==''){
+ check(Number.isInteger(b.position)&&b.position>=0&&b.position<=9999,'Display order must be 0–9999.')
+ metadata.position=b.position
+}
 for(const k of ['start','end','deadline','reveal']){
  if(b[k]){const v=text(k,32);check(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)&&Number.isFinite(Date.parse(v+'+05:30')),'Check time');metadata[k]=v+'+05:30'}
 }
@@ -922,6 +1055,19 @@ if(b.category<=2){
 if(b.category<=2&&b.prize?.trim())metadata.prize=text('prize',40)
 if(b.tier)metadata.tier=text('tier',60)
 if(b.category===7){
+ if(b.level){
+  check(['Coordinator','Head','Subhead','Member'].includes(b.level),'Choose a team level.')
+  metadata.level=b.level
+ }
+ if(b.reportsTo){
+  const lead=text('reportsTo',36)
+  const row=await maybe(events,lead)
+  const senior=row&&parseEvent(row)
+  const rank=['Coordinator','Head','Subhead','Member']
+  check(senior?.category===7&&lead!==b.id&&senior.level&&metadata.level&&rank.indexOf(senior.level)<rank.indexOf(metadata.level)&&
+    (senior.tier||'').toLowerCase()===(metadata.tier||'').toLowerCase(),'Choose a more senior member of the same department.')
+  metadata.reportsTo=lead
+ }
  for(const key of ['publicEmail','teamEmail']){
   if(!b[key])continue
   const email=text(key,160).trim()
@@ -948,29 +1094,34 @@ if(b.category===7){
 }
 if(b.category>=4){data.state=b.state==='draft'?'draft':'closed';data.fee=0}
 if(b.id){
- const old=parseEvent(await get(events,text('id',36)));check(old.state!=='media')
- if(old.asset&&!b.clear&&!b.photo){metadata.asset=old.asset;metadata.parts=old.parts}
+ const old=parseEvent(await get(events,text('id',36)));check(old.state!=='media'&&catalogueCategories.includes(old.category))
+ if(old.category===7&&(b.category!==7||old.level!==metadata.level||old.tier!==metadata.tier))await checkReports(old.id)
+ if(old.asset&&!b.clear&&!b.photo){metadata.asset=old.asset;metadata.parts=old.parts;metadata.thumbnail=old.thumbnail}
  if(old.category!==b.category||['archive','draft'].includes(b.state)){
  for(const p of await list(events,[Query.equal('category',[14])]))check(!parseEvent(p).includes.includes(old.id),'This event belongs to a pass. Close it instead.',409)
 }
 if(old.category!==b.category)check(!await find(regs,'event',old.id),'Registered events cannot change category.')
 }
-let image
-if(b.image){
- image=text('image',77000)
- check(/^UklGR[A-Za-z0-9+/]+=*$/.test(image)&&Buffer.from(image,'base64').toString('ascii',8,12)==='WEBP','Invalid WebP image')
- metadata.asset='img'+randomBytes(10).toString('hex');metadata.parts=Math.ceil(image.length/4900)
+if(req.upload||b.image){
+ const bytes=req.upload||Buffer.from(text('image',77000),'base64')
  delete metadata.photo
-
+ delete metadata.parts
+ check(data.details.length+JSON.stringify(metadata).length<4900,'Shorten the description before uploading.')
+ Object.assign(metadata,await storePhoto(admin,bytes,b.category===7))
 }
 if(Object.keys(metadata).length)data.details+='\n@gy:'+JSON.stringify(metadata)
 check(data.details.length<=5000,'Shorten the description to leave room for settings.')
-if(image){ for(let i=0;i<metadata.parts;i+=4)await Promise.all(Array.from({length:Math.min(4,metadata.parts-i)},(_,j)=>create(events,metadata.asset+'_'+(i+j),{category:90,title:'Image',state:'media',fee:0,venue:'',schedule:'',details:image.slice((i+j)*4900,(i+j+1)*4900)})))}
 if(b.id)await put(events,text('id',36),data)
 else {b.id=ID.unique();await create(events,b.id,data)}
+auditFields.target=b.id
 await record('save',user.$id,b.id)
 }else if(path==='/delete'){
 let id=text('id',36)
+check(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,35}$/.test(id),'Invalid content reference')
+const deleted=await get(events,id)
+check(catalogueCategories.includes(deleted.category),'Only programme entries can be deleted.')
+if(deleted.category===7)await checkReports(id)
+auditFields.title=deleted.title.slice(0,60)
 check(!isPass(id),'Manage festival passes in Passes.')
 for(const p of await list(events,[Query.equal('category',[14])]))check(!parseEvent(p).includes.includes(id),'Remove this event from its pass first.',409)
 check(!await find(regs,'event',id),'Close or hide events with registrations.')
@@ -978,32 +1129,28 @@ await db.deleteRow({...events,rowId:id})
 await record('delete',user.$id,id)
 }else check(path==='/dashboard')
 if(!full){
- const entries=await list(events,[Query.equal('category',catalogueCategories),Query.equal('state',['open','closed','draft','archive'])])
- return send({scope,mode,events:entries.filter(e=>scope.includes(e.category)).map(parseEvent),rows:[],logs:[]})
+ const entries=await list(events,[Query.equal('category',scope),Query.equal('state',['open','closed','draft','archive'])])
+ return send({...identity,mode:'off',events:entries.filter(e=>scope.includes(e.category)).map(parseEvent).sort((a,b)=>(a.position??10000)-(b.position??10000)),rows:[],logs:[]})
 }
-const paged=path==='/dashboard'
-const after=paged&&b.after?text('after',36):''
-const chunk=async()=>{const result=await db.listRows({...regs,queries:[Query.orderDesc('$createdAt'),Query.limit(100),...(after?[Query.cursorAfter(after)]:[])]});return result.rows.map(clean)}
-const [entries,rows]=await Promise.all([after?[]:list(events,[Query.equal('category',catalogueCategories),Query.equal('state',['open','draft','closed','archive']),Query.orderDesc('$createdAt')]),paged?chunk():list(regs,[Query.orderDesc('$createdAt')])])
-const next=paged&&rows.length===100?rows.at(-1).id:null
-if(after)return send({rows,next})
-if(path==='/dashboard'){
- const due=rows.filter(r=>r.status==='pending'&&r.orderid)
- const start=due.length?(Math.floor(Date.now()/30000)*3)%due.length:0
- await recoverOrders([...due.slice(start),...due.slice(0,start)])
-}
-const logs=await list(activity,[Query.equal('kind',['entry','cash','save','delete','refund_request','gateway_changed','gateway_request','order_review']),Query.orderDesc('$createdAt')])
-const security=await db.listRows({...activity,queries:[Query.equal('kind',securityKinds),Query.orderDesc('$createdAt'),Query.limit(100)]})
-const audit=[...logs,...security.rows.map(clean)].map(({kind,actor,subject,at})=>({
- kind,actor,subject,at,severity:severity(kind)
-})).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))
-const refunds=new Set(logs.filter(x=>x.kind==='refund_request').map(x=>x.actor))
-const admitted=new Map(logs.filter(x=>x.kind==='entry').map(x=>[x.subject,x.at]))
-const teams=new Map((await list(activity,[Query.equal('kind',['team'])])).map(t=>[t.actor,t.subject]))
-const waiting=await list(activity,[Query.equal('kind',['wait']),Query.orderAsc('$createdAt')])
+if(path==='/dashboard'&&b.after)return send({...identity,...await pageRows()})
+const [entries,page,history,staff,waiting]=await Promise.all([
+ list(events,[Query.equal('category',catalogueCategories),Query.equal('state',['open','draft','closed','archive']),Query.orderDesc('$createdAt')]),
+ pageRows(),historyPage(),list(activity,[Query.equal('kind',['staff_grant'])]),
+ list(activity,[Query.equal('kind',['wait']),Query.orderAsc('$createdAt')])
+])
 const queue=waiting.map(x=>({event:x.subject,at:x.at,code:x.id.slice(-8)}))
-const configured=Object.keys(gateways)
-return send({next,teamIndex:next?[...teams]:undefined,queue,events:entries.map(parseEvent),rows:rows.map(r=>({...r,refundRequested:refunds.has(r.id),team:teams.get(r.id)||'',entered:admitted.get(r.id)||''})),configured,mode:cash?'cash':checkout,logs:audit})
+const grants=staff.map(staffGrant).filter(Boolean).map(({email,roles})=>({email,roles}))
+return send({...identity,...page,...history,display,grants,queue,events:entries.map(parseEvent).sort((a,b)=>(a.position??10000)-(b.position??10000)),configured:Object.keys(gateways),mode:cash?'cash':checkout})
+}
+if(!['/dashboard','/history','/lookup'].includes(path))await audit('staff_request',{})
+try{
+ const result=await handleDesk()
+ await audit('staff_action',{})
+ return result
+}catch(err){
+ await audit('staff_error',{status:err.code||500}).catch(()=>error('Staff audit unavailable'))
+ throw err
+}
 }catch(e){
 if(!e.msg)error('Request failed '+(e.type||'unknown'))
 return send({error:e.msg||'Request failed. Please retry.'},e.msg?e.code:500)}

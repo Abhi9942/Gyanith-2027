@@ -78,6 +78,6 @@ export default function Page(){
  <div id="certificate"/>
  <dialog id="modal" aria-labelledby="title"/>
  <div id="toast" role="status"/>
- <Runtime scripts={[{src:"/login-0.js?v=about28",module:false,defer:false}]}/>
+ <Runtime scripts={[{src:"/login-0.js?v=ops31",module:false,defer:false}]}/>
  </>
 }

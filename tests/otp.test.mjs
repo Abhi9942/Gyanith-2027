@@ -1,4 +1,5 @@
-import {proofId} from '../server/staff.mjs'
+import {staffFixture} from './staff-fixture.mjs'
+import {ownerEmail} from '../server/staff.mjs'
 import assert from 'node:assert/strict'
 import {TablesDB,Account} from 'node-appwrite'
 Object.assign(process.env,{ENABLE_GATEWAY:'yes',ALLOW_LIVE:'yes',UPI_ORDER_BUDGET_PAISE:'2000',RAZORPAY_TEST_KEY_ID:'rzp_test_stub',RAZORPAY_TEST_KEY_SECRET:'stub',RAZORPAY_LIVE_KEY_ID:'rzp_live_stub',RAZORPAY_LIVE_KEY_SECRET:'stub',RAZORPAY_WEBHOOK_SECRET:'stub'})
@@ -12,7 +13,7 @@ TablesDB.prototype.createRow=async({tableId,rowId,data})=>{
  rows[tableId].set(rowId,{$id:rowId,...data})
 }
 let actor='admin'
-Account.prototype.get=async()=>({$id:actor,email:'test@example.org',emailVerification:true})
+Account.prototype.get=async function(){return {$id:actor,email:this.client.config.session==='stub'?(actor==='admin'?ownerEmail:actor+'@example.org'):'test@example.org',emailVerification:true}}
 Account.prototype.createEmailToken=async()=>({$id:'otp'})
 Account.prototype.createSession=async()=>({secret:'test'})
 TablesDB.prototype.updateRow=async({tableId,rowId,data})=>Object.assign(rows[tableId].get(rowId),data)
@@ -25,10 +26,9 @@ async function call(path,data,cookie=''){
 assert.equal((await call('/dashboard',{})).status,401)
 const cookie='__Host-gyanith=stub'
 // Model previously completed MFA for the identities used in this fixture.
-for(const id of ['admin','gate','organiser','additional-organiser']){
- const key=proofId(id,'stub')
- rows.activity.set(key,{$id:key,kind:'staff_login',actor:id,subject:'password + email',at:new Date().toISOString()})
-}
+staffFixture(rows.activity,'admin')
+staffFixture(rows.activity,'gate',['gate'])
+staffFixture(rows.activity,'organiser',['support'])
 assert.equal((await call('/save',{category:1,title:'Demo',details:'Test',schedule:'',venue:'',fee:0,state:'open'},cookie)).status,200)
 let event=(await call('/api/events')).body.events[0].id
 assert.equal((await call('/api/events')).body.mode,'off')

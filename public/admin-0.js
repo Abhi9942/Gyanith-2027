@@ -75,19 +75,103 @@ observer.observe(surface)
 
 
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=n=>'₹'+(n/100).toLocaleString('en-IN'),types=['Competition','Workshop','Gaming & strategy','Proshow',,,'Sponsor','Organising team','FAQ','Contact',,'Festival dates','Accommodation','Campus landmark']
-let data,visible=[],editing
+let data,visible=[],editing,selectedDesk
 async function api(path,body={}){
-let res=await fetch('/'+path,{signal:AbortSignal.timeout(30000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),o=await res.json()
+if(selectedDesk)body.desk=selectedDesk
+const file=body.upload
+delete body.upload
+let payload=JSON.stringify(body)
+if(file){
+ const form=new FormData()
+ form.set('file',file)
+ form.set('fields',payload)
+ payload=form
+}
+const res=await fetch('/'+path,{signal:AbortSignal.timeout(file?90000:30000),method:'POST',headers:file?{}:{'Content-Type':'application/json'},body:payload})
+const o=await res.json()
 if(res.status===401&&!['login','staff-mfa','confirm','email-code'].includes(path)){if(data){location.reload();return}
 $('dialog').close();$('main').hidden=true;$('#out').hidden=true;$('#login').hidden=false;return}
 if(!res.ok)throw Error(o.error)
-if((path==='save'||path==='delete')&&'BroadcastChannel' in window){
+if((path==='save'||path==='delete'||path==='display-mode'||path==='save-pass')&&'BroadcastChannel' in window){
  try{const updates=new BroadcastChannel('gyanith-catalogue');updates.postMessage('refresh');updates.close()}catch{}
 }
 return o}
 function fail(e){$( $('dialog').open?'.warn':'#error').textContent=e.message}
 function options(id,items,label){let el=$(id),v=el.value;el.innerHTML='<option value="">All '+label+'</option>'+items.map(([id,n])=>'<option value="'+esc(id)+'">'+esc(n)+'</option>').join('');el.value=v;if(el.selectedIndex<0)el.selectedIndex=0}
-const norm=r=>r.college.toLowerCase()
+const norm=r=>(r.college||'Unknown').trim().replace(/\s+/g,' ').toLowerCase()
+const unique=values=>[...new Set(values.filter(Boolean))].sort().map(v=>[v,v])
+const colleges=rows=>[...new Map(rows.map(r=>[norm(r),r.college||'Unknown'])).entries()].sort()
+const deskNames={finance:'Finance · ledger & cash',registration:'Registration · roster only',boarding:'Boarding pass · verify only',gate:'Gate · verify & admit',accommodation:'Accommodation notices',team:'Team directory',programme:'Events & pro shows',sponsors:'Sponsors',support:'Contacts & FAQ',map:'Campus landmarks'}
+const accessForm=$('#accessForm')
+$('#roleList').innerHTML=Object.entries(deskNames).map(([key,label])=>'<label><input type="checkbox" name="role" value="'+key+'">'+esc(label)+'</label>').join('')
+async function setAccess(email,roles){
+ const question=roles.length?'Set access for '+email+' to '+roles.map(k=>deskNames[k]).join(', ')+'?':'Revoke all access for '+email+'?'
+ if(!confirm(question))return
+ try{await api('staff-access',{email,roles});accessForm.reset();await reload()}catch(e){fail(e)}
+}
+accessForm.onsubmit=async e=>{
+ e.preventDefault()
+ const form=new FormData(accessForm),roles=form.getAll('role')
+ if(!roles.length)return fail(Error('Choose at least one desk. Use Revoke to remove access.'))
+ const button=accessForm.querySelector('button')
+ button.disabled=true
+ try{await setAccess(form.get('staffEmail').trim(),roles)}finally{button.disabled=false}
+}
+function tools(d){
+ const owner=d.role==='admin',switcher=$('#switchDesk')
+ $('#ownerTools').hidden=!owner
+ document.body.classList.toggle('owner',owner)
+ switcher.hidden=d.roles.length<2
+ switcher.replaceChildren(...d.roles.map(k=>new Option(deskNames[k]||'Owner',k)))
+ switcher.value=d.role
+ switcher.onchange=()=>{
+  stop();ref.value='';ref.oninput()
+  selectedDesk=switcher.value
+  $('main').hidden=true
+  reload()
+ }
+ $('#scanTitle').textContent=d.role==='boarding'?'Boarding pass verification':'Gate check-in'
+ if(!owner)return
+ const mode=$('#displayMode')
+ mode.textContent='Public ₹1 demo · '+(d.display?'On':'Off')
+ mode.setAttribute('aria-pressed',String(d.display))
+ $('#displayNote').textContent=d.display?'Everyone sees the sample programme. Checkout mode · '+d.mode:'Normal programme visible'
+ mode.onclick=async()=>{
+  if(!confirm(d.display?'Restore normal listings for everyone? Existing bookings and payments will remain.':'Replace the public catalogue with ₹1 demo listings for everyone? Live checkout takes real money. Gateway mode · '+d.mode))return
+  mode.disabled=true
+  try{await api('display-mode',{enabled:!d.display});await reload()}catch(e){fail(e)}finally{mode.disabled=false}
+ }
+ $('#accessTitle').textContent='Staff access · '+d.grants.length
+ $('#grants').replaceChildren(...d.grants.map(({email,roles})=>{
+  const row=document.createElement('div');row.className='item'
+  row.innerHTML='<div>'+esc(email)+'<em>'+esc(roles.map(k=>deskNames[k]).join(' / '))+'</em></div><div class="flex"><button>Edit</button><button>Revoke</button></div>'
+  const [edit,revoke]=row.querySelectorAll('button')
+  edit.onclick=()=>{
+   accessForm.elements.staffEmail.value=email
+   for(const box of accessForm.querySelectorAll('[name=role]'))box.checked=roles.includes(box.value)
+   accessForm.elements.staffEmail.focus()
+  }
+  revoke.onclick=()=>setAccess(email,[])
+  return row
+ }))
+}
+function totals(host,rows,extra=[]){
+ if(data.next){host.replaceChildren();return}
+ let gross=0,refund=0,pending=0,failed=0,test=0,review=0,attempts=0
+ for(const r of rows){
+  if(r.linked)continue
+  if(r.mode==='test'){test+=r.net||0;continue}
+  if(!['live','cash'].includes(r.mode))continue
+  gross+=(r.net||0)+(r.refunded||0);refund+=r.refunded||0
+  if(r.status==='pending')pending+=r.fee
+  if(r.status==='failed')failed+=r.fee
+  if(r.status==='review'||r.refundState==='Refund failed')review++
+  attempts+=r.failures?.length||0
+ }
+ const cells=[['Net received',money(gross-refund)],['Gross received',money(gross)],['Refunded',money(refund)],['Pending',money(pending)],['Failed orders',money(failed)],['Failed attempts',attempts],['Needs review',review],['Test net',money(test)],...extra]
+ host.innerHTML=cells.map(([k,v],i)=>'<div class="'+(i?'':'net')+'">'+k+'<b>'+v+'</b></div>').join('')
+}
+
 function passEditor(){
  const holder=$('#plans')
  holder.replaceChildren()
@@ -113,7 +197,7 @@ function passEditor(){
  try{
  const next=await api('save-pass',b);if(!next)return
  const drafts=Array.from(holder.querySelectorAll('form')).filter(form=>form!==f)
- render(next);showPasses()
+ render(next);showPasses();if(data.next)void completePages(data,++dashboardRequest)
  const forms=Array.from(holder.querySelectorAll('form'))
  forms.filter((_,i)=>i!==Number(slot)-1).forEach((form,i)=>form.replaceWith(drafts[i]))
  forms[slot-1].querySelector('output').textContent='Saved · '+b.state
@@ -130,33 +214,57 @@ function showPasses(){
 }
 $('#bundles').onclick=showPasses
 function showActivity(logs){
- const failed=logs.filter(x=>['login_failed','mfa_failed','login_limit','mfa_limit'].includes(x.kind))
- const recent=failed.filter(x=>Date.parse(x.at)>Date.now()-3600000)
- $('#activitySummary').textContent='Staff activity · '+recent.length+' recent sign-in alerts in the last hour'
  const draw=()=>{
-  const level=$('#severity').value
-  const selected=logs.filter(x=>!level||x.severity===level)
-  $('#history').innerHTML='<p>Includes the latest 100 security events. Refresh to update.</p>'+selected.map(x=>
-   '<p><strong class="level-'+esc(x.severity)+'">'+esc(x.severity.toUpperCase())+'</strong> · '+
-   esc(new Date(x.at).toLocaleString('en-IN'))+' · '+esc(x.kind.replaceAll('_',' '))+
-   ' · '+esc(x.subject)+' · '+esc(x.actor)+'</p>').join('')
+  const level=$('#severity').value,term=$('#auditSearch').value.toLowerCase().trim()
+  const selected=logs.filter(x=>(!level||x.severity===level)&&[x.kind,x.actor,x.subject,x.at].join(' ').toLowerCase().includes(term))
+  $('#activitySummary').textContent='Staff activity · '+selected.length+' matching records loaded'
+  $('#history').innerHTML=selected.map(x=>{
+   let detail=x.subject
+   if(detail?.startsWith('{'))try{
+    const entry=JSON.parse(detail)
+    const {email,role,action,paise,...fields}=entry
+    detail=[email,role,action,paise==null?'':money(paise),...Object.entries(fields).map(([key,v])=>key+' '+(Array.isArray(v)?v.join(', ')||'none':v))].filter(Boolean).join(' · ')
+   }catch{}
+   return '<p><strong class="level-'+esc(x.severity)+'">'+esc(({staff_action:'Completed',staff_error:'Failed',staff_request:'Started'})[x.kind]||x.kind.replaceAll('_',' '))+'</strong> · '+
+    esc(new Date(x.at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}))+' IST · '+esc(x.actor)+'<br>'+esc(detail)+'</p>'
+  }).join('')||'<p>No matches in loaded history.</p>'
  }
- $('#severity').onchange=draw
+ const more=$('#olderLogs')
+ more.hidden=!data.logNext
+ more.onclick=async()=>{
+  const d=data
+  more.disabled=true
+  try{
+   const page=await api('history',{after:d.logNext})
+   if(data!==d)return
+   logs.push(...page.logs);d.logNext=page.logNext;more.hidden=!page.logNext;draw()
+  }catch(e){fail(e)}finally{more.disabled=false}
+ }
+ $('#severity').onchange=$('#auditSearch').oninput=draw
  draw()
 }
 function showDesk(d){
  const finance=d.role==='finance'
- for(const id of ['reg','cat','add','people','bundles','catalog','passPanel'])$('#'+id).hidden=true
- $('#gateBox').hidden=finance
- $('#gateway').textContent=finance?'Finance':'Registration'
+ for(const id of ['reg','cat','add','people','bundles','catalog','passPanel','gateBox'])$('#'+id).hidden=true
+ $('#gateway').textContent=deskNames[d.role]
  $('#deskInfo').replaceChildren()
  $('#deskTitle').textContent=finance?'Payment ledger':'Registration list'
  $('#cashReceipt').hidden=!finance||d.mode!=='cash'
- const columns=finance?['name','title','status','mode','fee','payment','order']:['name','college','title','confirmed']
+ $('#deskTotals').hidden=$('#deskMode').hidden=$('#deskRefund').hidden=!finance
+ const columns=finance?['name','college','title','status','mode','fee','refunded','net','refundState','failures','reference','payment','order']:['name','college','title','confirmed']
+ const all=d.deskRows
+ options('#deskCollege',colleges(all),'colleges')
+ options('#deskEvent',unique(all.map(r=>r.title)),'events')
+ options('#deskMode',unique(all.map(r=>r.mode)),'modes')
+ options('#deskRefund',unique(all.map(r=>r.refundState)),'refund states')
+ const status=r=>finance?r.status:r.confirmed?'Confirmed':'Unconfirmed'
+ options('#deskStatus',unique(all.map(status)),'statuses')
  const draw=(page=0)=>{
   const term=$('#deskSearch').value.trim().toLowerCase()
-  const rows=d.deskRows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(term))
-  const cell=(r,k)=>k==='fee'?money(r.fee):k==='confirmed'?(r.confirmed?'Yes':'No'):esc(r[k])
+  const match=(id,value)=>!$('#desk'+id).value||$('#desk'+id).value===value
+  const rows=all.filter(r=>match('College',norm(r))&&match('Event',r.title)&&match('Status',status(r))&&match('Mode',r.mode)&&match('Refund',r.refundState)&&(!term||Object.values(r).join(' ').toLowerCase().includes(term)))
+  if(finance)totals($('#deskTotals'),rows)
+  const cell=(r,k)=>['fee','net','refunded'].includes(k)?money(r[k]):k==='confirmed'?(r.confirmed?'Yes':'No'):k==='status'&&r.linked?'Linked · '+esc(r.status):esc(r[k])
   const holder=$('#deskRows')
   holder.innerHTML='<p>'+rows.length+' bookings · Page '+(page+1)+'</p><table><tr>'+
    columns.map(k=>'<th>'+k.toUpperCase()+'</th>').join('')+'</tr>'+
@@ -167,7 +275,7 @@ function showDesk(d){
    btn.textContent=label;btn.onclick=()=>draw(n);holder.append(btn)
   }
  }
- $('#deskSearch').oninput=()=>draw()
+ for(const el of document.querySelectorAll('#staffDesk select,#deskSearch'))el.oninput=()=>draw()
  draw()
 }
 $('#cashReceipt').onsubmit=async e=>{
@@ -189,13 +297,18 @@ function render(d){
 
 if(!d)return
 data=d
+tools(d)
+$('#progress').textContent=d.next?'Partial results · '+(d.deskRows||d.rows).length+' loaded. Totals and filters are incomplete.':
+ (d.role==='admin'||d.role==='finance'?'All rows loaded · Totals use the payer’s college and first item per order. Net excludes refunds and test payments.':'')
 const more=$('#loadMoreRows')
+more.disabled=false
 more.hidden=!d.next
 more.textContent='Load 100 more · '+(d.deskRows||d.rows).length+' loaded'
 $('#csv').disabled=!!d.next
 $('#csv').title=d.next?'Load all registrations before exporting':''
 $('#staffDesk').hidden=!d.deskRows
 if(d.deskRows){
+ $('#gatewaySettings').hidden=true
  $('#error').textContent='';$('#login').hidden=true;$('main').hidden=$('#out').hidden=false
  showDesk(d);return
 }
@@ -205,21 +318,25 @@ $('#catalog').hidden=!d.scope
 $('#gateBox').hidden=!!d.scope
 const desk=$('#deskInfo')
 desk.replaceChildren()
+for(const option of $('#editor select[name=category]').options)option.disabled=false
 if(d.scope){
  $('#reg').hidden=$('#people').hidden=true
  const choices=[...$('#editor select[name=category]').options]
  for(const option of choices)option.disabled=!d.scope.includes(+option.value)
  desk.innerHTML='<p>Committee access · '+d.scope.map(c=>esc(types[c])).join(' / ')+'</p>'
 }else if(!d.gate){
- const wait=d.queue||[],refunds=d.rows.filter(r=>r.refundRequested&&r.status==='paid')
+ const wait=d.queue||[],refunds=d.rows.filter(r=>!r.linked&&(r.refundRequested&&r.status==='paid'||r.refundState==='Refund failed'||r.status==='review'))
  desk.innerHTML='<details class="box"><summary>Operations · '+wait.length+' waiting · '+refunds.length+' refund requests</summary><h3>Waiting list</h3><p>Oldest first. Increasing capacity reopens registration. Joining the list does not reserve a place.</p>'+wait.map(w=>'<p>'+esc(d.events.find(e=>e.id===w.event)?.title||w.event)+' · '+esc(w.code)+' · '+esc(new Date(w.at).toLocaleString())+'</p>').join('')+'<h3>Payments for review</h3><p>Verify each request with finance before processing in the payment provider. Status updates after a verified refund webhook.</p>'+refunds.map(r=>'<p>'+esc(r.title)+' · '+esc(r.name)+' · '+money(r.fee)+' · '+esc(r.mode)+' · '+esc(r.payment)+'</p>').join('')+'</details>'
 }
 showActivity(d.logs)
 $('#error').textContent='';$('#login').hidden=true;$('main').hidden=$('#out').hidden=false
-$('#gateway').textContent='Razorpay · '+d.mode.toUpperCase()
+$('#gateway').textContent=d.configured?'Razorpay · '+d.mode.toUpperCase():deskNames[d.role]
+const payments=$('#gatewaySettings')
+payments.hidden=!d.configured
+payments.querySelector('div').replaceChildren()
 if(d.configured){
  const missing=['test','live'].filter(m=>!d.configured.includes(m))
- if(missing.length)$('#gateway').append(' · Unavailable: '+missing.join(', ')+' · ')
+ if(missing.length)payments.querySelector('div').append('Unavailable · '+missing.join(', ')+' ')
 }
 if(d.configured)for(const value of ['off','test','live']){
  const button=document.createElement('button')
@@ -227,30 +344,45 @@ if(d.configured)for(const value of ['off','test','live']){
  button.disabled=value===d.mode||value!=='off'&&!d.configured.includes(value)
  if(button.disabled&&value!==d.mode)button.title='Matching gateway keys required'
  button.onclick=async()=>{if(confirm(value==='live'?'Enable real Razorpay payments for new bookings?':'Switch Razorpay to '+value+'?'))try{await api('gateway',{mode:value});await reload()}catch(e){fail(e)}}
- $('#gateway').append(' ',button)
+ payments.querySelector('div').append(' ',button)
 }
 if(d.configured){
- const stale=d.rows.filter(r=>r.mode==='live'&&['creating','pending'].includes(r.status)&&Date.parse(r.created)<Date.now()-30*60000)
+ const stale=d.rows.filter(r=>r.mode==='live'&&['creating','pending','failed'].includes(r.status)&&!r.linked&&Date.parse(r.created)<Date.now()-30*60000)
  const note=document.createElement('p')
  note.textContent='Live order cutoff · 21 Mar 2027, 00:00 IST. '+stale.length+' live orders over 30 minutes old need review. Check Razorpay before releasing any seats.'
- $('#gateway').append(note)
+ payments.querySelector('div').append(note)
 }
-options('#college',[...new Map(d.rows.map(r=>[norm(r),r.college])).entries()].sort(),'colleges')
-options('#event',[...d.events,...d.passPlans].map(e=>[e.id,e.title]),'events')
-$('#categoryFilter').innerHTML='<option value="">All categories</option>'+types.map((t,i)=>'<option value="'+i+'">'+t+'</option>').join('')
+options('#college',colleges(d.rows),'colleges')
+options('#paymentMode',unique(d.rows.map(r=>r.mode)),'modes')
+options('#refundFilter',unique(d.rows.map(r=>r.refundState)),'refund states')
+options('#event',[...new Map([...d.events,...d.passPlans].map(e=>[e.id,e.title]).concat(d.rows.map(r=>[r.event,r.title])))],'events')
+const category=$('#categoryFilter').value
+$('#categoryFilter').innerHTML='<option value="">All categories</option>'+types.map((t,i)=>d.scope&&!d.scope.includes(i)?'':'<option value="'+i+'">'+t+'</option>').join('')
 $('#categoryFilter').onchange=()=>document.querySelectorAll('#items .item').forEach((el,i)=>el.hidden=$('#categoryFilter').value!==''&&d.events[i].category!==+$('#categoryFilter').value)
-$('#items').innerHTML=d.events.map(e=>'<div class="item"><div>'+esc(e.title)+'<em>'+types[e.category]+' · '+(e.category>=4&&e.state==='closed'?'Published':e.state)+(e.category<4?' · '+money(e.fee)+' · '+esc(e.schedule)+' · '+d.rows.filter(r=>r.event===e.id).length+' registrations'+(e.limit?' / '+e.limit+' seats':''):'')+'</em></div><button data-edit="'+e.id+'">Edit</button></div>').join('')
+const counts=new Map()
+for(const row of d.rows)counts.set(row.event,(counts.get(row.event)||0)+1)
+$('#items').innerHTML=d.events.map(e=>'<div class="item"><div>'+esc(e.title)+'<em>'+types[e.category]+(e.position!=null?' · #'+e.position:'')+(e.category===7?' · '+esc([e.tier,e.level,e.role].filter(Boolean).join(' / ')):'')+' · '+(e.category>=4&&e.state==='closed'?'Published':e.state)+(e.category<4?' · '+money(e.fee)+' · '+esc(e.schedule)+' · '+(counts.get(e.id)||0)+' registrations'+(e.limit?' / '+e.limit+' seats':''):'')+'</em></div><button data-edit="'+e.id+'">Edit</button></div>').join('')
+$('#categoryFilter').value=category
+if($('#categoryFilter').selectedIndex<0)$('#categoryFilter').selectedIndex=0
+$('#categoryFilter').onchange()
 document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(data.events.find(e=>e.id==b.dataset.edit)))
 filter()}
 function filter(page=0){
 if(!Number.isInteger(page))page=0
 let get=k=>$('#'+k).value
-visible=data.rows.filter(r=>(!get('college')||norm(r)===get('college'))&&(!get('event')||r.event==get('event'))&&(!get('status')||r.status===get('status'))&&Object.values(r).join(' ').toLowerCase().includes(get('search').trim().toLowerCase()))
-let groups=new Map(),live=0,confirmed=0,test=0
-for(let r of visible){let g=groups.get(norm(r))||{name:r.college,n:0,total:0,ok:0};g.n++;if(r.status==='free'||r.status==='paid'&&['live','cash'].includes(r.mode)){confirmed++;g.ok++;live+=r.fee;g.total+=r.fee}if(r.status==='paid'&&r.mode==='test')test+=r.fee;groups.set(norm(r),g)}
-$('.stats').innerHTML=[['Entries',visible.length],['Checked in',visible.filter(r=>r.entered).length],['Confirmed',confirmed],['Colleges',groups.size],['Received',money(live)],['Test paid',money(test)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
-$('#summary').innerHTML='<details><summary>College breakdown ('+groups.size+')</summary><table><tr><th>College</th><th>Entries</th><th>Confirmed</th><th>Received</th></tr>'+[...groups.values()].sort((a,b)=>b.n-a.n).map(g=>'<tr><td>'+esc(g.name)+'</td><td>'+g.n+'</td><td>'+g.ok+'</td><td>'+money(g.total)+'</td></tr>').join('')+'</table></details>'
-$('#records').innerHTML=visible.length?'<table><tr><th>Participant</th><th>College</th><th>Event</th><th>Status</th><th>Fee</th><th>Paid</th><th>Payment / order</th><th>Desk / gate</th><th>Registration</th></tr>'+visible.slice(page*50,page*50+50).map(r=>'<tr><td>'+esc(r.name)+'<em>'+esc(r.email)+' · '+esc(r.phone)+'</em></td><td>'+esc(r.college)+'</td><td>'+esc(r.title)+'</td><td class="'+r.status+'">'+r.status+' · '+r.mode+'</td><td>'+money(r.fee)+'</td><td>'+money(r.status==='paid'?r.fee:0)+'</td><td>'+esc(r.payment)+'<em>'+esc(r.orderid)+'</em></td><td>'+(r.entered?'Checked in':r.mode==='cash'&&r.status==='pending'&&data.mode==='cash'?'<button data-cash="'+r.id+'">Collect cash</button>':'—')+'</td><td>'+(r.passcode||r.id)+'<em>'+new Date(r.created).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST</em></td></tr>').join('')+'</table>':'No registrations match this view.'
+const term=get('search').trim().toLowerCase()
+visible=data.rows.filter(r=>(!get('paymentMode')||r.mode===get('paymentMode'))&&(!get('refundFilter')||r.refundState===get('refundFilter'))&&(!get('college')||norm(r)===get('college'))&&(!get('event')||r.event==get('event'))&&(!get('status')||r.status===get('status'))&&(!term||Object.values(r).join(' ').toLowerCase().includes(term)))
+let groups=new Map(),confirmed=0
+for(const r of visible){
+ const g=groups.get(norm(r))||{name:r.college,n:0,total:0,ok:0}
+ g.n++
+ if(r.status==='free'||r.status==='paid'&&['live','cash'].includes(r.mode)){confirmed++;g.ok++}
+ if(['live','cash'].includes(r.mode))g.total+=r.net||0
+ groups.set(norm(r),g)
+}
+totals($('#people .stats'),visible,[['Entries',visible.length],['Checked in',visible.filter(r=>r.entered).length],['Confirmed',confirmed],['Colleges',groups.size]])
+$('#summary').innerHTML='<details><summary>College breakdown ('+groups.size+')</summary><table><tr><th>College</th><th>Entries</th><th>Confirmed</th><th>Net received</th></tr>'+[...groups.values()].sort((a,b)=>b.n-a.n).map(g=>'<tr><td>'+esc(g.name)+'</td><td>'+g.n+'</td><td>'+g.ok+'</td><td>'+money(g.total)+'</td></tr>').join('')+'</table></details>'
+$('#records').innerHTML=visible.length?'<table><tr><th>Participant</th><th>College</th><th>Event</th><th>Status</th><th>Order</th><th>Refund</th><th>Net</th><th>Payment / order</th><th>Desk / gate</th><th>Registration</th></tr>'+visible.slice(page*50,page*50+50).map(r=>'<tr><td>'+esc(r.name)+'<em>'+esc(r.email)+' · '+esc(r.phone)+'</em></td><td>'+esc(r.college)+'</td><td>'+esc(r.title)+'</td><td class="'+esc(r.status)+'">'+esc((r.linked?'Linked · ':'')+r.status+' · '+r.mode)+'<em>'+esc(r.failures?.join(', '))+'</em></td><td>'+money(r.fee)+'</td><td>'+money(r.refunded)+'<em>'+esc(r.refundState)+'</em></td><td>'+money(r.net)+'</td><td>'+esc(r.payment)+'<em>'+esc(r.orderid)+'</em></td><td>'+(r.entered?'Checked in':r.mode==='cash'&&r.status==='pending'&&data.mode==='cash'?'<button data-cash="'+r.id+'">Collect cash</button>':'—')+'</td><td>'+(r.passcode||r.id)+'<em>'+new Date(r.created).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST</em></td></tr>').join('')+'</table>':'No registrations match this view.'
 if(visible.length>50){
  const pager=document.createElement('div')
  for(const [label,next] of [['Previous',page-1],['Next',page+1]]){
@@ -259,11 +391,13 @@ if(visible.length>50){
  pager.prepend('Page '+(page+1)+' of '+Math.ceil(visible.length/50)+' · ');$('#records').prepend(pager)
 }
 }
-$('#csv').onclick=()=>{if(!visible.length)return
-let records=visible.map(({fee,passcode,...r})=>({...r,fee_INR:fee/100,paid_INR:r.status==='paid'?fee/100:0}))
+$('#csv').onclick=async()=>{if(!visible.length||data.next)return
+const snapshot=visible
+try{if(!await api('export-log',{count:snapshot.length}))return}catch(e){fail(e);return}
+let records=snapshot.map(({fee,passcode,net,refunded,...r})=>({...r,order_INR:fee/100,refunded_INR:refunded/100,net_INR:net/100}))
 let keys=[...new Set(records.flatMap(Object.keys))];let csv=[keys,...records.map(r=>keys.map(k=>r[k]))].map(row=>row.map(x=>'"'+String(x??'').replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')
 let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download='gyanith.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-for(let id of ['search','college','event','status'])$('#'+id).oninput=filter
+for(let id of ['search','college','event','status','paymentMode','refundFilter'])$('#'+id).oninput=filter
 function tab(cat){$('#passPanel').hidden=true;$('#people').hidden=cat;$('#catalog').hidden=!cat}
 $('#reg').onclick=()=>tab(false);$('#cat').onclick=()=>tab(true)
 function unpackShow(e){
@@ -297,31 +431,29 @@ function showFields(){
  $('#editor small').textContent=content?'SITE CONTENT':'PROGRAMME'
  $('#editor .hot').textContent=c===7?'Save member':content?'Save content':'Save event'
 }
-async function resizePhoto(file){
- if(file.size>16000000||!['image/webp','image/png','image/jpeg'].includes(file.type))throw Error('Choose a JPG, PNG or WebP under 16 MB.')
- const im=await createImageBitmap(file,{imageOrientation:'from-image'}),c=document.createElement('canvas')
- try{for(let width of [1200,1000,840,720,600,480,360,320]){
- let scale=Math.min(1,width/Math.max(im.width,im.height))
- c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale))
- c.getContext('2d').drawImage(im,0,0,c.width,c.height)
- let value=c.toDataURL('image/webp',.76).split(',')[1]
- if(value.length<58000)return value
- }}finally{im.close()}
- throw Error('Try a smaller photo.')
+function leads(value){
+ const f=$('#editor').elements,levels=['Coordinator','Head','Subhead','Member']
+ const rows=data.events.filter(x=>x.category===7&&x.id!==editing&&x.level&&levels.indexOf(x.level)<levels.indexOf(f.level.value)&&
+  (x.tier||'').toLowerCase()===f.tier.value.trim().toLowerCase())
+ f.reportsTo.replaceChildren(new Option('No direct lead',''),...rows.map(x=>new Option(x.title+' · '+x.level,x.id)))
+ if(rows.some(x=>x.id===value))f.reportsTo.value=value
 }
+for(const k of ['tier','level'])$('#editor').elements[k].oninput=()=>leads($('#editor').elements.reportsTo.value)
 kind.onchange=showFields
 function edit(e={category:0,title:'',details:'',schedule:'',venue:'',fee:0,state:'draft'}){
-if(data.scope&&!e.id)e.category=data.scope[0];const {photo,...fields}=unpackShow(e);e=fields;editing=e.id;let form=$('#editor');form.reset();form.elements.earlyFee.value=e.earlyFee?e.earlyFee/100:'';form.elements.earlyUntil.value=(e.earlyUntil||'').slice(0,16);$('#clearBox').hidden=!e.asset;showPhoto.value=photo||'';for(let k of ['category','state','title','schedule','details','venue','fee','start','end','deadline','limit','link','tier','format','department','rulebook','rules','faq','prize','reveal','role','message','publicEmail','teamEmail','github','instagram','linkedin','phone'])form.elements[k].value=k==='fee'?e[k]/100:['start','end','deadline','reveal'].includes(k)?(e[k]||'').slice(0,16):e[k]??''
-$('.warn').textContent=data.mode==='off'?'Payments are off. Only free registrations can be completed.':''
+if(data.scope&&!e.id)e.category=data.scope[0];const {photo,...fields}=unpackShow(e);e=fields;editing=e.id;let form=$('#editor');form.reset();form.elements.earlyFee.value=e.earlyFee?e.earlyFee/100:'';form.elements.earlyUntil.value=(e.earlyUntil||'').slice(0,16);$('#clearBox').hidden=!e.asset;showPhoto.value=photo||'';for(let k of ['category','state','title','schedule','details','venue','fee','start','end','deadline','limit','link','tier','format','department','rulebook','rules','faq','prize','reveal','position','level','role','message','publicEmail','teamEmail','github','instagram','linkedin','phone'])form.elements[k].value=k==='fee'?e[k]/100:['start','end','deadline','reveal'].includes(k)?(e[k]||'').slice(0,16):e[k]??''
+leads(e.reportsTo)
+$('.warn').textContent=!data.scope&&data.mode==='off'?'Payments are off. Only free registrations can be completed.':''
 showFields();pin=parseVenue(e.venue);form.elements.venue.value=pin.name;$('#pinDetails').open=!!pin.xy;campusMap($('#picker'),[pin],true);$('#remove').hidden=!editing||!!data.scope;$('dialog').showModal()}
 $('#add').onclick=()=>edit();$('#cancel').onclick=()=>$('dialog').close()
-async function save(path,b){try{let d=await api(path,b);$('dialog').close();render(d);tab(true)
+async function save(path,b){try{let d=await api(path,b);$('dialog').close();render(d);tab(true);if(data.next)void completePages(data,++dashboardRequest)
  if('BroadcastChannel'in window){const channel=new BroadcastChannel('gyanith-catalogue');channel.postMessage('updated');channel.close()}
  }catch(e){fail(e)}}
 $('#remove').onclick=()=>{if(confirm('Delete this event permanently?'))save('delete',{id:editing})}
 $('#editor').onsubmit=async e=>{e.preventDefault();let b=Object.fromEntries(new FormData(e.target));if(+b.category===13){if(!pin.xy){$('.warn').textContent='Tap the campus map to place a landmark.';return}b.venue=b.title.trim()}
 if((+b.category<4||+b.category===13)&&pin.xy){if(!b.venue.trim()){$('.warn').textContent='Add a venue name for the map pin.';return}b.venue=b.venue.trim()+' [pin:'+pin.xy.join(',')+']'}b.id=editing;b.category=+b.category;
 b.limit=+b.limit||0
+if(b.position!=='')b.position=Number(b.position)
 if(b.category<=2){
  if(b.earlyFee)b.earlyFee=Math.round(Number(b.earlyFee)*100)
  if(!!b.earlyFee!==!!b.earlyUntil){$('.warn').textContent='Enter the early bird price and end time together.';return}
@@ -333,37 +465,42 @@ b.clear=$('#clear').checked||$('#mediaBox').hidden
 b.photo=$('#mediaBox').hidden?'':showPhoto.value.trim()
 if(!$('#mediaBox').hidden&&$('#upload').files[0]){
  e.submitter.disabled=true;$('.warn').textContent='Optimising photo…'
- try{b.image=await resizePhoto($('#upload').files[0]);b.photo=''}catch(err){fail(err);e.submitter.disabled=false;return}
+ try{b.upload=$('#upload').files[0];if(b.upload.size>16000000)throw Error('Choose a photo up to 16 MB.');b.photo=''}catch(err){fail(err);e.submitter.disabled=false;return}
 }
 $('.warn').textContent='Saving…'
 b.fee=Math.round(b.fee*100);e.submitter.disabled=true;await save('save',b);e.submitter.disabled=false}
 let dashboardRequest=0
+async function completePages(d,token){
+ const more=$('#loadMoreRows')
+ more.disabled=true
+ try{
+  while(d.next&&token===dashboardRequest&&data===d){
+   const page=await api('dashboard',{after:d.next})
+   if(!page||token!==dashboardRequest||data!==d)return
+   if(page.next===d.next||page.role!==d.role)throw Error('Refresh to reload the list.')
+   const list=d.deskRows||d.rows
+   list.push(...(page.deskRows||page.rows))
+   d.next=page.next
+   $('#progress').textContent='Loading registrations · '+list.length+' so far. Totals are incomplete.'
+  }
+  if(data===d&&token===dashboardRequest){
+   const catalog=!$('#catalog').hidden,plans=!$('#passPanel').hidden
+   render(d)
+   if(d.configured&&plans){$('#people').hidden=true;$('#passPanel').hidden=false}
+   else if(d.configured&&catalog)tab(true)
+  }
+ }catch(e){if(data===d){render(d);fail(e)}}finally{if(token===dashboardRequest)more.disabled=false}
+}
 async function reload(){
  const token=++dashboardRequest
  try{
- const d=await api('dashboard',{paged:true})
- if(!d||token!==dashboardRequest)return
- render(d)
- }catch(e){fail(e)}
-}
-$('#loadMoreRows').onclick=async function(){
- const d=data,token=dashboardRequest
- if(!d?.next||this.disabled)return
- this.disabled=true
- try{
-  const page=await api('dashboard',{paged:true,after:d.next})
-  if(!page||token!==dashboardRequest||d!==data)return
-  if(page.next===d.next||Boolean(page.deskRows)!==Boolean(d.deskRows)||page.role!==d.role)throw Error('Refresh to reload the list.')
-  if(d.deskRows)d.deskRows.push(...page.deskRows)
-  else{
-   const teams=new Map(d.teamIndex),refunds=new Set(d.logs.filter(l=>l.kind==='refund_request').map(l=>l.actor))
-   const scanned=new Map(d.logs.filter(l=>l.kind==='entry').map(l=>[l.subject,l.at]))
-   for(const r of page.rows)d.rows.push({...r,team:teams.get(r.id)||'',entered:scanned.get(r.id)||'',refundRequested:refunds.has(r.id)})
-  }
-  d.next=page.next
+  const d=await api('dashboard',{paged:true})
+  if(!d||token!==dashboardRequest)return
   render(d)
- }catch(e){fail(e)}finally{this.disabled=false}
+  if(data.next)await completePages(data,token)
+ }catch(e){fail(e);$('#refresh').disabled=false;if($('main').hidden&&data)location.reload()}
 }
+$('#loadMoreRows').onclick=()=>completePages(data,dashboardRequest)
 $('#refresh').onclick=reload
 const formLogin=$('#login'),verifyOrg=$('#verifyOrg')
 let awaitingMfa=false
@@ -431,6 +568,7 @@ try{
 const r=await api('lookup',{id})
 if(!r||id!==ref.value.trim())return
 result.textContent=[r.title,r.name,r.college,r.entered?'Already checked in':r.valid?'Valid pass · Check photo ID':'Not confirmed'].join(' · ')
+if(data.role==='boarding')return
 admit.hidden=!r.valid||r.entered
 if(r.access?.length&&r.valid){
  door.replaceChildren(new Option('Choose event at this gate',''))
