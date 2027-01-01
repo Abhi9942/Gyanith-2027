@@ -127,3 +127,14 @@ nav.liquid.categories,.liquid.pillLinks,.liquid.choices:not([data-scroll]),
   .liquid.categories{width:100%;gap:0}
   .liquid.categories a{font-size:clamp(14px,4.4vw,21px)}
 }
+
+/* Leave the brand link and the full-width reveal button in their original slots. */
+body header#festivalBar[data-compact]{
+ --bar-width:52px;--brand-width:50px
+}
+body header#festivalBar[data-compact] .navRow{
+ padding:0;height:50px;gap:0;justify-content:flex-start
+}
+body header#festivalBar[data-compact] .brand{justify-content:center!important;margin:0!important}
+body header#festivalBar[data-compact] .festivalWordmark{display:none!important}
+body header#festivalBar[data-compact] .revealNav{z-index:3}

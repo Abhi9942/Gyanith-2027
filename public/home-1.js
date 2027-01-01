@@ -359,11 +359,10 @@ function festivalPasses(){
  }).join('')+'</div>'
 }
 function previewPlans(area){
- area.innerHTML=festivalPasses()+area.querySelector('.termsLink').outerHTML+'<div id="demoPay"></div>'
-
  area.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{
- const demo=area.querySelector('#demoPay'),card=b.closest('.plan')
- demo.onclick=null
+ const demo=area.querySelector('#demoPay')||document.createElement('div'),card=b.closest('.plan')
+ demo.id='demoPay'
+ if(!demo.isConnected)area.append(demo)
  demo.innerHTML='<small>DEMO ONLY · NOT VALID FOR ENTRY</small><h3>'+card.querySelector('h3').textContent+'</h3><p>'+card.querySelector('b').textContent+' · '+card.querySelectorAll('li').length+' included events</p><button class="action">Simulate registration</button>'
  demo.querySelector('button').onclick=()=>{sampleEvents.slice(0,Number(b.dataset.try)+1).forEach(e=>festivalTools.reserve(e));demo.innerHTML='<h3>Registration simulated</h3><p>No charge or usable QR was created.</p><a href="/login?view=registrations&amp;preview=1">View registrations ↗</a>'}
  demo.scrollIntoView({block:'center',behavior:motion?'smooth':'instant'})
@@ -421,6 +420,17 @@ const demos=[
  ['S. Vani','Workshops',7],['V. Ali','Technology',7],['R. Sen','Technology',7],
  ['P. Hari','Events',7],['D. Ray','Hospitality',7],['K. Tara','Events',7]
 ].map(([title,tier,category])=>({title,tier,category,details:category===7?(tier==='Festival coordination'?'Festival coordinator':tier+' coordinator'):'',message:({'A. Raman':'Find me at the help desk if you need a hand.','K. Mira':'Look closely. We hid a little bit of Karaikal in every frame.','S. Dev':'See you at soundcheck!'})[title],sample:true}))
+// Illustrative content only. Published sponsors always use the festival feed.
+if(preview)demos.filter(e=>e.category===6).forEach((e,i)=>{
+ e.details=[
+  'Copper Circuit builds modular electronics kits for student robotics teams and campus maker labs.',
+  'East Tide designs low-power sensors that track waves and water quality along the coast.',
+  'Wave Works supplies live sound equipment and runs hands-on sessions in audio engineering.',
+  'Solstice Labs develops solar monitoring tools that help campuses measure energy use.',
+  'Orbit Radio brings live interviews, artist sessions and festival highlights to student listeners.'
+ ][i]
+ e.link='https://example.org/#'+encodeURIComponent(e.title)
+})
 // Tile numbers in the preview-only four-column sample portrait sheet.
 demos.filter(e=>e.category===7).forEach((e,i)=>{e.sampleTile=[0,2,5,1,3,4,6,7,8,10,9,11][i]})
 const sampleEvents=['Line Follower','Build a Synth','Arena Finals'].map((title,i)=>({id:'demo'+i,department:['Robotics','Electronics','Esports'][i],format:i===1?'Solo':'Team',rules:['Teams of 2–4. Bring one autonomous robot. Fastest valid lap wins.','Bring headphones. Components are provided.','Teams of five. Single elimination.'][i],faq:'Where do I check in? | Show your sample pass at the venue desk.',title,category:i,prize:['₹15,000','','₹8,000'][i],details:['Build a bot that can follow a winding track against the clock.','Wire up an oscillator and take home your first handmade instrument.','Bring your squad for a single-elimination tournament.'][i],schedule:['10 AM','1 PM','4 PM'][i],venue:['Pentagon Building','Science Block','Indoor Sports Complex'][i],fee:[0,25000,0][i],state:'closed',sample:true}))
@@ -478,7 +488,7 @@ function mockPay(){
 }
 function etchPage(){
  const page=document.querySelector('#page')
- if(!page||page.hidden)return
+ if(!page||page.hidden||['sponsors','partners','passes'].includes(page.dataset.route))return
  const ns='http://www.w3.org/2000/svg',art=document.createElementNS(ns,'svg')
  art.classList.add('etching');art.setAttribute('viewBox','0 0 660 510');art.setAttribute('aria-hidden','true')
  for(let k=0;k<38;k++){
@@ -508,13 +518,15 @@ const moreLinks=[
 ]
 const compactNav=matchMedia('(max-width: 900px)')
 function renderMenu(){
- const primary=Array.from($('#festivalBar .pillLinks').children,a=>[a.pathname,a.textContent])
+ const primary=Array.from(all('#festivalBar .pillLinks a'),a=>[a.pathname,a.textContent])
  const items=compactNav.matches?[...primary,...moreLinks]:moreLinks
  const links=$('#links')
  links.replaceChildren(...items.map(([href,label])=>{
   const a=document.createElement('a')
   a.href=href
   a.textContent=label
+  const icon=document.querySelector('#festivalBar .pillLinks a[href="'+href+'"] svg')
+  if(icon)a.prepend(icon.cloneNode(true))
   return a
  }))
  if(!$('#drawer').hidden)focusMenu()
@@ -1012,6 +1024,7 @@ const festivalTools=(()=>{
  ;['All partners',...tiers.map(t=>t.querySelector('h3').textContent)].forEach((v,i)=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>{tiers.forEach((t,j)=>t.classList.toggle('away',i>0&&j!==i-1));for(const c of bar.children)c.setAttribute('aria-pressed',c===b)};bar.append(b)});bar.firstElementChild.setAttribute('aria-pressed','true')}
  }
  if(route==='sponsors'||route==='partners'){
+ info.querySelectorAll('.tierWall').forEach(t=>t.append(document.createElement('gy-stream')))
  const cards=[...info.querySelectorAll('.logos article')]
  const dialog=document.createElement('dialog');dialog.className='partnerView';dialog.setAttribute('aria-label','Sponsor details')
  dialog.onclose=()=>dialog.remove()
@@ -1079,6 +1092,10 @@ function polish(section,route){
  festivalTools.mount(section,route)
  const info=section.querySelector('.info')
  if(route==='passes'){
+ const terms=document.createElement('div')
+ terms.className='journey'
+ terms.append(info.querySelector('.termsLink'))
+ info.append(terms)
  const grid=info.querySelector('.passGrid')
  if(grid){
  const plans=[...grid.querySelectorAll('.plan')]
@@ -1140,7 +1157,7 @@ return '<div class="catalog">'+arr.map((e,j)=>{
 const n=archive.findIndex(x=>x.title.toLowerCase()===e.title.toLowerCase())
 const art=n<0?11:n
 const status=e.state==='archive'?'2026 archive':e.sample?'Sample':e.state==='closed'?'Closed':'Open'
-return '<article class="ticket" data-serial="'+String(j+1).padStart(2,'0')+'" data-event="'+esc(e.id)+'" data-sector="'+e.category+'" style="'+(e.category===3?'--accent:#ffab70':style(e.category))+';--x:'+art%4*100/3+'%;--y:'+Math.floor(art/4)*50+'%"><div class="meta"><small>'+(e.category===3?'Proshow':names[e.category+1])+' / '+String(j+1).padStart(2,'0')+'</small><small>'+status+'</small></div><div class="window" data-number="'+String(j+1).padStart(2,'0')+'">'+(e.photo||e.asset?photo(e,'gigArt'):e.category===3?'<img loading="lazy" class="gigArt" alt="" src="'+'/art-924a9964c74f.webp'+'">':'<div class="object"></div>'+wire(j+e.category)+emblem(e.title,e.category))+'<span>GY / '+(e.state==='archive'?'26':'27')+'</span></div><h3>'+esc(e.title)+'</h3><button class="brief" data-brief="'+esc(e.id)+'">'+(e.format?esc(e.format)+' · ':'')+'Details & FAQ ↗</button><p class="desc">'+esc(e.details)+'</p><button data-more hidden aria-expanded="false">Read more +</button>'+href(e)+(schedule(e)?'<p>'+schedule(e)+'</p>':'')+(e.deadline&&e.state==='open'?'<p>Closes '+timeText(e.deadline,true)+' · '+timeText(e.deadline)+' IST</p>':'')+(e.venue&&e.state!=='archive'?'<a class="venue" href="/map/'+encodeURIComponent(e.id)+'">View on map ↗</a>':'')+(e.state==='archive'?'':'<div class="stub"><div>ENTRY<strong>'+(e.fee?'₹'+e.fee/100:'Free')+'</strong></div>'+(e.prize?'<div>PRIZE POOL<strong>'+esc(e.prize)+'</strong></div>':'')+'<i></i></div>')+'<div class="ticketActions">'+(e.sample?'<button class="action" data-brief="'+esc(e.id)+'">Preview entry ↗</button>':e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></article>'
+return '<article class="ticket" data-spotlight data-serial="'+String(j+1).padStart(2,'0')+'" data-event="'+esc(e.id)+'" data-sector="'+e.category+'" style="'+(e.category===3?'--accent:#ffab70':style(e.category))+';--x:'+art%4*100/3+'%;--y:'+Math.floor(art/4)*50+'%"><div class="meta"><small>'+(e.category===3?'Proshow':names[e.category+1])+' / '+String(j+1).padStart(2,'0')+'</small><small>'+status+'</small></div><div class="window" data-number="'+String(j+1).padStart(2,'0')+'">'+(e.photo||e.asset?photo(e,'gigArt'):e.category===3?'<img loading="lazy" class="gigArt" alt="" src="'+'/art-924a9964c74f.webp'+'">':'<div class="object"></div>'+wire(j+e.category)+emblem(e.title,e.category))+'<span>GY / '+(e.state==='archive'?'26':'27')+'</span></div><h3>'+esc(e.title)+'</h3><button class="brief" data-brief="'+esc(e.id)+'">'+(e.format?esc(e.format)+' · ':'')+'Details & FAQ ↗</button><p class="desc">'+esc(e.details)+'</p><button data-more hidden aria-expanded="false">Read more +</button>'+href(e)+(schedule(e)?'<p>'+schedule(e)+'</p>':'')+(e.deadline&&e.state==='open'?'<p>Closes '+timeText(e.deadline,true)+' · '+timeText(e.deadline)+' IST</p>':'')+(e.venue&&e.state!=='archive'?'<a class="venue" href="/map/'+encodeURIComponent(e.id)+'">View on map ↗</a>':'')+(e.state==='archive'?'':'<div class="stub"><div>ENTRY<strong>'+(e.fee?'₹'+e.fee/100:'Free')+'</strong></div>'+(e.prize?'<div>PRIZE POOL<strong>'+esc(e.prize)+'</strong></div>':'')+'<i></i></div>')+'<div class="ticketActions">'+(e.sample?'<button class="action" data-brief="'+esc(e.id)+'">Preview entry ↗</button>':e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div><i class="gyGlow" aria-hidden="true"></i></article>'
 }).join('')+'</div>'}
 function fitDescriptions(){
 all('[data-more]').forEach(b=>{
@@ -1226,7 +1243,10 @@ case 'certificates':body='<p>Open Passport after check-in to see badges and prin
 case 'about':title='About Gyanith';body='<div class="coastNote"><small>NIT Puducherry · Karaikal</small><p>Follow the sound of a motor down the corridor. On one bench a team is rebuilding a wheel hub. On the next, someone is hearing a circuit they just soldered make its first sound. This is Gyanith, the annual technical festival of NIT Puducherry.</p><a href="/map">Find the campus ↗</a> · <a href="/accommodation">Plan your stay ↗</a></div><div class="origin"><div class="originCopy"><small>NIT PUDUCHERRY &nbsp; / &nbsp; SINCE 2017</small><h3>Gyanith</h3><p>In 2017, three student festivals came together in Karaikal. A decade later, you can spend the morning building a prototype, enter a competition with your team and finish the night in front of the stage.</p></div><figure><img src="/art-aa3c1fb72284.webp" alt="Opening ceremony of the first Gyanith"><figcaption>24 FEB 2017 &nbsp; / &nbsp; INAUGURAL EDITION</figcaption></figure></div><div class="milestones"><article><small>01 &nbsp; / &nbsp; THE BEGINNING</small><h3>2017</h3><p>Tarangg, Knosys and Spree came together for the first Gyanith.</p></article><article><small>02 &nbsp; / &nbsp; ON CAMPUS</small><h3>2,200+</h3><p>Registrations for the 2026 edition, which opened at KI RAA Auditorium.</p><a href="https://nitpy.ac.in/assets/docs/campusconnect/2026/campus%20connect%20April%202026.pdf#page=3">Institute recap ↗</a></article><article><small>03 &nbsp; / &nbsp; JOIN US</small><h3>2027</h3><p>Find a session, check the venue and plan your day.</p><a href="/schedule">Open schedule ↗</a></article></div>';break}
 let a=i<3?i:({schedule:0,certificates:1})[current]
 section.dataset.route=current;section.classList.toggle('long',current==='accommodation');section.style.setProperty('--accent',colors[a]||'#69c8fb')
-section.innerHTML=(a==null?'<div class="backdrop"></div>':'<div class="poster" style="'+style(a)+'"></div>')+'<small><a href="/">Gyanith</a> &nbsp; / &nbsp; '+String(idx+1).padStart(2,'0')+'</small><h2>'+title+'</h2><div class="info">'+body+'</div>'
+const showcase=['sponsors','partners','passes'].includes(current)
+section.innerHTML=showcase
+ ? '<gy-horizon><canvas aria-hidden="true" class="festivalLight"></canvas><canvas aria-hidden="true" class="festivalCoast"></canvas><h2>'+title+'</h2></gy-horizon><div class="info">'+body+'</div>'
+ : (a==null?'<div class="backdrop"></div>':'<div class="poster" style="'+style(a)+'"></div>')+'<small><a href="/">Gyanith</a> &nbsp; / &nbsp; '+String(idx+1).padStart(2,'0')+'</small><h2>'+title+'</h2><div class="info">'+body+'</div>'
 section.classList.toggle('program',i>=0&&i<3)
 if(i>=0&&i<3)section.querySelector('.info>p').insertAdjacentHTML('afterend','<nav class="switcher" aria-label="Programme">'+ids.slice(1,4).map((id,n)=>'<a href="'+gyRoutes.path(id)+'" '+(i===n?'aria-current="page"':'')+'>'+names[n+1]+'</a>').join('')+'</nav>')
 fitDescriptions();festivalPage();if(current==='accommodation')roomTV()
@@ -1235,6 +1255,7 @@ if(preview){
  if(current==='passes')previewPlans(info)
 
 }
+if(showcase)import('/showcase.js?v=flow4')
 if(current==='passes'){
  const grid=section.querySelector('.passGrid')
  if(grid){
@@ -1291,7 +1312,7 @@ function mountDirectory(section){
  const model={route:current,id,preview,offline,ready:preview||!!feedSignature||offline,
   events:items.filter(e=>e.category<=2&&!e.retired),venue:e=>parseVenue(e.venue||'').name,
   reserve:e=>festivalTools.reserve(e),reload:()=>syncDirectory(true)}
- import('/programme.js?v=reg27').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
+ import('/programme.js?v=glass3').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
   console.warn(err)
   if(!host.shadowRoot)host.textContent='The programme could not load. Please reconnect and refresh.'
  })

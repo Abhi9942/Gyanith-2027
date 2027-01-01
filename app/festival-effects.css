@@ -1,0 +1,131 @@
+/* Retain the existing links, compact header and mobile drawer. */
+body header#festivalBar .navRow{height:64px}
+body header#festivalBar .navRow .pillLinks>a{
+ flex-direction:column;gap:4px;min-height:54px!important;min-width:74px;
+ padding:0 13px!important;font:600 12px/1.15 var(--sans)!important;
+ color:#191525!important;touch-action:pan-y;user-select:none
+}
+body header#festivalBar .pillLinks>a svg,body #festivalBar #links svg{
+ position:static!important;display:block;width:18px!important;height:18px!important;
+ flex:none;pointer-events:none
+}
+body #festivalBar #links svg{margin-right:8px}
+body header#festivalBar .navRow .pillLinks>a:is([data-lens],:focus-visible),
+body header#festivalBar .navRow .pillLinks:not([data-lit])>a[aria-current]{color:#0045c6!important}
+body header#festivalBar .pillLinks.liquid::before{
+ background:radial-gradient(ellipse at 50% 50%,#ffffff06 55%,#ffffff80),#f4faff61;
+ box-shadow:inset 0 1.5px 1px #fffe,inset 0 -1px 1.5px #ffffffbc,inset 1px 0 2px #a8dfff,inset -1px 0 2px #fff4f9,0 2px 6px #14255326
+}
+@media(min-width:901px) and (max-width:1015px){
+ body header#festivalBar .navRow .pillLinks>a{min-width:62px;padding-inline:9px!important}
+}
+@media(max-width:900px){body header#festivalBar .navRow{height:56px}}
+.gyReveal{position:fixed;inset:0;background:#e9e9eb;z-index:110000;pointer-events:none;opacity:0;display:grid;place-items:center}
+.gyLens{position:relative;width:min(100vmin,620px);aspect-ratio:1;overflow:hidden}
+.gyLens .markFallback{position:absolute;inset:0;margin:auto;display:block}
+@media(prefers-reduced-motion:reduce){.gyReveal{display:none}}
+
+/* The two festival pages share the programme skyline and light field. */
+html body #page#page#page:is([data-route=sponsors],[data-route=partners],[data-route=passes]){
+ --accent:#a7dfff!important;isolation:isolate;clip-path:inset(0);overflow:visible!important;
+ padding:0 0 80px!important;margin:0!important;width:100%!important;max-width:none!important;
+ color:#fff6ee!important;background:#200f22!important
+}
+html body #page#page#page:is([data-route=sponsors],[data-route=partners],[data-route=passes])::before,
+html body #page#page#page:is([data-route=sponsors],[data-route=partners],[data-route=passes])::after,
+html body #page#page gy-horizon h2::after,html body #page#page gy-horizon h2::before{display:none!important}
+gy-horizon{display:grid;place-items:center;height:clamp(350px,39vw,770px)}
+gy-horizon .festivalLight{position:fixed;inset:0;width:100%;height:100dvh;z-index:-2;pointer-events:none;opacity:.45;mix-blend-mode:screen}
+gy-horizon .festivalCoast{position:absolute;inset:0 0 auto;width:100%;height:clamp(350px,39vw,770px);mask-image:linear-gradient(black 80%,transparent);z-index:-1;pointer-events:none}
+html body #page#page#page[data-route] gy-horizon h2{
+ display:block!important;position:relative!important;inset:auto!important;width:auto!important;max-width:none!important;
+ color:#30152a!important;-webkit-text-fill-color:currentColor!important;transform:none!important;
+ font:400 clamp(106px,17.1vw,338px)/1 League,Impact,sans-serif!important;letter-spacing:-.015em!important;
+ text-transform:uppercase!important;margin:0!important;padding:0!important;text-shadow:0 3px #fff9!important;
+ background:none!important;align-self:center;translate:0 -3%
+}
+html body #page#page#page[data-route] gy-horizon+.info{
+ display:block!important;width:min(92%,1500px)!important;max-width:none!important;padding:0!important;
+ margin:clamp(14px,2vw,36px) auto!important;position:relative!important;inset:auto!important
+}
+html body #page#page[data-route] .info .tierFilters{
+ display:flex;justify-content:safe center;max-width:100%;overflow-x:auto;flex-wrap:nowrap;margin:0 auto 20px!important;
+ width:max-content;gap:2px;scrollbar-width:none
+}
+html body #page#page[data-route] .info .tierFilters>button{
+ flex:none;white-space:nowrap;font:400 clamp(18px,1.6vw,26px)/1 FestivalNav,Bebas,sans-serif!important;
+ text-transform:uppercase!important;padding:11px 18px!important
+}
+html body #page#page[data-route] .info .tierWall{padding:24px 0 8px!important;border:0!important;margin:0!important}
+html body #page#page[data-route] .info .tierWall>h3,
+html body #page#page[data-route=passes] .info>h3{
+ display:flex;align-items:center;justify-content:center;gap:24px;text-align:center!important;
+ color:#fff3e2!important;font:400 clamp(36px,4.2vw,74px)/1 Heathergreen,Bebas,sans-serif!important;
+ letter-spacing:.035em!important;margin:0 auto 12px!important;text-transform:uppercase;overflow-wrap:anywhere
+}
+html body #page#page[data-route] .info .tierWall>h3::before,
+html body #page#page[data-route] .info .tierWall>h3::after{
+ content:"";width:min(11vw,146px);height:1px;background:linear-gradient(90deg,transparent,#e7d7ff99);flex:none
+}
+html body #page#page[data-route] .info .tierWall>h3::after{transform:scaleX(-1)}
+html body #page#page[data-route] .tierWall:has(gy-stream[ready]) .logos{display:none!important}
+gy-stream{display:block;max-width:100%;margin:auto}
+html body #page#page[data-route=passes] .info .journey{
+ display:flex!important;align-items:center;flex-direction:column;text-align:center;gap:10px;
+ padding:0!important;margin:0 0 24px!important;border:0!important;background:none!important
+}
+html body #page#page[data-route=passes] .journey>:is(small,p:empty){display:none!important}
+html body #page#page[data-route=passes] .journey .choices{margin-bottom:4px!important}
+html body #page#page[data-route=passes] .journey .termsLink{color:#ebd9e6!important;margin:0!important;font:500 14px/1.5 Bricolage,sans-serif!important}
+html body #page#page[data-route=passes] :is(.termsLink a,.brief,.venue,.outLink){color:#acdcff!important}
+html body #page#page[data-route=passes] .info .catalog .ticket{--accent:#acdcff!important;border-color:#ead7ff42!important;background:#30182bdf!important;border-radius:20px!important}
+html body #page#page[data-route=passes] .ticket .ticketActions .action,
+html body #page#page[data-route=passes] .passEmpty .action{background:#e7dcff!important;color:#200f22!important}
+html body #page#page[data-route=passes] gy-passes{width:min(100%,850px);margin:0 auto}
+@media(max-width:650px){
+ gy-horizon,gy-horizon .festivalCoast{height:max(302px,66vw)}
+ html body #page#page#page[data-route] gy-horizon h2{font-size:23vw!important;translate:0 0}
+ html body #page#page[data-route] .info .tierFilters>button{padding:11px 13px!important}
+ html body #page#page[data-route] .info .tierWall{padding-top:12px!important}
+}
+
+body header#festivalBar .navRow .pillLinks>a{scale:1!important;padding:0!important;min-width:76px}
+body header#festivalBar .navRow .pillLinks>a>span,
+body header#festivalBar .navOptics>span{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ height:54px;width:100%;padding-inline:12px;white-space:nowrap;box-sizing:border-box;
+ font:600 12px/1.15 var(--sans)!important;pointer-events:none
+}
+body header#festivalBar .navRow .pillLinks:not([data-lit])>a>span{clip-path:none!important}
+body header#festivalBar .navRow .pillLinks>a[data-lens]{color:#191525!important}
+#festivalBar .navOptics{
+ position:absolute;z-index:2;pointer-events:none;left:0;top:0;width:var(--lens-w,0px);
+ height:var(--lens-h,0px);transform:translate3d(var(--lens-x,0px),var(--lens-y,0px),0);
+ border-radius:99px;overflow:hidden;display:none;color:#0057da
+}
+#festivalBar .pillLinks[data-lit] .navOptics{display:flex;align-items:center}
+body header#festivalBar .navOptics>span{position:absolute;left:0;width:max-content}
+@media(min-width:901px) and (max-width:1015px){
+ body header#festivalBar .navRow .pillLinks>a{min-width:62px}
+ body header#festivalBar .navRow .pillLinks>a>span{padding-inline:8px}
+}
+
+/* The campus map keeps its opaque navigation and standard map controls. */
+body:has(#page[data-route=map]:not([hidden])) header#festivalBar{
+ background:#171129!important;border:1px solid #7466a8!important;
+ border-radius:14px!important;box-shadow:0 5px 18px #0003!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar::before{display:none}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.brand,.navRow .pillLinks>a,#drawer #links a,#menu){
+ color:#f5f1ff!important
+}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar .festivalWordmark span{color:#8af0cd}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar .navRow .pillLinks>a{padding-inline:9px!important}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.pillLinks a[aria-current],#links a[data-current],.pillLinks a:hover,#links a:hover){
+ color:#c2afff!important;text-decoration:underline;text-underline-offset:4px
+}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.navActions .registerLink,#menu){
+ background:#332952!important;box-shadow:none!important;border-radius:9px!important
+}
+body:has(#page[data-route=map]:not([hidden])) #festivalBar .navExpansion{border-radius:0 0 14px 14px}

@@ -75,7 +75,7 @@ export function mount(host,m){
  const focus=keep&&root.activeElement?.id
  const cursor=focus==='query'?root.activeElement.selectionStart:0
  if(!root.querySelector('link')){
-  const link=document.createElement('link');link.rel='stylesheet';link.href='/programme.css?v=speed1'
+  const link=document.createElement('link');link.rel='stylesheet';link.href='/programme.css?v=glass3'
   const placeholders=document.createElement('link')
   placeholders.rel='stylesheet';placeholders.href='/placeholders.css?v=cards1'
   const slot=document.createElement('slot')
@@ -184,14 +184,14 @@ function card(e){
  const {m}=live
  const id=esc(e.id)
  const state=booked(e)||(e.state==='archive'?'Archive':!active(e)?'Closed':e.regularFee?'Early bird':'')
- return `<article style="--card:${accent[e.category]}">
+ return `<article data-spotlight style="--card:${accent[e.category]}">
  <a class="entry" href="${gyRoutes.path(m.route)}/${encodeURIComponent(e.id)}" aria-label="Explore ${esc(e.title)}">
  ${art(e)}<div class="paper">
  <div class="over">${labels[e.category]} · ${esc(duration(e)||e.department||e.format||schedule(e))}</div>
  <h2>${esc(e.title)}</h2>
  <div class="price"><strong>${cost(e)}</strong>${state?`<em>${state}</em>`:''}</div>
  <span class="explore">Explore ${icon('arrow')}</span></div></a>
- </article>`
+ <i class="gyGlow" aria-hidden="true"></i></article>`
 }
 function dialog(panel,title,body){
  const root=live.root
