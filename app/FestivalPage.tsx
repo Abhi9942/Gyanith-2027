@@ -161,49 +161,6 @@ function Stage() {
       <canvas id={"dust"} />
       {"\n"}
       <div id={"splash"}>
-        <a id={"skyNews"} href={"/live/alerts"} hidden={true}>
-          <span className={"skyFlight"}>
-            <span className={"tow"}>
-              <span className={"bulletin"} />
-            </span>
-            <svg aria-hidden={"true"} viewBox={"0 0 132 66"} fill={"none"}>
-              <path
-                d={"M0 13L40 34 0 53"}
-                stroke={"#ffe5c7"}
-                strokeWidth={"1.4"}
-              />
-              <path d={"M58 34L80 6Q83 4 90 6L84 36"} fill={"#ff7140"} />
-              <path
-                d={"M74 28Q85 7 100 28"}
-                fill={"#8cd1ee"}
-                stroke={"#182330"}
-                strokeWidth={"3"}
-              />
-              <path
-                d={
-                  "M32 31L24 13 34 13 49 28 94 24Q112 23 117 34Q114 46 98 45L43 39 25 36Z"
-                }
-                fill={"#fff0cf"}
-              />
-              <path d={"M33 35L116 32Q116 42 105 43L43 39Z"} fill={"#ff6232"} />
-              <path d={"M86 35L67 58 53 58 68 35Z"} fill={"#ffd498"} />
-              <path d={"M63 55H69L66 59H53L56 55Z"} fill={"#ff6033"} />
-              <path
-                d={"M104 26V42M113 33H122"}
-                stroke={"#172431"}
-                strokeWidth={"4"}
-              />
-              <ellipse
-                cx={"121"}
-                cy={"33"}
-                rx={"2.5"}
-                ry={"22"}
-                fill={"#fff6dd"}
-              />
-              <circle cx={"121"} cy={"33"} r={"4"} fill={"#ff6835"} />
-            </svg>
-          </span>
-        </a>
         {"\n"}
         <div className="bayLabel">{"NIT Puducherry   /   Tech Fest 2027"}</div>
         <h1 aria-label={"Gyanith"}>
@@ -270,9 +227,6 @@ function Proshows() {
 function Story() {
   return (
     <section id={"story"}>
-      <a className={"archiveWalk"} href={"/memories"}>
-        <span>{"Walk through Memories ↗"}</span>
-      </a>
       <div>
         <small>{"03   /   About Gyanith"}</small>
         <h2>
@@ -373,7 +327,6 @@ function Footer() {
           <div className="footMeta"><strong>Gyanith 2027</strong><p>Annual technical festival<br /><span>NIT Puducherry, Karaikal, India</span></p></div>
       <div className="footDirectory">
         <div><small>Festival</small>
-          <a href="/memories">Memories</a>
           <a href="/team">Team</a>
           <a href="/sponsors">Sponsors</a>
         </div>
@@ -501,7 +454,7 @@ export default function FestivalPage({ path }: { path: string }) {
       {path === "/" && <>
         <link rel="preload" href="/city-stills/0.webp" as="image" fetchPriority="high" />
         <link rel="preload" href="/cloud-bank.webp" as="image" media="(min-width:801px) and (pointer:fine) and (prefers-reduced-motion:no-preference)" />
-        {["voyage.js?v=pill2","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
+        {["voyage.js?v=reg27","afterhours.js?v=fast28","rail.js?v=fast28","geometry.js?v=fast28","three-170.js?v=summit16"].map(file =>
           <link key={file} rel="modulepreload" href={"/"+file} />)}
         {["afterhours"].map(name =>
           <link key={name} rel="preload" as="fetch" crossOrigin="anonymous" href={"/"+name+".planes.gz?v=fast28"} />)}
@@ -557,14 +510,14 @@ export function FestivalShell() {
       <TeamBridge />
       <Runtime
         scripts={[
-          { src: "/routes.js?v=light20", module: false, defer: false },
+          { src: "/routes.js?v=reg27", module: false, defer: false },
           { src: "/home-0.js?v=summit16", module: false, defer: false },
-          { src: "/home-1.js?v=pill2", module: false, defer: false },
+          { src: "/home-1.js?v=reg27", module: false, defer: false },
           { src: "/home-3.js?v=light19", module: false, defer: false },
-          { src: "/voyage.js?v=pill2", module: true, defer: false },
+          { src: "/voyage.js?v=reg27", module: true, defer: false },
           { src: "/tunnel.js?v=fast28", module: true, defer: false },
-          { src: "/home-4.js?v=glass1", module: true, defer: false },
-          { src: "/register.js?v=cards1", module: false, defer: true },
+          { src: "/home-4.js?v=reg27", module: true, defer: false },
+          { src: "/register.js?v=reg27", module: false, defer: true },
         ]}
       />
     </>

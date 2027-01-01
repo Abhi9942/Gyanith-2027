@@ -85,3 +85,7 @@ article:not(.inhale) canvas,article:not(.inhale) .print{transition-duration:.76s
 .book{line-height:1.1}
 .book:not([aria-label]):enabled{font-size:max(12px,1.55cqw);max-width:58%}
 @media(max-width:760px){.copy{max-height:31cqw}.book:not([aria-label]):enabled{font-size:14px}}
+
+.turn{filter:drop-shadow(0 0 13px color-mix(in srgb,var(--accent) 40%,transparent))}
+.face:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:6;background:linear-gradient(112deg,transparent 36%,#fff5ca55 47%,#ffefc326 53%,transparent 64%) 50% 50%/245% 100%}
+@media(prefers-reduced-motion:no-preference){.face:before{animation:passLight 6s ease-in-out infinite alternate}@keyframes passLight{from{background-position:0 50%}to{background-position:100% 50%}}}

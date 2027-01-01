@@ -157,7 +157,7 @@ function render(){
  app.innerHTML=`<header><span class="preview">NIT Puducherry</span>
  <div class="row">${auth?'<a class="btn" href="/events">Events</a>':page==='signup'?btn('Logout','logout'):eventsLink()+btn(icon('cart')+' '+bag.length,'cart','btn','aria-label="Cart, '+bag.length+' items"')}</div></header>
  ${home?hero():''}${auth?welcome():page==='signup'?form(true):page==='edit'?form(false):page==='profile'?profile():page==='registrations'?registrations():cart()}
- <div class="foot"><a href="/privacy">Privacy & terms</a>${auth?'<a href="/admin">Organisers</a>':'<a href="/my">My schedule</a><a href="/tickets">Festival passes</a>'}</div>`
+ <div class="foot"><a href="/privacy">Privacy & terms</a>${auth?'<a href="/admin">Organisers</a>':'<a href="/tickets">Festival passes</a>'}</div>`
  app.querySelector('header').prepend(brand)
  if(auth){
   $('authMount').append(signin);$('authTitle').hidden=true
@@ -223,9 +223,26 @@ async function ready(){
   if(i>=0)return join(i)
   return toast('This event is no longer available.')
  }
+ if(params.get('view')==='registrations')return openRegistrations()
  go('profile')
 }
+function openRegistrations(){
+ filter=rows.some(r=>r.category===14)?14:rows[0]?.category??14
+ go('registrations')
+}
+function sampleRegistrations(){
+ let entries={}
+ try{entries=JSON.parse(localStorage.getItem('gy27:sampleEntries')||'{}')}catch{}
+ rows=Object.values(entries||{}).filter(e=>e&&typeof e.title==='string'&&tabs.includes(e.category)).map(e=>({
+  title:e.title,category:e.category,schedule:e.schedule,venue:e.venue,fee:Number(e.fee)||0,
+  status:'Sample only · No entry QR',name:'Preview attendee',mode:'sample'
+ }))
+ filter=rows[0]?.category??14
+ app.innerHTML='<header><a href="/events?preview=1">← Events</a><small>Preview · No real bookings</small></header>'+registrations(true)
+ renderCards()
+}
 async function init(){
+ if(params.get('view')==='registrations'&&params.get('preview')==='1')return sampleRegistrations()
  try{
   const data=await api('participant-profile')
   account=data.email;user=data.profile
@@ -245,7 +262,7 @@ async function init(){
 function welcome(){
  const signup=page!=='login'
  return `<section class="panel auth stack">
- <div class="glassMark"><span aria-hidden="true">✦</span> GYANITH 2027</div>
+ <div class="festivalLabel"><span aria-hidden="true">✦</span> GYANITH 2027</div>
  <div class="authDefault"><h1>${signup?'Create <em>account</em>':'Welcome <em>back</em>'}</h1>
  <p>${signup?'Register for your Gyanith ID.':'Sign in to your Gyanith account.'}</p></div>
  <div class="authVerify" hidden><h1>Verify <em>email</em></h1><p>Enter the code sent to your inbox.</p></div>
@@ -307,44 +324,62 @@ function profile(){
  <div class="between wrap gap"><span class="dim small">${user.discoverable?'Share your Gyanith ID only with your team captain.':'Edit your profile to allow bookings by Gyanith ID.'}</span>${btn('View registrations '+icon('arrow'),'registrations','btn')}</div>`
 }
 
-function registrations(){
+function registrations(sample=false){
  const counts=c=>rows.filter(r=>r.qr&&(r.category===c||r.access?.some(a=>a.category===c))).reduce((sum,r)=>sum+(r.category===c?1:r.access.filter(a=>a.category===c).length),0)
  const shown=tabs.filter(c=>c!==3||counts(c)||rows.some(r=>r.category===c))
  return `<h2>Registrations</h2><div class="filters">${shown.map(c=>btn(categories[c]+' ('+counts(c)+')','filter:'+c,'mono '+(filter===c?'on':''))).join('')}</div><div class="stack" id="cards"></div>
- <div class="gap row wrap">${eventsLink()}${btn('Refresh status','refresh')}</div>`
+ ${sample?'':'<div class="gap row wrap">'+eventsLink()+btn('Refresh status','refresh')+'</div>'}`
 }
 function renderCards(){
  const visible=[]
  for(const r of rows){
   if((r.category??14)===filter)visible.push(r)
-  if(r.qr)for(const x of r.access||[])if(x.category===filter)visible.push({...x,event:x.id,qr:r.qr,id:r.id,name:r.name,included:r.title,status:r.status,mode:r.mode,fee:0})
+  if(r.qr)for(const x of r.access||[])if(x.category===filter)visible.push({...x,bookingId:r.bookingId,event:x.id,qr:r.qr,id:r.id,name:r.name,included:r.title,status:r.status,mode:r.mode,fee:0})
  }
  if(!visible.length)$('cards').textContent='No '+categories[filter].toLowerCase()+' yet.'
  for(const r of visible){
  const n=rows.indexOf(r)
  const card=document.createElement('article')
- card.className='ticket'
+ card.className=r.qr?'ticket admit':'ticket unpaid'
+ if(r.qr&&matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches){
+  card.onpointermove=ev=>{
+   const box=card.getBoundingClientRect(),x=(ev.clientX-box.left)/box.width
+   card.style.setProperty('--light',Math.round(100*x)+'%')
+   card.style.transform='perspective(1200px) rotateY('+(x-.5)*4+'deg)'
+  }
+  card.onpointerleave=()=>{card.style.transform='';card.style.removeProperty('--light')}
+ }
  const body=document.createElement('div');body.className='body';card.append(body)
- function line(tag,value){const el=document.createElement(tag);el.textContent=value;body.append(el);return el}
+ function line(tag,value){const el=document.createElement(tag);el.textContent=value;(card.querySelector('.ticketDetails')||body).append(el);return el}
  const status=r.included?'Included with '+r.included:r.mode==='test'?'Test only · '+r.status:r.qr?'Confirmed':r.linked&&r.status==='creating'?'Waiting for group payment':r.status
+ line('small','Gyanith 2027  /  '+(categories[r.category]||'Registration')).className='ticketLabel'
  line('small',status).className=r.qr?'ok':'warn'
- line('h3',r.title)
- line('p',[r.schedule,r.venue,r.fee?'Order total '+amount(r.fee):''].filter(Boolean).join(' · '))
+ line('p',r.title).className='eventTitle'
+ line('h3',r.name||r.title)
+ if(r.category!==14)line('p',[r.schedule||'Time to be confirmed',r.venue||'Venue to be confirmed',r.format].filter(Boolean).join(' · '))
+ const details=document.createElement('div')
+ details.className='ticketDetails'
+ if(r.qr){body.after(details);if(r.access?.length){const info=document.createElement('p');info.textContent=r.access.map(a=>a.title).join(' · ');body.append(info)}}
+ else body.append(details)
+ if(!r.included)line('p',r.fee?'Order total '+amount(r.fee):'Free entry')
+ if(r.entered)line('small','Checked in')
+ if(r.bookingId&&r.id!==r.bookingId)line('code','Booking · '+r.bookingId)
  if(r.qr){
   const stub=document.createElement('div')
   stub.className='stub'
-  const img=new Image();img.src=r.qr;img.alt='Entry QR for '+r.title;stub.append(img)
-  const expand=document.createElement('button');expand.className='link';expand.textContent='Show entry QR'
+  const img=new Image();img.src=r.qr;img.alt='Entry QR for '+r.title;img.loading='lazy'
+  const expand=document.createElement('button');expand.className='link';expand.append(img,'Tap to zoom')
   expand.onclick=()=>show('<small class="accent">Keep this code private</small><h3 id="title">'+esc(r.title)+'</h3><img class="qr" src="'+esc(r.qr)+'" alt="Entry QR"><p>'+esc(r.name)+'</p><code>'+esc(r.id)+'</code>')
-  stub.append(expand);card.append(stub)
+  const label=document.createElement('strong');label.textContent='Admit one';stub.append(label,expand);card.append(stub)
  }else{
   card.style.gridTemplateColumns='1fr'
-  if(r.mode==='live'&&r.status==='pending'){
+  if(r.mode==='live'&&(r.status==='pending'||r.status==='failed')){
    line('p','Already charged? Check payment status before retrying.')
    line('button','Check payment status').onclick=()=>action('refresh')
-   if(r.resumable)line('button','Resume this order').onclick=()=>action('retry:'+n)
+   if(r.resumable)line('button','Retry payment').onclick=()=>action('retry:'+n)
   }else if(r.mode==='cash'&&r.status==='pending')line('p','Pay at the cash desk and refresh this page.')
-  else if(!r.linked)line('p','No valid entry QR. Contact organisers before retrying.')
+  else if(!r.linked&&r.mode!=='sample')line('p','No valid entry QR. Contact organisers before retrying.')
+  if(!r.resumable&&!r.linked&&r.mode==='live'){const help=line('a','Contact support');help.href='/contact'}
  }
  if(r.mode==='live'&&r.status==='paid'&&r.fee>0){
   if(r.requested)line('p','Review requested')
@@ -359,7 +394,7 @@ function renderCards(){
  }else showTeam(r,!!r.qr)
  function showTeam(r,confirmed){
 const teamBox=document.createElement('div')
-if(r.format&&r.category<=2)line('p',r.format+' entry')
+if(r.format&&r.category<=2&&r.access?.length)line('p',r.format+' entry')
 if(confirmed&&r.format==='Team'&&r.category<=2){
 teamBox.className='team';const heading=document.createElement('b');heading.textContent=r.title+' · Team';teamBox.append(heading)
 function command(title,fn){let btn=document.createElement('button');btn.textContent=title;btn.className='alt';btn.onclick=async()=>{try{let body=fn();if(!body)return;btn.disabled=true;await api('team',{event:r.event,...body});location.reload()}catch(e){btn.disabled=false;teamBox.prepend(e.message+' ')}};teamBox.append(btn)}
@@ -386,7 +421,7 @@ teamBox.append('For existing entries and pass holders: Create one team and share
 command('Create team',()=>({create:true}))
 command('Join with code',()=>{let invite=prompt('Enter your team’s invite code');return invite?{invite}:null})
 }
-body.append(teamBox)
+details.append(teamBox)
 }
 }
 if(r.entered){
@@ -400,7 +435,7 @@ const node=document.createElement(tag);node.textContent=value;sheet.append(node)
 window.print()}
 }
 
- if(r.qr)line('code',r.id)
+ if(r.qr)line('code','Entry · '+r.id)
  $('cards').append(card)
  }
 }
@@ -441,7 +476,7 @@ function cart(){
  <div class="rule between wrap"><p>${[user.name,...x.members.map(g=>g.name)].map(esc).join(' · ')}</p><div class="row">${btn('Edit','join:'+x.i)+btn('Remove','drop:'+x.i,'danger small')}</div></div></article>`}).join('')}${eventsLink('Continue browsing','btn')}</div>
  <section class="panel stack"><h3 class="accent">Order summary</h3><div class="between">Registration fees <b>${amount(due+discount)}</b></div>${discount?'<div class="between accent">Early bird discount <b>−'+amount(discount)+'</b></div>':''}
  <div class="between rule"><b>Total to pay</b><h3>${amount(due)}</h3></div>
- ${due?'<p class="small">Fees are non-refundable. Events may be cancelled. <a href="/terms" target="_blank" rel="noopener">Read terms ↗</a></p>':''}
+ ${due?'<p class="small">Fees are non-refundable. <a href="/terms" target="_blank" rel="noopener">Read terms ↗</a></p>':''}
  ${mode==='test'&&due?'<b class="warn">Test mode · No real bookings or entry QRs</b>':''}
  ${pay?'<div class="swipe" id="swipe"><span class="mono">Swipe to pay ››</span>'+btn(icon('arrow'),'knob','knob','aria-label="Swipe to pay or press Enter"')+'</div>'+btn('Continue without swiping','pay','link small'):btn(due?'Reserve · pay at desk':'Confirm registration','pay','btn primary')}
  <div id="checkoutNote" role="status"></div></section></div>`
@@ -458,14 +493,75 @@ function swipe(){
  knob.onclick=e=>{if(!e.detail)action('pay')}
 }
 
-async function finish(note){
- try{await refresh();go('registrations');toast(note)}
- catch{go('registrations');toast('Refresh Registrations to check the latest status.')}
- finally{checkoutBusy=false}
+function celebrate(){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
+ const layer=document.createElement('div')
+ layer.className='confetti'
+ layer.setAttribute('aria-hidden','true')
+ modal.append(layer)
+ const colors=['#f56342','#28bf93','#a875ff','#ffa40b','#ff639b','#4599ff']
+ for(let i=0;i<74;i++){
+  const dot=document.createElement('i')
+  dot.style.background=colors[i%colors.length]
+  layer.append(dot)
+  const dx=(Math.random()-.5)*Math.min(innerWidth*1.7,1160)
+  const height=innerHeight*(.32+.42*Math.random())
+  const turn=180+Math.random()*600
+  const frames=Array.from({length:24},(_,n)=>{
+   const t=n/23
+   return {opacity:Math.min(1,(1-t)*5),transform:'translate('+dx*(1-Math.exp(-4*t))+'px,'+((innerHeight+4*height)*t*t-height*4*t)+'px) rotate('+turn*t+'deg) rotateY('+turn*2*t+'deg)'}
+  })
+  dot.animate(frames,{duration:1500+Math.random()*850,delay:Math.random()*180,fill:'both'})
+ }
+ setTimeout(()=>layer.remove(),2600)
+}
+// Code 128 B encodes the booking reference. Only the entry QR is for admission.
+function barcode(value){
+ if(!/^[ -~]+$/.test(value))return ''
+ const widths='212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112'.split(' ')
+ const codes=Array.from(value,c=>c.charCodeAt(0)-32)
+ const check=codes.reduce((v,n,i)=>v+(i+1)*n,104)%103
+ let x=10,path=''
+ for(const code of [104,...codes,check,106])Array.from(widths[code],Number).forEach((w,i)=>{
+  if(!(i%2))path+='M'+x+' 0h'+w+'v50h-'+w+'Z'
+  x+=w
+ })
+ return '<svg role="img" aria-label="Booking barcode" viewBox="0 0 '+(x+10)+' 50" preserveAspectRatio="none"><path d="'+path+'"/></svg>'
+}
+function receipt({id,payment,total,titles}){
+ const ticket=rows.find(r=>r.bookingId===id&&r.qr)
+ const date=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})
+ const field=(key,value)=>'<div><dt>'+key+'</dt><dd>'+esc(value)+'</dd></div>'
+ show('<section class="receipt"><div class="check"><svg viewBox="0 0 24 24"><path d="M22 11v1a10 10 0 1 1-6-9M9 11l3 3L22 4"/></svg></div><h3 id="title">Thank you!</h3><p>'+
+ (ticket?'Your ticket has been issued successfully':payment?'Payment confirmed. Refresh Registrations for your ticket.':'Registration confirmed')+
+ '</p><dl>'+field('Ticket ID',ticket?.id||id)+field('Amount',amount(total))+field('Date & time',date+' IST')+
+ '</dl><div class="holder">'+icon('user')+'<div><b>'+esc(user.name)+'</b><p>'+esc(titles.join(' · '))+'</p>'+
+ (payment?'<code>'+esc(payment)+'</code>':'')+'</div></div><div class="bars">'+barcode(id)+'<code>'+esc(id)+'</code></div>'+btn('Exit','close','btn receiptExit')+'</section>')
+ modal.classList.add('receiptModal')
+ const exit=modal.querySelector('.receiptExit')
+ modal.querySelector('.close').remove()
+ modal.prepend(exit)
+ exit.focus({preventScroll:true})
+ const card=modal.querySelector('.receipt')
+ const dismiss=setTimeout(()=>{
+  if(modal.open&&card.isConnected)modal.close()
+ },5000)
+ modal.addEventListener('close',()=>clearTimeout(dismiss),{once:true})
+ celebrate()
+}
+async function finish(note,confirmation){
+ let updated=true
+ try{await refresh()}catch{updated=false}
+ checkoutBusy=false
+ go('registrations')
+ if(confirmation)receipt(confirmation)
+ else toast(updated?note:'Refresh Registrations to check the latest status.')
 }
 async function pay(existing){
  if(checkoutBusy)return
  checkoutBusy=true
+ clearTimeout(timer)
+ $('toast').textContent=''
  if(!existing&&bag.some(x=>isTeam(events[x.i])&&!x.members.length)){checkoutBusy=false;toast('Edit team entries and confirm all teammates first.');return}
  const due=existing?existing.fee:total(),gateway=existing?'live':mode
  const items=bag.map(x=>({event:events[x.i].id,fee:events[x.i].fee,revision:events[x.i].revision,members:x.members.map(g=>g.id)}))
@@ -480,9 +576,10 @@ async function pay(existing){
    const timer=setTimeout(()=>{s.remove();no(Error('Razorpay took too long to load.'))},15000)
    s.onload=()=>{clearTimeout(timer);ok()};s.onerror=()=>{clearTimeout(timer);no(Error('Cannot load Razorpay.'))};document.head.append(s)
   })
+  const titles=existing?[existing.title]:bag.map(x=>events[x.i].title)
   const order=existing?await api('resume-order',{id:existing.bookingId}):await api('checkout',{items,total:due,checkout:gateway})
   if(!existing){bag=[];saveCart()}
-  if(!requiresGateway)return await finish(order.cash?'Reserved. Pay at the cash desk.':'Registration confirmed')
+  if(!requiresGateway)return await finish(order.cash?'Reserved. Pay at the cash desk.':'Registration confirmed',order.cash?null:{id:order.id,total:due,titles})
   if(!order.order_id||order.amount!==due||order.currency!=='INR'||!['live','test'].includes(gateway)||!order.key?.startsWith('rzp_'+gateway+'_'))throw Error('Checkout changed. Check Registrations.')
   const options=gateway==='live'?{config:{display:{blocks:{domesticupi:{name:'UPI',instruments:[{method:'upi'}]}},sequence:['block.domesticupi'],preferences:{show_default_blocks:false}}}}:{}
   let handled=false
@@ -492,7 +589,7 @@ async function pay(existing){
    try{
     const v=await api('verify',{id:order.id,razorpay_order_id:response.razorpay_order_id,razorpay_payment_id:response.razorpay_payment_id,razorpay_signature:response.razorpay_signature})
     if(v.status!=='paid')throw Error()
-    await finish(gateway==='test'?'Test payment only':'Payment confirmed')
+    await finish(gateway==='test'?'Test payment only':'Payment confirmed',gateway==='live'?{id:order.id,payment:response.razorpay_payment_id,total:due,titles}:null)
    }catch{await finish('Check payment status before paying again.')}
   }})
   payment.on('payment.failed',()=>{if(!handled){handled=true;payment.close();finish('Payment failed. Check your order before retrying.')}})
@@ -516,13 +613,13 @@ async function action(key){
  if(['welcome','login','register','profile','edit','cart'].includes(act))return go(act)
  switch(act){
  case 'logout':await api('signout');bag=[];saveCart();location.replace('/login');break
- case 'registrations':filter=14;await refresh();go('registrations');break
+ case 'registrations':await refresh();openRegistrations();break
  case 'close':modal.close();break
  case 'copy':await navigator.clipboard.writeText(user.uid);toast('Gyanith ID copied');break
  case 'bell':openBell=!openBell;render();break
  case 'refresh':await refresh();render();toast('Status updated');break
  case 'pending':filter=owners()[0]?.category??14;go('registrations');break
- case 'filter':filter=n;go('registrations');break
+ case 'filter':filter=n;if(!user){$('cards').replaceChildren();document.querySelectorAll('.filters button').forEach(b=>b.classList.toggle('on',b.dataset.act===key));renderCards()}else go('registrations');break
  case 'join':join(n);break
  case 'more':guests.push({id:''});guestRows();$('g'+(guests.length-1)).focus();break
  case 'remove':guests.splice(n,1);guestRows();break

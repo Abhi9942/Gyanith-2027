@@ -1,0 +1,111 @@
+.splitField{position:relative;display:block}
+.landing #auth #code{position:absolute;inset:0;z-index:1;width:100%;height:100%;opacity:0;font-size:16px;cursor:text}
+#digits{display:flex;gap:clamp(4px,1.4vw,9px);position:relative}
+#digits.compact{gap:3px}
+#digits span{flex:1;min-width:0;height:53px;display:grid;place-items:center;font:500 23px Body,Arial,sans-serif;position:relative}
+#digits.compact span{font-size:16px;border-radius:6px}
+#digits span:empty:before{content:"";width:5px;height:5px;background:#7390ae99;border-radius:50%}
+.splitField:focus-within #digits span.cursor{outline:2px solid #29486e;outline-offset:1px}
+.splitField:focus-within #digits span.cursor:empty:before{width:1px;height:24px;background:#284361;animation:gyBlink 1s steps(2) infinite}
+.landing #digits span.selected{background:#8fb4de}
+@keyframes gyBlink{50%{opacity:.2}}
+.landing #auth #googleRetry{display:flex;align-items:center;justify-content:center;gap:10px;background:white;color:#26374b;border:1px solid #adbccc;font:500 14px Body,Arial,sans-serif;min-height:42px;width:min(100%,320px);margin:auto}
+.landing #auth #googleRetry:disabled{opacity:.85}
+.landing #googleRetry strong{font:bold 20px Arial;color:#346cdd}
+.landing #social:has(#googleButton iframe) #googleRetry{display:none}
+.landing #googleButton{min-width:0}
+body.landing{background:#0b0f21}
+.landing #app .auth{background:#141a31;border:1px solid #343b52;border-radius:18px;margin:4vh auto;padding:clamp(20px,5vw,42px);gap:18px}
+.landing .auth h1{font-size:clamp(46px,7vw,70px);margin-bottom:12px}
+.landing .auth em,.swapLink,.editEmail,.festivalLabel{color:var(--orange);font-style:normal}
+.landing .auth p,.authSwap,.festivalLabel{font-size:14px}
+.landing .policy,#notice:empty,#googleNote:empty,#social[hidden],#auth [hidden]{display:none}
+.landing #digits span{background:#303754;border-radius:6px}
+.landing #digits span.selected{background:#38635c}
+.landing .auth #mail{font-size:16px}
+.landing .auth #switchMode{background:none;color:var(--gold)}
+header .festivalWordmark{font:800 19px/1 Body,sans-serif;letter-spacing:-.05em;transform:none;-webkit-text-stroke:0;text-transform:none}
+header .festivalWordmark span{font-size:.76em}
+#cards{gap:40px}
+#app .ticket{width:min(100%,810px);margin:auto;background:#0d2030;transition:transform .2s ease-out;overflow-wrap:anywhere}
+#app .admit{
+ --stub:190px;--cut:22px;--split:calc(100% - var(--stub));
+ position:relative;isolation:isolate;overflow:visible;grid-template-columns:minmax(0,1fr) var(--stub);border:0;border-radius:0;color:#401c10;background:none;
+ filter:drop-shadow(0 4px 12px #ff701b44) drop-shadow(0 0 35px #ff6d151c)
+}
+#app .admit:before,#app .admit:after{
+ content:'';position:absolute;inset:0 0 auto;height:100%;grid-area:1/1/2/3;z-index:-1;pointer-events:none;
+ mask:radial-gradient(circle at 0 0,transparent var(--cut),black calc(var(--cut) + 1px)),radial-gradient(circle at 100% 0,transparent var(--cut),black calc(var(--cut) + 1px)),radial-gradient(circle at 0 100%,transparent var(--cut),black calc(var(--cut) + 1px)),radial-gradient(circle at 100% 100%,transparent var(--cut),black calc(var(--cut) + 1px)),radial-gradient(circle at var(--split) 0,transparent var(--cut),black calc(var(--cut) + 1px)),radial-gradient(circle at var(--split) 100%,transparent var(--cut),black calc(var(--cut) + 1px));mask-composite:intersect
+}
+#app .admit:before{
+ background:radial-gradient(ellipse 64% 110% at 76% 31%,transparent 89%,#ffcf98 92%,#ffbc7b 95%,transparent 98%),
+ radial-gradient(ellipse 75% 90% at 90% 90%,transparent 84%,#ffa65c 86%,transparent 88%),
+ linear-gradient(24deg,#ffaf6b 8%,#ffdb9d 8.3%,#ff751c 10%,transparent 24%),
+ radial-gradient(ellipse 51% 37% at 85% 104%,#ffdbab 20%,#ffba75 41%,transparent 70%),#ff791f
+}
+#app .admit:after{background:url('/ticket-grain.svg'),linear-gradient(112deg,transparent 39%,#ffebbb99 49%,#fff5cc44 52%,transparent 61%) var(--light,55%) 50%/240% 100%;mix-blend-mode:screen;opacity:.72}
+#app .admit .body{padding:clamp(30px,5vw,60px);min-height:390px;align-content:start;gap:4px;text-transform:uppercase}
+#app .admit small,#app .admit .eventTitle{font:550 16px/1.3 Body,sans-serif;color:inherit;letter-spacing:0}
+#app .admit .ok{order:-1;font-size:11px;letter-spacing:.16em}
+#app .admit h3{font:650 clamp(45px,5vw,74px)/.98 Body,sans-serif;letter-spacing:-.045em;margin:40px 0 20px;max-width:12ch}
+#app .admit .stub{grid-area:1/2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;position:relative;background:transparent;border:0;padding:26px 12px}
+.admit .stub:before{content:'';position:absolute;left:0;inset-block:var(--cut);border-left:2px dashed #65290f61}
+.admit .stub strong{writing-mode:vertical-rl;font:750 35px/1 Body,sans-serif;text-transform:uppercase;position:relative;letter-spacing:.02em}
+.admit .stub strong:before{content:'2027';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:bold 72px/1 Body;color:#ffe3c17d;z-index:-1}
+#app .stub .link{display:grid;justify-items:center;gap:5px;font-size:13px;color:#321b13;cursor:zoom-in}
+#app .stub img{width:118px;max-width:100%}
+#app .ticketDetails{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;padding:18px 12px;color:#e9eeec;font-size:15px}
+#app .admit .ticketDetails{background:#071c24;border-radius:0 0 14px 14px;margin:0 16px}
+.ticketDetails small,.ticketDetails p,.ticketDetails .team{width:100%}
+.ticketDetails code{font-size:12px;overflow-wrap:anywhere}
+#app .ticketDetails button{padding:9px 12px;border:1px solid #78c4b88c;color:#abf6dd;border-radius:9px;font-size:14px}
+#app .ticketDetails button:hover{background:#1a504f}
+#app .admit .ticketDetails button{order:5}
+#app .unpaid .body{gap:10px}
+#app .unpaid .ticketDetails{padding:0}
+#app .unpaid .ticketDetails button:last-of-type{background:#79edca;color:#081a20}
+#modal.receiptModal{width:min(384px,92vw);background:#fff;color:#171717;padding:32px;border:0;border-radius:16px;box-shadow:0 12px 38px #0002;max-height:94dvh}
+#modal.receiptModal::backdrop{background:#f7f7f7f7}
+.receipt{text-align:center;font:400 15px/1.4 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+.receipt h3{font-size:24px;margin:18px 0 6px;letter-spacing:-.02em}
+.receipt p,.receipt dt,.receipt code{color:#707070}
+.receipt .check{display:grid;place-items:center;margin:auto;background:#eaeaea;border-radius:50%;width:64px;height:64px;font-size:32px}
+.receipt dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 12px;text-align:left;margin:30px 0 22px;border-top:1px dashed #cfcfcf;padding-top:24px}
+.receipt dl div:nth-child(2){text-align:right}
+.receipt dl div:last-child{grid-column:1/-1}
+.receipt dt{text-transform:uppercase;font-size:12px}
+.receipt dd{margin:1px 0 0;font-weight:600}
+.receipt dl div:first-child dd{font:500 14px/1.4 monospace}
+.receipt dl div:nth-child(2) dd{font-size:18px}
+.receipt .holder{display:flex;align-items:center;text-align:left;gap:16px;background:#f8f8f8;border-radius:12px;padding:15px 20px}
+.receipt .holder svg{width:24px;height:24px}
+.receipt .holder div{min-width:0}
+.receipt .holder code{font-size:12px}
+.receipt .bars{margin:24px 0 8px;padding:35px 0 10px;border-top:1px dashed #ccc}
+.receipt .bars svg{display:block;fill:#090909;stroke:none;width:76%;height:50px;margin:0 auto 16px}
+.receipt .bars code{letter-spacing:.15em;font-size:13px}
+.receipt .link,.receiptModal .close:hover{color:#222}
+.receipt .link{font-size:14px;padding:6px}
+.confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.confetti i{position:absolute;left:50%;top:50%;width:7px;height:13px}
+@media(prefers-reduced-motion:no-preference){
+ .receipt{animation:printTicket .42s ease-out}
+ @keyframes printTicket{from{transform:translateY(-25px);opacity:0}}
+ #app .admit:not(:hover):after{animation:glint 6s ease-in-out infinite alternate}
+ @keyframes glint{from{background-position:0 0,10% 50%}to{background-position:0 0,92% 50%}}
+}
+@media(max-width:680px){
+ #app .admit{--stub:115px;--cut:13px}
+ #app .admit .body{padding:28px 12px 28px 21px;min-height:310px;justify-content:center}
+ #app .admit small,#app .admit .eventTitle,#app .admit .body p{font-size:13px}
+ #app .admit h3{font-size:clamp(29px,9vw,46px);margin:32px 0 18px}
+ #app .admit .stub{padding:20px 8px}
+ #app .admit .stub strong{font-size:24px}
+ #app .admit .stub strong:before{font-size:52px}
+ #app .admit .ticketDetails{margin:0 5px;font-size:14px}
+ #app .ticketDetails button{font-size:13px}
+ #modal.receiptModal{padding:26px 22px}
+}
+.admit .stub strong:before{white-space:nowrap;overflow-wrap:normal}
+#modal.receiptModal .receiptExit{position:absolute;top:14px;right:14px;min-height:40px;padding:8px 15px;border:1px solid #d4d4d4;background:#f4f4f4;color:#242424;text-transform:none;font:600 15px/1 Body,Arial;letter-spacing:0;border-radius:22px;z-index:2}
+#modal.receiptModal .receiptExit:is(:hover,:focus-visible){background:#242424;color:#fff}

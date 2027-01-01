@@ -74,7 +74,7 @@ observer.observe(surface)
 }
 
 
-const $=s=>document.querySelector(s),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=n=>'₹'+(n/100).toLocaleString('en-IN'),types=['Competition','Workshop','Gaming & strategy','Proshow','Announcement','Memory','Sponsor','Organising team','FAQ','Contact','Result','Festival dates','Accommodation','Campus landmark']
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=n=>'₹'+(n/100).toLocaleString('en-IN'),types=['Competition','Workshop','Gaming & strategy','Proshow',,,'Sponsor','Organising team','FAQ','Contact',,'Festival dates','Accommodation','Campus landmark']
 let data,visible=[],editing
 async function api(path,body={}){
 let res=await fetch('/'+path,{signal:AbortSignal.timeout(30000),method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),o=await res.json()
@@ -274,7 +274,7 @@ function unpackShow(e){
 const showPhoto=$('#showPhoto'),kind=$('#editor select[name=category]')
 function showFields(){
  const c=+kind.value,f=$('#editor').elements,content=c>=4
- $('#mediaBox').hidden=[4,8,11].includes(c)
+ $('#mediaBox').hidden=[8,11].includes(c)
  f.details.required=c!==7
  f.details.parentElement.hidden=c===7
  f.title.placeholder=c===7?'Member name':''
@@ -293,7 +293,7 @@ function showFields(){
  f.state.options[2].textContent=content?'Published · visible':'Closed · visible'
  if(content&&f.state.value!=='draft')f.state.value='closed'
  $('#editor h2').textContent=types[c]
- $('#publishHint').textContent=c===4?'Published announcements fly above the homepage title. Keep the title short. Full details appear in Live & alerts.':c<4?'Open and closed events appear in the schedule. Set a start time to list by day. Without a time, the event appears under Time TBA. Draft and archive entries are excluded.':''
+ $('#publishHint').textContent=c<4?'Open and closed events appear in the schedule. Set a start time to list by day. Without a time, the event appears under Time TBA. Draft and archive entries are excluded.':''
  $('#editor small').textContent=content?'SITE CONTENT':'PROGRAMME'
  $('#editor .hot').textContent=c===7?'Save member':content?'Save content':'Save event'
 }

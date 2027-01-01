@@ -168,23 +168,6 @@ box.innerHTML='<small>'+(p.event?'Festival event':'Campus landmark')+'</small><h
 list.querySelectorAll('button').forEach(b=>b.classList.toggle('current',+b.dataset.i===i))}
 paint()}
 if(!editor){
-const hunt=document.createElement('details')
- hunt.className='hunt';host.prepend(hunt)
- const clues=[['Pentagon Building','Find the building named for a five-sided shape.'],['Science Block','Find the block where physics and chemistry meet.'],['KI RAA Auditorium','Find the hall named after the Tamil writer Ki. Ra.'],['NITPY Canteen','Finish at the campus spot for a snack between events.']]
- let step=0
- try{step=Math.max(0,Math.min(clues.length,parseInt(localStorage.gyTrail)||0))}catch{}
- function clue(msg=''){
- hunt.innerHTML='<summary>✦ &nbsp; Campus treasure hunt &nbsp; '+step+' / 4</summary><p>'+(step<4?clues[step][1]+' Select a map pin or search result.':'★ Campus explorer stamp earned · '+String.fromCodePoint(9733).repeat(4))+'</p><button class="action">'+(step===4?'Play again':'Check selected place')+'</button><p role="status"></p>'
- hunt.lastChild.textContent=msg
- hunt.querySelector('button').onclick=()=>{
- if(step===4)step=0
- else if(points[selected]?.name===clues[step][0])step++
- else{hunt.lastChild.textContent='Try another place. Hint · '+(points.find(p=>p.name===clues[step][0])?.zone||'Campus');return}
- try{localStorage.gyTrail=step}catch{}
- clue(step&&step<4?'Correct! Find the next landmark.':'')
- }
- }
- clue()
  list.innerHTML='<input type="search" aria-label="Find events or buildings" placeholder="Search events or buildings"><div class="locs"></div><button type="button" class="locate">◎ &nbsp; Locate me</button>'
 let zone='All'
 const zones=document.createElement('div');zones.className='zones';host.querySelector('.atlas').before(zones)
@@ -369,20 +352,20 @@ function passArt(i){
 
 function festivalPasses(){
  const list=preview?['Explorer','Maker','All Access'].map((title,i)=>({title,details:['Pick up the pace on the bot track.','Take a workshop and enter the arena.','One QR for all three sample events.'][i],includes:sampleEvents.slice(0,i+1).map(e=>e.id),fee:[0,25000,40000][i],state:'open',sample:true})):group(14).slice().sort((a,b)=>a.id.localeCompare(b.id))
- if(!list.length)return '<div class="passEmpty"><small>FESTIVAL PASSES</small><p>Pass bundles have not been released yet. Individual registration is listed below.</p><a class="action" href="/login">Passes & QR ↗</a></div>'
+ if(!list.length)return '<div class="passEmpty"><small>FESTIVAL PASSES</small><p>Pass bundles have not been released yet.</p><a class="action" href="/login">Passes & QR ↗</a></div>'
  return '<div class="passGrid">'+list.map((plan,i)=>{
  const sessions=plan.includes.map(k=>items.find(e=>e.id===k)),ok=plan.state==='open'&&sessions.every(e=>e?.state==='open')
  return '<article class="plan"><small>GYANITH / 27 &nbsp; ✦ &nbsp; '+(preview?'SAMPLE ':'')+'PASS 0'+(plan.id?.slice(-1)||i+1)+'</small><h3>'+esc(plan.title)+'</h3><b>'+(plan.fee&&plan.fee<100?'Price to be announced':plan.fee?'₹'+(plan.fee/100).toLocaleString('en-IN'):'Free')+'</b><p>'+esc(plan.details)+'</p>'+passArt(i)+'<ul>'+sessions.map(e=>'<li>'+esc(e?.title||'Unavailable')+'</li>').join('')+'</ul><small>ONE QR · ONE ENTRY PER EVENT</small>'+(preview?'<button class="action" data-try="'+i+'">Preview pass ↗</button>':ok?'<button class="action" data-booking="'+esc(plan.id)+'">Get pass ↗</button>':'<p>Sales closed · Check back when registration opens.</p>')+'</article>'
  }).join('')+'</div>'
 }
 function previewPlans(area){
- area.innerHTML=festivalPasses()+area.querySelector('.termsLink').outerHTML+'<div id="demoPay"></div><h3>Individual events</h3>'+cards(items.filter(e=>e.sample&&e.category<3))
+ area.innerHTML=festivalPasses()+area.querySelector('.termsLink').outerHTML+'<div id="demoPay"></div>'
 
  area.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{
  const demo=area.querySelector('#demoPay'),card=b.closest('.plan')
  demo.onclick=null
  demo.innerHTML='<small>DEMO ONLY · NOT VALID FOR ENTRY</small><h3>'+card.querySelector('h3').textContent+'</h3><p>'+card.querySelector('b').textContent+' · '+card.querySelectorAll('li').length+' included events</p><button class="action">Simulate registration</button>'
- demo.querySelector('button').onclick=()=>{sampleEvents.slice(0,Number(b.dataset.try)+1).forEach(e=>festivalTools.reserve(e));demo.innerHTML='<h3>Registration simulated</h3><p>No charge or usable QR was created.</p><a href="/my">View my schedule ↗</a>'}
+ demo.querySelector('button').onclick=()=>{sampleEvents.slice(0,Number(b.dataset.try)+1).forEach(e=>festivalTools.reserve(e));demo.innerHTML='<h3>Registration simulated</h3><p>No charge or usable QR was created.</p><a href="/login?view=registrations&amp;preview=1">View registrations ↗</a>'}
  demo.scrollIntoView({block:'center',behavior:motion?'smooth':'instant'})
  })
 }
@@ -510,20 +493,18 @@ function etchPage(){
  }
 }
 
-const names=['Home','Competitions','Workshops','Gaming','Schedule','Passes','Accommodation','Map','Profile','Certificates','About','Guide','Memories','Partners','Results','Leaderboard','Sponsors','Team','Lineup','Discover','My','Live']
+const names=['Home','Competitions','Workshops','Gaming','Schedule','Passes','Accommodation','Map','Certificates','About','Guide','Partners','Leaderboard','Sponsors','Team','Proshows','Discover']
 const ids=names.map(n=>n.toLowerCase()),colors=['#ff493a','#ff8266','#ff4433'],places=[0,1.16,2.32,3.48],stories=['Race the clock on the RC track or trace a fault through a live circuit.','From your first circuit board to an AI agent you can put to work.','One clean run can change the leaderboard. Dodge barriers and chase crystals in Solar Rush, then bring your squad to the tournament floor. Select a game to check team size, rules and entry times.']
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const archive=[[["Code Hunt","Solve programming puzzles and follow clues through code."],["Sherlock Ohms","Apply circuit analysis and electrical reasoning to uncover faults."],["RC Car","Test driving precision and vehicle control on the track."],["Bridge It","Explore how structural design affects the strength of a bridge."]],[["Agentic AI","Explore how AI agents plan tasks and use tools."],["PCB Design","Follow the path from a circuit schematic to a printed board layout."],["5G and 6G","Explore wireless networks and the next generation of mobile communication."],["Digital Twin","Learn how a digital model can mirror a physical system."]],[["BGMI","Squad-based battle royale with a focus on positioning and teamwork."],["Free Fire","Fast-paced survival matches built around squad tactics."],["IPL Auction","Build a cricket squad while balancing bids against a budget."]]].flatMap((a,i)=>a.map(([title,details],j)=>({id:'archive_'+i+'_'+j,title,details,category:i,state:'archive'})))
 const style=i=>'--pos:'+i*50+'%;--accent:'+colors[i]
 const link=(id,label)=>'<a class="action" href="'+gyRoutes.path(id)+'">'+label+' <b>↗</b></a>'
 const mapURL='https://www.google.com/maps/search/?api=1&query=National+Institute+of+Technology+Puducherry+Karaikal'
-let retiredItems=[],items=archive,offline=false,saved=[],current='home',active=0,run=false,clock,opening=false
-try{saved=JSON.parse(localStorage.getItem('gyanith-shortlist')||'[]')}catch{}
+let retiredItems=[],items=archive,offline=false,current='home',active=0,run=false,clock,opening=false
 $('#organiser').href=local?'http://127.0.0.1:3210/admin':'/admin'
 const moreLinks=[
- ['/about','About'],['/memories','Memories'],['/results','Results'],
- ['/competitions','Competitions'],['/workshops','Workshops'],['/gaming','Games'],['/proshow','Pro Shows'],
- ['/schedule','Schedule'],['/lineup','Lineup'],['/live/alerts','Announcements']
+ ['/about','About'],['/competitions','Competitions'],['/workshops','Workshops'],
+ ['/gaming','Games'],['/proshow','Pro Shows'],['/schedule','Schedule'],['/contact','Contacts & FAQ']
 ]
 const compactNav=matchMedia('(max-width: 900px)')
 function renderMenu(){
@@ -552,7 +533,6 @@ document.addEventListener('pointerdown',e=>{
 $('#links').addEventListener('click',e=>{
  if(e.target.closest('a')?.pathname===location.pathname)drawer(false,false)
 })
-
 $('#rail').innerHTML=names.slice(0,4).map(n=>'<button aria-label="'+n+'"></button>').join('')
 $('#wave').innerHTML=[7,13,21,12,17,8].map((h,i)=>'<i style="--h:'+h+'px;--d:-'+i*.21+'s"></i>').join('')
 const chapterLogo=document.querySelector('header .brand svg').cloneNode(true)
@@ -585,7 +565,7 @@ function unpackShow(e){
  const m=/\n\[show-image:(https:\/\/[^\s\]]+)\]$/.exec(e.details)
  return m?{...e,details:e.details.slice(0,m.index),photo:m[1]}:e
 }
-let scheduleFilter='',scheduleSaved=false;let content=[],feedKey='',scheduleDay='',secretClicks=0
+let scheduleFilter='';let content=[],feedKey='',scheduleDay='',secretClicks=0
 const group=c=>(preview&&(c===6||(c===7&&!content.some(e=>e.category===7)))?demos:content).filter(e=>e.category===c)
 window.cityPartners=()=>group(6).filter(e=>e.title&&!e.retired&&!e.hidden).map(({id,title,tier,asset})=>({id,title,tier,asset}))
 const href=e=>e.link&&/^https:\/\//i.test(e.link)?'<a class="outLink" target="_blank" rel="noopener noreferrer" href="'+esc(e.link)+'">Open link ↗</a>':''
@@ -611,7 +591,7 @@ function timeline(){
  const day=e=>e.start?timeText(e.start,true):preview?'Sample day':e.schedule?'Other times':'Time TBA'
  const days=[...new Set(list.map(day))]
  if(!days.includes(scheduleDay))scheduleDay=day(list.find(e=>liveLabel(e)==='Live now'||liveLabel(e)==='Upcoming')||list[0])
- return '<div class="dayTabs">'+days.map((d,index)=>'<button data-day="'+esc(d)+'" aria-pressed="'+(scheduleDay===d)+'"><small>'+(d==='Time TBA'?'PENDING':d==='Other times'?'PROGRAMME':'DAY '+String(index+1).padStart(2,'0'))+'</small><strong>'+esc(d)+'</strong><span>'+list.filter(e=>day(e)===d).length+(list.filter(e=>day(e)===d).length===1?' session':' sessions')+'</span></button>').join('')+'</div>'+list.filter(e=>day(e)===scheduleDay).map(e=>'<div class="timeSlot" data-kind="'+e.category+'"><div><small>'+esc(e.start?timeText(e.start)+(e.end?' – '+timeText(e.end):''):(e.schedule||'Time TBA'))+'</small><div class="liveTag" data-start="'+esc(e.start||'')+'" data-end="'+esc(e.end||'')+'">'+liveLabel(e)+'</div></div><div><small>'+esc(['Competition','Workshop','Gaming','Proshow'][e.category]||'Campus')+'</small><h3>'+esc(e.title)+'</h3><span>'+esc(parseVenue(e.venue).name)+'</span></div><div>'+(e.category<3?'<button class="brief" data-brief="'+esc(e.id)+'">Details ↗</button>':'')+'<button class="short" data-save="'+esc(e.id)+'">'+(saved.includes(e.id)?'✓ Saved · Remove':'+ Save to shortlist')+'</button>'+(e.venue?'<a href="/map/'+encodeURIComponent(e.id)+'">Map ↗</a> ':'')+(e.sample&&e.category===3?'<a class="action" href="/lineup">Lineup ↗</a>':e.sample?'<button class="action" data-brief="'+esc(e.id)+'">Preview entry ↗</button>':e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></div>').join('')
+ return '<div class="dayTabs">'+days.map((d,index)=>'<button data-day="'+esc(d)+'" aria-pressed="'+(scheduleDay===d)+'"><small>'+(d==='Time TBA'?'PENDING':d==='Other times'?'PROGRAMME':'DAY '+String(index+1).padStart(2,'0'))+'</small><strong>'+esc(d)+'</strong><span>'+list.filter(e=>day(e)===d).length+(list.filter(e=>day(e)===d).length===1?' session':' sessions')+'</span></button>').join('')+'</div>'+list.filter(e=>day(e)===scheduleDay).map(e=>'<div class="timeSlot" data-kind="'+e.category+'"><div><small>'+esc(e.start?timeText(e.start)+(e.end?' – '+timeText(e.end):''):(e.schedule||'Time TBA'))+'</small><div class="liveTag" data-start="'+esc(e.start||'')+'" data-end="'+esc(e.end||'')+'">'+liveLabel(e)+'</div></div><div><small>'+esc(['Competition','Workshop','Gaming','Proshow'][e.category]||'Campus')+'</small><h3>'+esc(e.title)+'</h3><span>'+esc(parseVenue(e.venue).name)+'</span></div><div>'+(e.category<3?'<button class="brief" data-brief="'+esc(e.id)+'">Details ↗</button>':'')+(e.venue?'<a href="/map/'+encodeURIComponent(e.id)+'">Map ↗</a> ':'')+(e.sample&&e.category===3?'<a class="action" href="/proshow">Pro Shows ↗</a>':e.sample?'<button class="action" data-brief="'+esc(e.id)+'">Preview entry ↗</button>':e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></div>').join('')
 }
 
 
@@ -657,10 +637,18 @@ function sponsors(){
  const sponsors=group(6),tiers=[...new Set(sponsors.map(e=>e.tier||'Partners'))]
  return tiers.map(t=>'<h3>'+esc(t)+'</h3>'+tiles(sponsors.filter(e=>(e.tier||'Partners')===t),'logos')).join('')
 }
-function updates(){return group(4).map(e=>'<div class="dispatch"><small>Announcement</small><h3>'+esc(e.title)+'</h3><p>'+esc(e.details)+'</p>'+href(e)+'</div>').join('')}
 function guide(){
- const questions=[...group(8),{title:'How do I register?',details:'Choose an open event and select Register. Sign in with Google and complete the form. Your confirmed pass appears under My passes.'},{title:'Can I join a team?',details:'Allow group bookings in your profile and give your Gyanith ID to your captain. Pass holders can also join using an invite code.'},{title:'Where do I get my certificate?',details:'Your participation certificate is available in My passes after staff check you in at the venue.'}]
- return updates()+tiles(group(9))+'<h3>Frequently asked questions</h3>'+questions.map(e=>'<details><summary>'+esc(e.title)+'</summary><p>'+esc(e.details)+'</p>'+href(e)+'</details>').join('')+row('accommodation','Accommodation')+row('map','Directions to campus')+row('results','Festival results')
+ const core=group(7).filter(e=>/^(leadership|core|coordination|festival coordination|overall coordinators?|core team|executive committee)$/i.test(e.tier?.trim()))
+ const contacts=group(9)
+ const people=core.filter(e=>!contacts.some(c=>c.title===e.title)).map(e=>{
+  const mail=e.publicEmail||e.teamEmail
+  return '<article><h3>'+esc(e.title)+'</h3><p>'+esc(e.role||e.details||e.tier)+'</p>'+
+   (mail?'<a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a>':'')+
+   (e.phone?'<a href="tel:'+esc(e.phone)+'">'+esc(e.phone)+'</a>':'')+'</article>'
+ }).join('')
+
+ const questions=[...group(8),{title:'How do I register?',details:'Choose an open event and select Register. Sign in with email or Google and complete the form. Your confirmed pass appears under Registrations.'},{title:'Can I join a team?',details:'Allow group bookings in your profile and give your Gyanith ID to your captain. Pass holders can also join using an invite code.'},{title:'Where do I get my certificate?',details:'Your participation certificate is available in Registrations after staff check you in at the venue.'}]
+ return '<h3>Core contacts</h3>'+(contacts.length||people?tiles(contacts)+'<div class="exhibits">'+people+'</div>':'<p>Gyanith organising team · NIT Puducherry</p>')+'<h3>Frequently asked questions</h3>'+questions.map(e=>'<details><summary>'+esc(e.title)+'</summary><p>'+esc(e.details)+'</p>'+href(e)+'</details>').join('')+'<h3>Queries</h3><a class="action" href="mailto:gyanith@nitpy.ac.in">Email us at gyanith@nitpy.ac.in ↗</a>'
 }
 let tourFeedFailed=false
 window.tourEntries=category=>({
@@ -681,26 +669,6 @@ window.festivalProgramme=()=>{
  }))
 }
 window.loadProgrammeArt=hydrate
-function publishNews(){
- const link=document.getElementById('skyNews'),text=link.querySelector('.bulletin')
- const notes=group(4).filter(e=>['open','closed'].includes(e.state)&&e.title)
- link.querySelector(".skyFlight").onanimationiteration=null
- link.hidden=!notes.length
- if(!notes.length)return
- let index=0
- function write(){
- const e=notes[index]
- text.textContent=e.title
- link.title=[e.title,e.details].filter(Boolean).join(' — ')
- link.setAttribute('aria-label','Announcement: '+e.title+'. View all announcements')
- }
- write()
- if(notes.length>1&&motion)link.querySelector(".skyFlight").onanimationiteration=event=>{
- if(event.animationName!=="skyLoop")return
- if(document.hidden||current!=='home'||link.matches(':hover,:focus'))return
- index=(index+1)%notes.length;write()
- }
-}
 let refreshingProgramme=false
 async function syncProgramme(){
  if(document.hidden||local||preview||refreshingProgramme||current!=='schedule'||document.querySelector('dialog[open]'))return
@@ -739,7 +707,6 @@ function setFeed(result){
  const key=JSON.stringify(content)
  if(key===feedKey)return
  feedKey=key
- publishNews()
 
 
  hydrate()
@@ -942,20 +909,9 @@ setInterval(()=>{if(!document.hidden&&current==='home')refreshShows()},60000)
 const festivalTools=(()=>{
  const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('gy27:'+k))??f}catch{return f}}
  const write=(k,v)=>{try{localStorage.setItem('gy27:'+k,JSON.stringify(v))}catch{}}
- const key=preview?'demo':'site'
- const now=()=>Date.now()
  const html=esc
  const activeItems=()=>items.filter(e=>e.state!=='archive')
- const cash=e=>e.fee?'₹'+(e.fee/100).toLocaleString('en-IN'):'Free'
  const programme=e=>['Competition','Workshop','Gaming','Proshow'][e.category]||'Festival'
- const time=e=>e.start?new Date(e.start).toLocaleString('en-IN',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST':e.schedule||'Time TBA'
- const end=e=>Date.parse(e.end)
- function clash(a,b){return a.id!==b.id&&Date.parse(a.start)<end(b)&&Date.parse(b.start)<end(a)}
- function collisions(list){
- const warnings=[]
- for(let i=0;i<list.length;i++)for(const e of list.slice(i+1))if(clash(list[i],e))warnings.push(list[i].title+' overlaps '+e.title)
- return warnings
- }
  const call=async(path,data={})=>{
  const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  const payload=await r.json()
@@ -964,8 +920,12 @@ const festivalTools=(()=>{
  }
  function sampleBookings(){return read('bookings',[])}
  function reserve(e){
+ if(!preview||!e.sample)return
  const ids=sampleBookings()
  if(!ids.includes(e.id)){ids.push(e.id);write('bookings',ids)}
+ const details=read('sampleEntries',{})
+ details[e.id]={event:e.id,title:e.title,category:e.category,schedule:e.schedule,venue:parseVenue(e.venue||'').name,fee:e.fee}
+ write('sampleEntries',details)
  }
  function registrations(data){
  const set=new Set()
@@ -981,9 +941,6 @@ const festivalTools=(()=>{
  try{return await call('me')}catch{return null}
  }
 
- function line(e,tag=''){
- return '<article class="gyRow"><div><small>'+html(tag||programme(e))+' · '+html(time(e))+'</small><h4>'+html(e.title)+'</h4><span>'+html([parseVenue(e.venue||'').name,e.format,cash(e)].filter(Boolean).join(' · '))+'</span></div><div>'+(e.venue?'<a href="/map/'+encodeURIComponent(e.id)+'">Map ↗</a>':'')+(e.category===3?'<a href="/lineup">Lineup ↗</a>':'<button data-brief="'+html(e.id)+'">Details ↗</button>')+'</div></article>'
- }
  function filters(info){
  const catalog=info.querySelector('.catalog')
  if(!catalog)return
@@ -995,7 +952,7 @@ const festivalTools=(()=>{
  '<select aria-label="Entry format"><option value="">Solo or team</option><option>Solo</option><option>Team</option></select>'+
  '<select aria-label="Registration fee"><option value="">Any fee</option><option>Free</option><option>Paid</option><option>Under ₹500</option></select>'+
  '<select aria-label="Sort and prizes"><option value="">Festival order</option><option>Prize events</option><option>Highest prize</option><option>Lowest fee</option><option>Starting first</option></select>'+
- '<select aria-label="Availability"><option value="">Current events</option><option>All listings</option><option>Open now</option><option>Saved</option><option>Archive</option></select><button>Clear</button><output aria-live="polite"></output>'
+ '<select aria-label="Availability"><option value="">Current events</option><option>All listings</option><option>Open now</option><option>Archive</option></select><button>Clear</button><output aria-live="polite"></output>'
  const [search,dep,format,fee,sort,state]=fields.querySelectorAll('input,select')
  if(!departments.length)dep.hidden=true
  const pastOnly=articles.some(el=>byId.get(el.dataset.event)?.state==='archive')&&!articles.some(el=>{const e=byId.get(el.dataset.event);return e&&!e.retired&&e.state!=='archive'})
@@ -1010,7 +967,7 @@ const festivalTools=(()=>{
  for(const el of articles){
  const e=byId.get(el.dataset.event)
  if(!e)continue
- const ok=(!dep.value||e.department===dep.value)&&(!format.value||format.value===e.format)&&[e.title,e.details,e.department,e.rules,programme(e),e.venue].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())&&(!fee.value||(fee.value==='Free'?!e.fee:fee.value==='Paid'?!!e.fee:e.fee<50000))&&(!sort.value.includes('prize')&&sort.value!=='Prize events'||!!e.prize)&&(!state.value?e.state!=='archive'&&!e.retired:state.value==='All listings'&&!e.retired||(state.value==='Saved'?saved.includes(e.id):state.value==='Archive'?e.state==='archive':e.state==='open'||e.sample))
+ const ok=(!dep.value||e.department===dep.value)&&(!format.value||format.value===e.format)&&[e.title,e.details,e.department,e.rules,programme(e),e.venue].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())&&(!fee.value||(fee.value==='Free'?!e.fee:fee.value==='Paid'?!!e.fee:e.fee<50000))&&(!sort.value.includes('prize')&&sort.value!=='Prize events'||!!e.prize)&&(!state.value?e.state!=='archive'&&!e.retired:state.value==='All listings'&&!e.retired||(state.value==='Archive'?e.state==='archive':e.state==='open'||e.sample))
  el.classList.toggle('away',!ok);if(ok)n++
  }
  const list=articles.slice()
@@ -1023,104 +980,14 @@ const festivalTools=(()=>{
  fields.querySelector('button').onclick=()=>{for(const el of [search,dep,format,fee,sort,state])el.value='';if(pastOnly)state.value='Archive';apply()}
  catalog.before(fields);apply()
  }
- function messages(list){
- const notes=group(4).filter(e=>['open','closed'].includes(e.state)).map(e=>[e.title,e.details,e])
- const prior=read('seenVenues'+key,{})
- for(const e of list){
- const loc=parseVenue(e.venue||'').name
- if(prior[e.id]&&prior[e.id]!==loc&&loc)notes.push([e.title+' moved',prior[e.id]+' → '+loc])
- const dt=Date.parse(e.start)-now(),deadline=Date.parse(e.deadline)-now()
- if(dt>0&&dt<=3600000)notes.push([e.title+' starts soon',time(e)+' · '+loc])
- if(deadline>0&&deadline<=86400000)notes.push(['Registration closing · '+e.title,new Date(e.deadline).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'])
- }
- return notes
- }
- function alerts(list){
- const notes=messages(list),seen=read('notices'+key,[])
- return '<section class="gyAlerts"><div class="gyHead"><h3>Notifications</h3><button data-read>Mark read</button></div>'+ (notes.map(([title,msg,announcement])=>'<article><small>'+(seen.includes(title+msg)?'Read':'New')+'</small><h4>'+html(title)+'</h4><p>'+html(msg)+'</p>'+(announcement?href(announcement):'')+'</article>').join('')||'<p>No current announcements, venue changes or approaching deadlines.</p>')+'</section>'
- }
- function bindRead(info,list){
- const button=info.querySelector('[data-read]')
- if(button)button.onclick=()=>{
- write('notices'+key,messages(list).map(v=>v.join('')))
- write('seenVenues'+key,Object.fromEntries(list.map(e=>[e.id,parseVenue(e.venue||'').name])))
- info.querySelectorAll('.gyAlerts article small').forEach(x=>x.textContent='Read')
- button.textContent='Up to date'
- }
- }
- function calendar(list){
- const stamp=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')
- const clean=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&')
- const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gyanith//Festival//EN']
- for(const e of list)if(Date.parse(e.start)){
- body.push('BEGIN:VEVENT','UID:'+e.id+'@gyanith.local','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(e.start))
- if(end(e))body.push('DTEND:'+stamp(e.end))
- body.push('SUMMARY:'+clean(e.title),'LOCATION:'+clean(parseVenue(e.venue||'').name),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:'+clean(e.title),'END:VALARM','END:VEVENT')
- }
- body.push('END:VCALENDAR')
- const link=document.createElement('a')
- link.href=URL.createObjectURL(new Blob([body.join('\r\n')+'\r\n'],{type:'text/calendar'}));link.download='Gyanith.ics';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
- }
- function panels(host,labels){
- const groups=[...host.querySelectorAll(':scope > .festivalPanel')]
- const bar=document.createElement('div');bar.className='festivalNav'
- function select(i){
- host.dataset.panel=i
- groups.forEach((g,j)=>{g.hidden=i!==j;bar.children[j].setAttribute('aria-pressed',String(i===j))})
- }
- labels.forEach((label,i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>select(i);bar.append(b)})
- groups[0].before(bar);select(Number(host.dataset.panel)||0)
-}
-async function personal(info){
- const host=info.querySelector('.gyDash'),data=await account()
- if(!host?.isConnected||current!=='my')return
- const booked=registrations(data||{}),list=[...activeItems(),...retiredItems].filter(e=>booked.has(e.id)||saved.includes(e.id)).sort((a,b)=>(Date.parse(a.start)||Infinity)-(Date.parse(b.start)||Infinity))
- const past=e=>(Date.parse(e.end)||Date.parse(e.start)+86400000)<Date.now()
- const issues=collisions(list),waiting=items.filter(e=>data?.waiting?.includes(e.id))
- const orders=data?.rows||[]
- const earned=orders.reduce((v,r)=>v+(r.access?.length?r.access.filter(e=>e.entered).length:+!!r.entered),0)
- host.innerHTML='<div class="gyBand"><small>'+(preview?'Practice account · No valid passes':data?'My festival':'Local shortlist')+'</small><h3>'+booked.size+' registered &nbsp; / &nbsp; '+saved.length+' saved</h3><div><a href="/login">'+(data?'Manage passes & QR ↗':'Sign in for my passes ↗')+'</a><a href="/tickets">Get a pass ↗</a></div></div>'+
- '<div class="festivalPanel">'+(issues.length?'<aside class="warning"><strong>Schedule conflicts</strong>'+issues.map(x=>'<p>'+html(x)+'</p>').join('')+'</aside>':'')+
- '<div class="gyHead"><h3>Registered events</h3>'+(list.some(e=>Date.parse(e.start))?'<button data-calendar>Calendar + reminders ↓</button>':'')+'</div>'+
- (list.filter(e=>booked.has(e.id)&&!past(e)).map(e=>line(e,'Registered')).join('')||'<p>No upcoming registrations.</p><a href="/events">Explore events ↗</a>')+
- (list.some(e=>booked.has(e.id)&&past(e))?'<h3>Past registrations</h3>'+list.filter(e=>booked.has(e.id)&&past(e)).map(e=>line(e,'Registered')).join(''):'')+
- '<h3>Saved events</h3>'+list.filter(e=>!booked.has(e.id)).map(e=>line(e,'Saved')).join('')+
- (list.some(e=>!end(e))?'<p>Conflict checks need both start and end times. Calendar reminders use known start times.</p>':'')+
- '</div><div class="festivalPanel"><h3>My orders</h3>'+(orders.map(r=>'<article class="gyOrder"><h4>'+html(r.title)+'</h4><p>'+html(r.status)+' · '+cash(r)+(r.requested?' · Refund requested':'')+'</p>'+
- [r,...(r.access||[])].filter(x=>x.category<=2&&x.format==='Team'&&x.available!==false&&(r.sample||r.qr)).map(x=>'<p>'+html(x.title)+' · '+(x.team?'Invite code '+html(x.team)+' · '+(x.members||1)+' members':'Team entry')+'</p>'+(r.sample?'<button data-squad="'+html(r.event)+'">'+(r.team?'Leave sample team':'Create sample team')+'</button>':'<a href="/login">Manage team ↗</a>')).join('')+
- (r.sample?'<button data-forget="'+html(r.event)+'">Remove sample</button>':r.qr?'<details><summary>Display entry QR</summary><img alt="Entry QR" src="'+html(r.qr)+'"></details>':'<a href="/login">Check order ↗</a>')+'</article>').join('')||'<p>No orders to display.</p>')+
- (waiting.length?'<h3>Waitlist</h3>'+waiting.map(e=>line(e,'Waiting')+'<button data-leave="'+html(e.id)+'">Leave list · '+html(e.title)+'</button>').join(''):'')+
- '</div><div class="festivalPanel"><h3>Festival stamps</h3><div class="gyStamps"><b>'+earned+' check-ins</b><b>'+((Number(localStorageSafe('gyTrail'))>=4)?'★ Campus explorer':'0 / 1 · Campus explorer')+'</b><b>'+(saved.length?'★ Festival planner':'0 / 1 · Festival planner')+'</b></div><p>Check in with your QR to collect stamps and unlock eligible certificates in Passport.</p>'+'</div>'
- panels(host,['Schedule','Orders','Stamps'])
- host.onclick=async ev=>{
- const b=ev.target.closest('button');if(!b)return
- if(b.hasAttribute('data-calendar'))return calendar(list)
- if(b.dataset.squad){const k='team'+b.dataset.squad;write(k,read(k,'')?'':'DEMO-27');personal(info)}
- if(b.dataset.forget){write('bookings',sampleBookings().filter(id=>id!==b.dataset.forget));write('team'+b.dataset.forget,'');personal(info)}
- if(b.dataset.leave)try{await call('waitlist',{event:b.dataset.leave,leave:true});personal(info)}catch(err){b.textContent=err.message}
- }
- }
- function localStorageSafe(k){try{return localStorage.getItem(k)}catch{return ''}}
- function live(info){
- const list=activeItems(),host=info.querySelector('.gyLive')
- if(!host)return
- host.innerHTML=alerts(list)
- bindRead(host,list)
- }
  function city(section){
  const atlas=section.querySelector('.atlas')
  if(!atlas)return
  const navigatorBox=section.querySelector('#navigator')
- const zone=document.createElement('div');zone.className='cityWeather'
- zone.innerHTML='<span></span><button>Change lighting</button><a href="/my">My stamps ↗</a>'
- navigatorBox.after(zone)
- const hour=Number(new Date().toLocaleString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}))
- function shade(night){navigatorBox.classList.toggle('afterDark',night);zone.querySelector('span').textContent=night?'Karaikal · Night':'Karaikal · Day';atlas.lightingMode?.(night)}
- shade(hour<6||hour>=18);zone.querySelector('button').onclick=()=>shade(!navigatorBox.classList.contains('afterDark'))
  const glow=()=>{
  const ids=atlas.registered||new Set()
  const places=atlas.campusPoints||[]
- const marked=new Set(places.filter(p=>ids.has(p.event?.id)||saved.includes(p.event?.id)).map(p=>p.xy?.join(',')))
+ const marked=new Set(places.filter(p=>ids.has(p.event?.id)).map(p=>p.xy?.join(',')))
  for(const b of atlas.querySelectorAll('[data-point],[data-i]')){
  const point=places[+(b.dataset.point??b.dataset.i)]
  const key=point?.xy?.join(',')
@@ -1130,24 +997,18 @@ async function personal(info){
  const observer=new MutationObserver(glow)
  observer.observe(atlas,{childList:true,subtree:true})
  account().then(data=>{atlas.registered=registrations(data||{});glow()
- const planned=activeItems().filter(e=>atlas.registered.has(e.id)||saved.includes(e.id))
- if(planned.length){const links=document.createElement('div');links.className='cityWeather';links.innerHTML='<span>My venues</span>'+planned.map(e=>'<a href="/map/'+encodeURIComponent(e.id)+'">'+html(e.title)+' ↗</a>').join('');zone.after(links)}
+ const planned=activeItems().filter(e=>atlas.registered.has(e.id))
+ if(planned.length){const links=document.createElement('div');links.className='cityWeather';links.innerHTML='<span>My venues</span>'+planned.map(e=>'<a href="/map/'+encodeURIComponent(e.id)+'">'+html(e.title)+' ↗</a>').join('');navigatorBox.after(links)}
  })
  }
  function mount(section,route){
  const info=section.querySelector('.info')
  
  if(['discover','workshops','competitions','gaming'].includes(route))filters(info)
- if(route==='my')personal(info)
- if(route==='live')live(info)
  if(route==='map')queueMicrotask(()=>city(section))
- if(route==='schedule'){
- const picked=activeItems().filter(e=>saved.includes(e.id)),issues=collisions(picked)
- info.insertAdjacentHTML('afterbegin',''+(issues.length?'<aside class="warning">Shortlist conflicts · '+html(issues.join(' / '))+'</aside>':''))
- }
  if(route==='sponsors'){
  const tiers=Array.from(info.querySelectorAll('.tierWall'))
- if(tiers.length){const bar=document.createElement('div');bar.className='gyStamps';info.prepend(bar)
+ if(tiers.length){const bar=document.createElement('div');bar.className='tierFilters';info.prepend(bar)
  ;['All partners',...tiers.map(t=>t.querySelector('h3').textContent)].forEach((v,i)=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>{tiers.forEach((t,j)=>t.classList.toggle('away',i>0&&j!==i-1));for(const c of bar.children)c.setAttribute('aria-pressed',c===b)};bar.append(b)});bar.firstElementChild.setAttribute('aria-pressed','true')}
  }
  if(route==='sponsors'||route==='partners'){
@@ -1179,21 +1040,15 @@ async function personal(info){
 
  if(route==='team')info.querySelectorAll('.faceCard').forEach(btn=>btn.onclick=()=>btn.setAttribute('aria-expanded',btn.getAttribute('aria-expanded')!=='true'))
 
- if(route==='lineup')for(const el of info.querySelectorAll('.nightSet'))el.addEventListener('toggle',()=>{if(el.open&&motion)el.querySelector('.performance')?.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:440})})
+ if(route==='proshows')for(const el of info.querySelectorAll('.nightSet'))el.addEventListener('toggle',()=>{if(el.open&&motion)el.querySelector('.performance')?.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:440})})
  }
  async function brief(d,e){
  const banner=document.createElement('div');banner.className='gyPoster'
  banner.innerHTML=(e.asset||e.photo?photo(e,'featurePhoto'):'<div class="artCut" style="background-position:'+e.category*50+'% center"></div>')+'<span>'+html(e.department||programme(e))+'</span>'
  d.querySelector('header').after(banner);hydrate()
  const extra=document.createElement('div');extra.className='gyActions'
- extra.innerHTML='<button data-keep></button>'+(/^https:\/\//i.test(e.rulebook||'')?'<a href="'+html(e.rulebook)+'" target="_blank" rel="noopener">Rulebook ↗</a>':'')+(e.venue&&e.state!=='archive'?'<a href="/map/'+encodeURIComponent(e.id)+'">Venue ↗</a>':'')
+ extra.innerHTML=(/^https:\/\//i.test(e.rulebook||'')?'<a href="'+html(e.rulebook)+'" target="_blank" rel="noopener">Rulebook ↗</a>':'')+(e.venue&&e.state!=='archive'?'<a href="/map/'+encodeURIComponent(e.id)+'">Venue ↗</a>':'')
  d.querySelector('.facts').after(extra)
- const keep=extra.querySelector('button')
- const mark=()=>keep.textContent=saved.includes(e.id)?'✓ Saved · Remove':'+ Shortlist'
- keep.onclick=()=>{const original=all('[data-save]').find(el=>el.dataset.save===String(e.id));if(original)original.click();else{saved=saved.includes(e.id)?saved.filter(x=>x!==e.id):[...saved,e.id];try{localStorage.setItem('gyanith-shortlist',JSON.stringify(saved))}catch{}}mark()}
- mark()
- const conflict=activeItems().filter(x=>saved.includes(x.id)&&clash(e,x))
- if(conflict.length)extra.insertAdjacentHTML('afterend','<p class="warning">Overlaps '+html(conflict.map(x=>x.title).join(', '))+'</p>')
  if(e.limit&&e.state==='open'){
  const wait=document.createElement('button');wait.textContent='Join waitlist if full';extra.append(wait)
  wait.onclick=async()=>{try{await call('waitlist',{event:e.id});wait.textContent='On waitlist · No seat reserved';wait.disabled=true}catch(err){wait.textContent=err.message;if(/sign in/i.test(err.message))extra.insertAdjacentHTML('beforeend','<a href="/login">Sign in ↗</a>')}}
@@ -1211,19 +1066,10 @@ async function personal(info){
     const response=await fetch('/tour-version.json',{cache:'no-store'})
     if(!response.ok)return
     const data=await response.json()
-    if(data.version&&data.version!=='light19'&&current==='home'&&!document.querySelector('dialog[open]'))location.reload()
+    if(data.version&&data.version!=='reg27'&&current==='home'&&!document.querySelector('dialog[open]'))location.reload()
    }catch{}
   })
  }
- setInterval(async()=>{
- if(document.hidden||!['live','my'].includes(current))return
- const view=current
- if(!local&&!preview)try{const r=await festivalFeed();if(!r.ok)throw Error();const result=await r.json();if(view!==current)return;retiredItems=result.events.filter(e=>e.retired);items=result.events.filter(e=>!e.retired).map(unpackShow);offline=r.headers.has('X-Gyanith-Offline');setFeed(result)}catch{offline=true}
- if(view!==current)return
- const info=$('#page .info')
- if(view==='live')live(info)
- else if(!info.querySelector('details[open]')&&!info.contains(document.activeElement))personal(info)
- },60000)
  }
  return {init,mount,brief,reserve}
 })()
@@ -1233,12 +1079,6 @@ function polish(section,route){
  festivalTools.mount(section,route)
  const info=section.querySelector('.info')
  if(route==='passes'){
- info.insertAdjacentHTML('afterbegin','<div class="journey"><small>01 Choose &nbsp; / &nbsp; 02 Review &nbsp; / &nbsp; 03 Confirm</small><p></p><div class="choices"><button aria-pressed="true">Festival passes</button><button aria-pressed="false">Single events</button></div></div>')
- info.querySelector('.journey').append(info.querySelector('.termsLink'));const choices=info.querySelectorAll('.choices button'),children=[...info.children].slice(1)
- choices.forEach((b,i)=>b.onclick=()=>{
- choices.forEach(c=>c.setAttribute('aria-pressed',b===c))
- children.forEach(c=>c.classList.toggle('away',c.matches('.passGrid,.passEmpty,#demoPay')===!!i))
- })
  const grid=info.querySelector('.passGrid')
  if(grid){
  const plans=[...grid.querySelectorAll('.plan')]
@@ -1256,7 +1096,6 @@ function polish(section,route){
  grid.prepend(list);choose(0)
  }
 
- choices[0].click()
  }
  if(route==='schedule'){
  const input=document.createElement('input')
@@ -1288,7 +1127,7 @@ document.addEventListener('click',ev=>{
  const go=d.querySelector('.proceed')
  if(go)go.dataset.bookDetail=id
  if(go)go.onclick=()=>{
- if(e.sample){go.textContent='Confirm sample · '+price;go.onclick=()=>{festivalTools.reserve(e);go.outerHTML='<p>Added to Passport. No payment or valid pass.</p><a href="/my">View my schedule ↗</a>'};return}
+ if(e.sample){go.textContent='Confirm sample · '+price;go.onclick=()=>{festivalTools.reserve(e);go.outerHTML='<p>Added to Passport. No payment or valid pass.</p><a href="/login?view=registrations&amp;preview=1">View registrations ↗</a>'};return}
  d.close();const b=$('#bookingActions button');b.dataset.selected=id;b.click()
  }
  d.showModal()
@@ -1301,7 +1140,7 @@ return '<div class="catalog">'+arr.map((e,j)=>{
 const n=archive.findIndex(x=>x.title.toLowerCase()===e.title.toLowerCase())
 const art=n<0?11:n
 const status=e.state==='archive'?'2026 archive':e.sample?'Sample':e.state==='closed'?'Closed':'Open'
-return '<article class="ticket" data-serial="'+String(j+1).padStart(2,'0')+'" data-event="'+esc(e.id)+'" data-sector="'+e.category+'" style="'+(e.category===3?'--accent:#ffab70':style(e.category))+';--x:'+art%4*100/3+'%;--y:'+Math.floor(art/4)*50+'%"><div class="meta"><small>'+(e.category===3?'Proshow':names[e.category+1])+' / '+String(j+1).padStart(2,'0')+'</small><small>'+status+'</small></div><div class="window" data-number="'+String(j+1).padStart(2,'0')+'">'+(e.photo||e.asset?photo(e,'gigArt'):e.category===3?'<img loading="lazy" class="gigArt" alt="" src="'+'/art-924a9964c74f.webp'+'">':'<div class="object"></div>'+wire(j+e.category)+emblem(e.title,e.category))+'<span>GY / '+(e.state==='archive'?'26':'27')+'</span></div><h3>'+esc(e.title)+'</h3><button class="brief" data-brief="'+esc(e.id)+'">'+(e.format?esc(e.format)+' · ':'')+'Details & FAQ ↗</button><p class="desc">'+esc(e.details)+'</p><button data-more hidden aria-expanded="false">Read more +</button>'+href(e)+(schedule(e)?'<p>'+schedule(e)+'</p>':'')+(e.deadline&&e.state==='open'?'<p>Closes '+timeText(e.deadline,true)+' · '+timeText(e.deadline)+' IST</p>':'')+(e.venue&&e.state!=='archive'?'<a class="venue" href="/map/'+encodeURIComponent(e.id)+'">View on map ↗</a>':'')+(e.state==='archive'?'':'<div class="stub"><div>ENTRY<strong>'+(e.fee?'₹'+e.fee/100:'Free')+'</strong></div>'+(e.prize?'<div>PRIZE POOL<strong>'+esc(e.prize)+'</strong></div>':'')+'<i></i></div>')+'<div class="ticketActions"><button data-save="'+esc(e.id)+'">'+(saved.includes(e.id)?'✓ Saved · Remove':'+ Save to shortlist')+'</button>'+(e.sample?'<button class="action" data-brief="'+esc(e.id)+'">Preview entry ↗</button>':e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></article>'
+return '<article class="ticket" data-serial="'+String(j+1).padStart(2,'0')+'" data-event="'+esc(e.id)+'" data-sector="'+e.category+'" style="'+(e.category===3?'--accent:#ffab70':style(e.category))+';--x:'+art%4*100/3+'%;--y:'+Math.floor(art/4)*50+'%"><div class="meta"><small>'+(e.category===3?'Proshow':names[e.category+1])+' / '+String(j+1).padStart(2,'0')+'</small><small>'+status+'</small></div><div class="window" data-number="'+String(j+1).padStart(2,'0')+'">'+(e.photo||e.asset?photo(e,'gigArt'):e.category===3?'<img loading="lazy" class="gigArt" alt="" src="'+'/art-924a9964c74f.webp'+'">':'<div class="object"></div>'+wire(j+e.category)+emblem(e.title,e.category))+'<span>GY / '+(e.state==='archive'?'26':'27')+'</span></div><h3>'+esc(e.title)+'</h3><button class="brief" data-brief="'+esc(e.id)+'">'+(e.format?esc(e.format)+' · ':'')+'Details & FAQ ↗</button><p class="desc">'+esc(e.details)+'</p><button data-more hidden aria-expanded="false">Read more +</button>'+href(e)+(schedule(e)?'<p>'+schedule(e)+'</p>':'')+(e.deadline&&e.state==='open'?'<p>Closes '+timeText(e.deadline,true)+' · '+timeText(e.deadline)+' IST</p>':'')+(e.venue&&e.state!=='archive'?'<a class="venue" href="/map/'+encodeURIComponent(e.id)+'">View on map ↗</a>':'')+(e.state==='archive'?'':'<div class="stub"><div>ENTRY<strong>'+(e.fee?'₹'+e.fee/100:'Free')+'</strong></div>'+(e.prize?'<div>PRIZE POOL<strong>'+esc(e.prize)+'</strong></div>':'')+'<i></i></div>')+'<div class="ticketActions">'+(e.sample?'<button class="action" data-brief="'+esc(e.id)+'">Preview entry ↗</button>':e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></article>'
 }).join('')+'</div>'}
 function fitDescriptions(){
 all('[data-more]').forEach(b=>{
@@ -1314,113 +1153,6 @@ document.fonts.ready.then(fitDescriptions)
 
 const row=(id,text)=>'<a class="row" href="'+gyRoutes.path(id)+'">'+text+' <span>↗</span></a>'
 
-function walk(){
- const root=document.querySelector('.walk')
- if(!root)return
- const years=[
- ['2017','Three festivals, one stage','Tarangg, Knosys and Spree came together for the first Gyanith. On 24 February, the curtain went up on three days of student engineering in Karaikal.','/art-aa3c1fb72284.webp','https://nitpy.ac.in/assets/docs/Annual%20Report/Annual_Report_2016_17.pdf#page=49','The inaugural ceremony'],
- ['2019','Sixteen ways to compete','From Reverse Code to Cosmo War, sixteen contests filled the programme. Ten workshops gave students a chance to build robots and automate a home.','/art-17af3f652be7.webp','https://nitpy.ac.in/assets/docs/Annual%20Report/NIT%20PUDUCHERRY_Annual_Report%202018-2019.pdf#page=48','The opening of Gyanith 2019'],
- ['2020','A showcase for young inventors','From 2 to 4 March, school and college students brought their projects to Karaikal. Two exhibitions put their engineering work and science experiments on display.','','https://nitpy.ac.in/assets/docs/Annual%20Report/NIT%20PUDUCHERRY_Annual_Report%202019-2020.pdf#page=89','Project and science exhibitions'],
- ['2023','Playing against the clock','Blind Coding, Alien Coding and Capture the Flag put quick decisions to the test. In Capture the Flag, teams race to solve challenges and collect hidden flags before time runs out.','/gallery23.jpg','https://www.nitpy.ac.in/assets/docs/campusconnect/NITPY%20Campus%20connect%20April%202023.pdf#page=4','Campus Connect · April 2023'],
- ['2026','2,200+ registrations','On 27 February, KI RAA Auditorium hosted the opening. Outside the hall, students raced RC cars, solved Sherlock Ohms circuits and tried their hand at digital twins.','/gallery26.jpg','https://nitpy.ac.in/assets/docs/campusconnect/2026/campus%20connect%20April%202026.pdf#page=14','Press clipping · Campus Connect · April 2026'],
- ['2027','Your turn','Ten years after the first Gyanith, where will you start? Find a competition or choose a workshop and bring your team to Karaikal.','','/tickets','NIT Puducherry · Karaikal']]
- const nav=root.querySelector('.years'),stage=root.querySelector('.hall'),[back,next]=root.querySelectorAll('.walkbar button')
- stage.innerHTML='<div class="room" tabindex="0" aria-label="Gallery. Use arrow keys, wheel or swipe to walk."><div class="lens"><div class="track"></div></div><div class="vignette"></div><div class="museumTag">GYANITH &nbsp; / &nbsp; K A R A I K A L</div></div><div class="plaque" aria-live="polite"></div>'
- const room=stage.querySelector('.room'),lens=room.firstChild,track=lens.firstChild,plaque=stage.lastChild
- let at=0,position=-.53,raf=0
-const additions=group(5).filter(e=>e.photo||e.asset).slice(0,12)
-for(const e of additions){
-const year=e.title.match(/20[0-9]{2}/)?.[0]||'Gallery'
-const index=years.findIndex(a=>a[0]==='2027'||year!=='Gallery'&&a[0]>year)
-years.splice(index<0?years.length-1:index,0,[year,e.title,e.details,e,'','NIT Puducherry'])
-}
-
- const lite=matchMedia('(max-width:820px),(pointer:coarse)').matches
- let bay=-1,shown=-100
- const sections=new Map()
- function architecture(x,y,z,rx,ry,width,height,cls,html=''){
- const panel=document.createElement('div')
- panel.className=cls;panel.innerHTML=html
- panel.style.cssText='width:'+width+'px;height:'+height+'px;transform:translate3d('+x+'px,'+y+'px,'+z+'px) rotateX('+rx+'deg) rotateY('+ry+'deg) translate(-50%,-50%)'
- if(!sections.has(bay))sections.set(bay,[])
- sections.get(bay).push(panel)
- if(!lite)track.append(panel);return panel
- }
- for(let i=-1;i<=years.length;i++){
- bay=i;const z=-i*1200-600
- for(const side of [-1,1]){
- architecture(510*side,0,z,0,-90*side,1202,820,'museumWall')
- architecture(498*side,0,z-585,0,0,28,820,'column')
-
- }
- architecture(0,410,z,90,0,1022,1202,'tilesFloor')
- architecture(0,-410,z,-90,0,1022,1202,'roof')
- architecture(0,-394,z,0,0,996,25,'lintel')
- }
- architecture(0,0,-years.length*1200-40,0,0,1020,820,'portal','<strong>27</strong>')
- years.forEach(([year,title,story,image,url,caption],i)=>{
- bay=i;const side=i%2?1:-1
- const art=year==='2020'?'<div class="memoryGraphic"><i class="hardware" style="--col:'+(year==='2020'?0:1)+';--row:0"></i><strong>'+year+'</strong></div>':typeof image==='object'?photo(image,'archivePrint'):image?'<img loading="lazy" decoding="async" alt="'+esc(caption)+'" src="'+image+'">':year==='2027'&&(lite||!motion)?'<div class="yearPrint"><b>2027</b><small>KARAIKAL</small></div>':year==='2027'?'<video class="solarFilm" muted playsinline loop></video>':'<div class="yearPrint"><b>2,200+</b><small>REGISTRATIONS / 2026</small></div>'
- architecture(-side*480,0,-i*1200-650,0,side*90,775,380,'museumNumber','<b>'+year+'</b>')
- const panel=architecture(side*390,-5,-i*1200-680,0,-side*55,615,392,'mounted','<div class="spot"></div><div class="print">'+art+'</div><div class="brass">'+year+' &nbsp; / &nbsp; '+esc(title.slice(0,34))+'</div>')
- if(!lite&&motion&&year==='2027')window.startOrbit(panel.querySelector('video'))
- const b=document.createElement('button');b.textContent=year;b.onclick=()=>go(i);nav.append(b);b.setAttribute('aria-label',year+' · '+title)
- })
- function fit(){
- const scale=Math.min(room.clientWidth/(lite?940:1110),room.clientHeight/660)
- lens.style.transform='translate(-50%,-50%) scale('+scale+')'
- }
- if(lite)root.querySelector('.museumTag').textContent='SWIPE TO WALK   /   TAP PHOTO TO ENLARGE'
- const resize=new ResizeObserver(fit);resize.observe(room);fit()
- function paint(){
- if(lite&&shown!==Math.floor(position)){
- shown=Math.floor(position)
- for(const [index,parts] of sections){
- const nearby=index>=shown-1&&index<=shown+1
- for(const part of parts){if(nearby&&!part.isConnected)track.append(part);else if(!nearby&&part.isConnected)part.remove()}
- }
- hydrate()
- }
- root.style.setProperty('--distance',(100*(position+1)/years.length)+'%');const aim=-Math.cos(Math.PI*position)*(lite?16:13)
- const stride=Math.sin(position*Math.PI*5)*Math.min(1,Math.abs(position-at)*5)
- track.style.transform='translateZ(670px) rotateY('+aim+'deg) translate3d(0,'+(stride*4)+'px,'+(position*1200-25)+'px)'
- }
- function go(n){
- at=Math.max(0,Math.min(years.length-1,n))
- const [year,title,story,image,url,caption]=years[at]
- nav.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j===at?'step':'false'))
- plaque.innerHTML='<div><small>'+year+' / '+esc(caption)+'</small><h3>'+esc(title)+'</h3></div><p>'+esc(story)+'</p><a class="action" href="'+url+'" '+(url.startsWith('https:')?'target="_blank" rel="noopener"':'')+'>'+(year==='2027'?'Get passes':'Archive')+' ↗</a>'
- plaque.querySelector('a').hidden=!url
- nav.scrollLeft=nav.children[at].offsetLeft-nav.offsetLeft-nav.clientWidth/2+nav.children[at].offsetWidth/2
- back.disabled=!at;next.textContent=at===years.length-1?'Restart ↻':'Walk on →'
- root.querySelector('.walkbar small').textContent=String(at+1).padStart(2,'0')+' / '+String(years.length).padStart(2,'0')
- cancelAnimationFrame(raf)
- if(lite&&Math.abs(position-at)>1.5)position=at-Math.sign(at-position)*.76
- const origin=position,begin=performance.now(),distance=at-origin
- function move(now){
- if(!room.isConnected){resize.disconnect();return}
- const u=motion?Math.min(1,(now-begin)/(lite?870:920+Math.min(3,Math.abs(distance))*300)):1
- position=origin+distance*(u*u*(3-2*u));paint()
- if(u<1)raf=requestAnimationFrame(move)
- }
- move(begin)
- }
- back.onclick=()=>go(at-1);next.onclick=()=>go((at+1)%years.length)
- root.onkeydown=e=>{if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();go(at+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1))}}
- let touch,lastStep=0,delta=0
- room.onpointercancel=()=>touch=null;room.onpointerdown=e=>{touch=[e.clientX,e.clientY];room.setPointerCapture(e.pointerId)}
- room.onpointerup=e=>{if(!touch)return;const dx=touch[0]-e.clientX,dy=touch[1]-e.clientY;touch=null;if(Math.abs(dx)>34&&Math.abs(dx)>Math.abs(dy))go(at+Math.sign(dx));else if(Math.hypot(dx,dy)<9){const img=sections.get(at)?.find(x=>x.classList.contains('mounted'))?.querySelector('img');if(img?.src){const l=$('#lightbox');l.querySelector('img').src=img.src;l.querySelector('p').textContent=years[at][1];l.showModal()}}}
- room.addEventListener('wheel',e=>{
- const dir=Math.sign(e.deltaY)
- if(e.ctrlKey||!dir||dir<0&&at===0||dir>0&&at===years.length-1)return
- e.preventDefault()
- if(performance.now()-lastStep<980)return
- delta+=e.deltaY
- if(Math.abs(delta)>25){go(at+dir);delta=0;lastStep=performance.now()}
- },{passive:false})
- if(typeof hydrate==='function')hydrate()
- go(0)
-}
 
 const roomMarkup='<section id="lodge"></section>'
 function roomTV(){
@@ -1469,36 +1201,30 @@ if(current==='team'){
  return
 }
 section.removeAttribute('data-bookshop')
-const open=items.filter(e=>e.state==='open'),planned=items.filter(e=>e.state!=='archive'&&e.schedule),savedItems=items.filter(e=>saved.includes(e.id))
 let body='',title=names[idx]
 const note=offline?'<p>Offline · Saved programme. Reconnect for current availability.</p>':''
 switch(current){
 case 'home':return
-case 'my':title='My schedule';body='<div class="gyDash">'+placeholderCards('Loading your schedule',true)+'</div>';break
-case 'live':title='Announcements';body='<div class="gyLive" data-panel="'+(location.pathname==='/live/alerts'?1:0)+'"></div>';break
 case 'discover':title='Find events';body=cards(items.filter(e=>e.category<=2))||'<p>Programme coming soon.</p>';break
 case 'competitions':case 'workshops':case 'gaming':
 body='<p>'+stories[i]+'</p>'+note+(cards(items.filter(e=>e.category===i))||'<p>Programme coming soon.</p>');break
-case 'lineup':{
+case 'proshows':{
  const bill=liveShows().filter(e=>!e.retired&&(preview||!e.sample))
- title='Full lineup'
- body='<div class="nightIndex"><div class="stageArt"><small>GYANITH 27 &nbsp; / &nbsp; PROSHOWS</small><strong>After dark</strong><div aria-hidden="true" class="soundBars">'+Array.from({length:60},(_,i)=>'<i style="--amp:'+Math.round(8+52*Math.pow(Math.sin(i*.33),2)+30*Math.pow(Math.sin(i*.84),2))+'%;--beat:-'+(i%11)*.13+'s"></i>').join('')+'</div></div><div class="nightHead"><a href="/proshow">← Back to stage</a><span>'+ (preview?'Sample sets':'Live at Gyanith') +' &nbsp; / &nbsp; Karaikal</span></div>'+bill.map((e,i)=>'<details class="nightSet" '+(i===showIndex?'open':'')+'><summary><small>'+String(i+1).padStart(2,'0')+'</small><strong>'+esc(e.title)+'</strong><span>'+esc(e.genre||e.schedule||'Stage')+'</span><i></i></summary><div class="performance">'+(photo(e,'headliner')||'<canvas class="frequency" aria-hidden="true"></canvas>')+'<div><h3>'+esc(e.genre||'Live set')+'</h3><p>'+esc(e.details)+'</p><p>'+schedule(e)+'</p>'+href(e)+(e.reveal&&e.title==='Secret artist'?'<p data-reveal="'+esc(e.reveal)+'">'+waitText(e.reveal)+'</p>':'')+(e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></div></details>').join('')+(!bill.length?'<p>Lineup to be announced.</p>':'')+'</div>';break}
+ title='Pro Shows'
+ body='<div class="nightIndex"><div class="stageArt"><small>GYANITH 27 &nbsp; / &nbsp; PROSHOWS</small><strong>After dark</strong><div aria-hidden="true" class="soundBars">'+Array.from({length:60},(_,i)=>'<i style="--amp:'+Math.round(8+52*Math.pow(Math.sin(i*.33),2)+30*Math.pow(Math.sin(i*.84),2))+'%;--beat:-'+(i%11)*.13+'s"></i>').join('')+'</div></div><div class="nightHead"><a href="/schedule">Festival schedule ↗</a><span>'+ (preview?'Sample sets':'Live at Gyanith') +' &nbsp; / &nbsp; Karaikal</span></div>'+bill.map((e,i)=>'<details class="nightSet" '+(i===showIndex?'open':'')+'><summary><small>'+String(i+1).padStart(2,'0')+'</small><strong>'+esc(e.title)+'</strong><span>'+esc(e.genre||e.schedule||'Stage')+'</span><i></i></summary><div class="performance">'+(photo(e,'headliner')||'<canvas class="frequency" aria-hidden="true"></canvas>')+'<div><h3>'+esc(e.genre||'Live set')+'</h3><p>'+esc(e.details)+'</p><p>'+schedule(e)+'</p>'+href(e)+(e.reveal&&e.title==='Secret artist'?'<p data-reveal="'+esc(e.reveal)+'">'+waitText(e.reveal)+'</p>':'')+(e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></div></details>').join('')+(!bill.length?'<p>Performing artists will be listed here soon.</p>':'')+'</div>';break}
 
-case 'schedule':body='<div class="agenda"><button aria-pressed="false" id="onlySaved">My shortlist</button><select aria-label="Filter schedule" id="kind"><option value="">All events</option><option value="0">Competitions</option><option value="1">Workshops</option><option value="2">Gaming</option><option value="3">Proshows</option></select></div><p id="noTimes" hidden>No matching sessions for this day.</p><p data-count>Dates to be announced</p><p>All times in Karaikal (IST)</p>'+note+timeline()+row('profile','My shortlist');break
-case 'guide':title='Festival guide';body=guide();break
+case 'schedule':body='<div class="agenda"><select aria-label="Filter schedule" id="kind"><option value="">All events</option><option value="0">Competitions</option><option value="1">Workshops</option><option value="2">Gaming</option><option value="3">Proshows</option></select></div><p id="noTimes" hidden>No matching sessions for this day.</p><p data-count>Dates to be announced</p><p>All times in Karaikal (IST)</p>'+note+timeline();break
+case 'guide':title='Contacts & FAQ';body=guide();break
 
 case 'partners':title='Sponsors';body=tierWall()+row('team','Meet the team');break
-case 'results':body=updates()+(group(10).length?tiles(group(10)):'<p>No results published yet.</p>');break
 case 'leaderboard':body='<p>Solar Rush · Top 20 pilots across all colleges. Sign in and post a run to join under an automatic alias.</p>'+link('arcade','Play Solar Rush')+'<section class="scoreStage"><button id="scoreScreen">⛶ Projector mode</button><strong>Solar Rush</strong><small>Top 20 · Updates every 20 seconds</small><div id="ranks" aria-live="polite" >'+placeholderCards('Loading scores',true,5)+'</div></section>';break
-case 'passes':body=festivalPasses()+'<p class="termsLink">Fees are non-refundable. Events may be cancelled after payment. <a href="/terms">Read registration terms ↗</a></p>'+'<p>Register for an individual event or workshop. Fees and availability are shown with each listing.</p>'+note+(local?'<p>This is the offline preview. Registration is available when the local festival server is running.</p><a class="action" href="http://127.0.0.1:3210/tickets">Open registration site ↗</a>':open.length?'<h3>Open now</h3>'+cards(open.filter(e=>e.category!==14)):'<p>Registration is currently closed.</p>');break
+case 'passes':body=festivalPasses()+'<p class="termsLink">Fees are non-refundable. <a href="/terms">Read registration terms ↗</a></p>'+note;break
 case 'accommodation':body=roomMarkup+(group(12).length?tiles(group(12)):'');break
-case 'memories':body='<section class="walk" aria-label="Gyanith through the years"><div class="years"></div><div class="hall" aria-live="polite"></div><div class="walkbar"><button type="button">← Back</button><small></small><button type="button">Next →</button></div></section>'+tiles(group(5).filter(e=>!e.photo&&!e.asset||group(5).filter(j=>j.photo||j.asset).indexOf(e)>=12));break
 case 'sponsors':title='Sponsors';body=tierWall();break
 case 'map':title='Campus map';body=note+'<div id="navigator"></div><p>Choose a pin to see its name. Zoom in for more labels. Approximate positions are marked in the place details. New road and building outlines are estimates from satellite views. Verify access locally. Check room numbers with organisers before setting out.</p><a class="action" target="_blank" rel="noopener" href="'+mapURL+'">Find NIT Puducherry ↗</a>';break
-case 'profile':title='My shortlist';body='<p>Your saved events on this device. Saving an event does not register you for it.</p>'+(cards(savedItems)||'<p>No saved events yet. Open an event and choose “Save to shortlist”.</p>')+'<a class="action" href="/login">Sign in · My passes ↗</a><h3>Discover</h3>'+row('competitions','Competitions')+row('workshops','Workshops')+row('gaming','Gaming')+row('passes','Registration');break
 case 'certificates':body='<p>Open Passport after check-in to see badges and print a participation certificate for each event.</p><a class="action" href="/login">Passes & QR ↗</a>';break
-case 'about':title='About Gyanith';body='<div class="coastNote"><small>NIT Puducherry · Karaikal</small><p>Follow the sound of a motor down the corridor. On one bench a team is rebuilding a wheel hub. On the next, someone is hearing a circuit they just soldered make its first sound. This is Gyanith, the annual technical festival of NIT Puducherry.</p><a href="/map">Find the campus ↗</a> · <a href="/accommodation">Plan your stay ↗</a></div><div class="origin"><div class="originCopy"><small>NIT PUDUCHERRY &nbsp; / &nbsp; SINCE 2017</small><h3>Gyanith</h3><p>In 2017, three student festivals came together in Karaikal. A decade later, you can spend the morning building a prototype, enter a competition with your team and finish the night in front of the stage.</p><a class="action" href="/memories">Walk through Memories ↗</a></div><figure><img src="/art-aa3c1fb72284.webp" alt="Opening ceremony of the first Gyanith"><figcaption>24 FEB 2017 &nbsp; / &nbsp; INAUGURAL EDITION</figcaption></figure></div><div class="milestones"><article><small>01 &nbsp; / &nbsp; THE BEGINNING</small><h3>2017</h3><p>Tarangg, Knosys and Spree came together for the first Gyanith.</p><a href="/memories">Explore the archive ↗</a></article><article><small>02 &nbsp; / &nbsp; ON CAMPUS</small><h3>2,200+</h3><p>Registrations for the 2026 edition, which opened at KI RAA Auditorium.</p><a href="https://nitpy.ac.in/assets/docs/campusconnect/2026/campus%20connect%20April%202026.pdf#page=3">Institute recap ↗</a></article><article><small>03 &nbsp; / &nbsp; JOIN US</small><h3>2027</h3><p>Find a session, check the venue and make your own shortlist.</p><a href="/schedule">Open schedule ↗</a></article></div>';break}
-let a=i<3?i:({schedule:0,profile:2,certificates:1})[current]
+case 'about':title='About Gyanith';body='<div class="coastNote"><small>NIT Puducherry · Karaikal</small><p>Follow the sound of a motor down the corridor. On one bench a team is rebuilding a wheel hub. On the next, someone is hearing a circuit they just soldered make its first sound. This is Gyanith, the annual technical festival of NIT Puducherry.</p><a href="/map">Find the campus ↗</a> · <a href="/accommodation">Plan your stay ↗</a></div><div class="origin"><div class="originCopy"><small>NIT PUDUCHERRY &nbsp; / &nbsp; SINCE 2017</small><h3>Gyanith</h3><p>In 2017, three student festivals came together in Karaikal. A decade later, you can spend the morning building a prototype, enter a competition with your team and finish the night in front of the stage.</p></div><figure><img src="/art-aa3c1fb72284.webp" alt="Opening ceremony of the first Gyanith"><figcaption>24 FEB 2017 &nbsp; / &nbsp; INAUGURAL EDITION</figcaption></figure></div><div class="milestones"><article><small>01 &nbsp; / &nbsp; THE BEGINNING</small><h3>2017</h3><p>Tarangg, Knosys and Spree came together for the first Gyanith.</p></article><article><small>02 &nbsp; / &nbsp; ON CAMPUS</small><h3>2,200+</h3><p>Registrations for the 2026 edition, which opened at KI RAA Auditorium.</p><a href="https://nitpy.ac.in/assets/docs/campusconnect/2026/campus%20connect%20April%202026.pdf#page=3">Institute recap ↗</a></article><article><small>03 &nbsp; / &nbsp; JOIN US</small><h3>2027</h3><p>Find a session, check the venue and plan your day.</p><a href="/schedule">Open schedule ↗</a></article></div>';break}
+let a=i<3?i:({schedule:0,certificates:1})[current]
 section.dataset.route=current;section.classList.toggle('long',current==='accommodation');section.style.setProperty('--accent',colors[a]||'#69c8fb')
 section.innerHTML=(a==null?'<div class="backdrop"></div>':'<div class="poster" style="'+style(a)+'"></div>')+'<small><a href="/">Gyanith</a> &nbsp; / &nbsp; '+String(idx+1).padStart(2,'0')+'</small><h2>'+title+'</h2><div class="info">'+body+'</div>'
 section.classList.toggle('program',i>=0&&i<3)
@@ -1511,16 +1237,15 @@ if(preview){
 }
 if(current==='passes'){
  const grid=section.querySelector('.passGrid')
- if(grid)import('/engraved.js?v=lens1').then(m=>m.mount(grid))
+ if(grid)import('/engraved.js?v=reg27').then(m=>m.mount(grid))
 }
 if(current==='schedule'){
- $('#kind').value=scheduleFilter;$('#onlySaved').ariaPressed=String(scheduleSaved)
- const filter=()=>{scheduleFilter=$('#kind').value;scheduleSaved=$('#onlySaved').ariaPressed==='true';let any=false;for(const slot of all('.timeSlot')){slot.hidden=!!(($('#kind').value&&slot.dataset.kind!==$('#kind').value)||($('#onlySaved').ariaPressed==='true'&&!saved.includes(slot.querySelector('[data-save]').dataset.save)));if(!slot.hidden)any=true}
+ $('#kind').value=scheduleFilter
+ const filter=()=>{scheduleFilter=$('#kind').value;let any=false;for(const slot of all('.timeSlot')){slot.hidden=!!scheduleFilter&&slot.dataset.kind!==scheduleFilter;if(!slot.hidden)any=true}
  $('#noTimes').hidden=any||!$('.timeSlot');section.querySelector('.agenda input')?.oninput?.()}
- filter();$('#kind').onchange=filter;$('#onlySaved').onclick=e=>{e.target.ariaPressed=String(e.target.ariaPressed!=='true');filter()}
- section.querySelectorAll('.short').forEach(b=>b.addEventListener('click',()=>queueMicrotask(filter)))
+ filter();$('#kind').onchange=filter
 }
-polish(section,current);etchPage();if(current==='memories')walk()
+polish(section,current);etchPage()
 if(current==='about'&&document.querySelector('.flightStudy')){
  const film=section.querySelector('.flightStudy video'),control=film.nextElementSibling
  let requested=motion&&!navigator.connection?.saveData
@@ -1541,8 +1266,6 @@ const directory=campusList.map(([name,x,y,zone,alias,approx])=>{
 const points=[...landmarks,...directory,...published.filter(p=>!directory.some(d=>d.xy===p.xy)), ...items.filter(e=>e.venue&&e.state!=='archive').map(event=>({event,...parseVenue(event.venue),xy:parseVenue(event.venue).xy||directory.find(d=>d.name===parseVenue(event.venue).name)?.xy}))]
 campusMap($('#navigator'),points,false,Math.max(0,points.findIndex(p=>p.event&&encodeURIComponent(p.event.id)===location.pathname.split('/')[2])));mapDepth(points)
 }
-all('[data-save]').forEach(b=>b.onclick=()=>{let id=b.dataset.save;saved=saved.includes(id)?saved.filter(v=>v!==id):[...saved,id];try{localStorage.setItem('gyanith-shortlist',JSON.stringify(saved))}catch{}
-if(current==='profile')render();else b.textContent=saved.includes(id)?'✓ Saved · Remove':'+ Save to shortlist'})
 all('[data-booking]').forEach(b=>b.onclick=()=>{let trigger=$('#bookingActions button');trigger.dataset.selected=b.dataset.booking;trigger.click()})}
 function placeholderCards(label,rows=false,count=3){
  const tile='<div class="gyPlaceholder" aria-hidden="true"><i></i><i></i><i></i></div>'
@@ -1564,12 +1287,8 @@ function mountDirectory(section){
  try{id=decodeURIComponent(location.pathname.split('/')[2]||'')}catch{}
  const model={route:current,id,preview,offline,ready:preview||!!feedSignature||offline,
   events:items.filter(e=>e.category<=2&&!e.retired),venue:e=>parseVenue(e.venue||'').name,
-  saved:()=>saved,save(id){
-    saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id]
-    try{localStorage.setItem('gyanith-shortlist',JSON.stringify(saved))}catch{}
-  },
   reserve:e=>festivalTools.reserve(e),reload:()=>syncDirectory(true)}
- import('/programme.js?v=speed1').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
+ import('/programme.js?v=reg27').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
   console.warn(err)
   if(!host.shadowRoot)host.textContent='The programme could not load. Please reconnect and refresh.'
  })
@@ -1619,8 +1338,8 @@ const resetScroll=scrollX||scrollY
 const destination=$('#page')
 destination.transition?.cancel()
 $('#journey').hidden=$('#portalNav').hidden=!home;$('#page').hidden=home;$('#page').style.animation='none';if(!home&&motion)destination.transition=destination.animate([{opacity:.35,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:320})
-document.title=home?(location.pathname==='/proshow'?'Pro Show — Gyanith':'Gyanith — NIT Puducherry'):({discover:'Events',passes:'Tickets',profile:'My shortlist',guide:'Contact',my:'My schedule'}[current]||names[ids.indexOf(current)])+' — Gyanith'
-if(home&&location.pathname==='/proshow'){update();window.cityJump ? window.cityJump(2,true) : scrollTo({top:0,behavior:'instant'})}else if(resetScroll)scrollTo({top:0,left:0,behavior:'instant'})
+document.title=home?'Gyanith — NIT Puducherry':({proshows:'Pro Shows',discover:'Events',passes:'Tickets',guide:'Contact'}[current]||names[ids.indexOf(current)])+' — Gyanith'
+if(resetScroll)scrollTo({top:0,left:0,behavior:'instant'})
 if(home){
  destination.removeAttribute('data-bookshop')
  if(destination.childElementCount){
@@ -1634,7 +1353,7 @@ if(!local&&!preview)try{let response=await festivalFeed();if(!response.ok)throw 
 // A cached response must not replace a newly mounted page, its controls or its WebGL contexts.
 const nextOffline=response.headers.has('X-Gyanith-Offline')
 if(nextOffline===offline&&feedSignature===JSON.stringify(result))return
-retiredItems=result.events.filter(e=>e.retired);items=result.events.filter(e=>!e.retired).map(unpackShow);offline=nextOffline;setFeed(result);if(current!=='accommodation'||group(12).length||group(5).length||group(6).length)render()}catch{if(sequence!==loadSeq||offline)return;offline=true;render()}}
+retiredItems=result.events.filter(e=>e.retired);items=result.events.filter(e=>!e.retired).map(unpackShow);offline=nextOffline;setFeed(result);if(current!=='accommodation'||group(12).length||group(6).length)render()}catch{if(sequence!==loadSeq||offline)return;offline=true;render()}}
 addEventListener('festival:navigate',route)
 
 
@@ -1715,7 +1434,7 @@ dots.forEach((dot,i)=>{
  if(name){dot.dataset.label=name;dot.setAttribute('aria-label',name)}
 })
 
-function update(){document.body.classList.toggle('scrolled',scrollY>60&&(current!=='home'||scrollY>h*4.1))
+function update(){document.body.classList.toggle('scrolled',scrollY>60)
 if(current!=='home'||document.getElementById('voyage'))return
 if(w!==stage.clientWidth||h!==stage.clientHeight){
 w=stage.clientWidth;h=stage.clientHeight;let ratio=Math.min(w<=760?1:1.45,devicePixelRatio);canvas.width=w*ratio;canvas.height=h*ratio;c.setTransform(ratio,0,0,ratio,0,0)}

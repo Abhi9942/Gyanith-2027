@@ -154,11 +154,10 @@ function paint(){
 }
 function filterList(){
  const {m,index,state:s}=live
- const saved=m.saved()
  const list=m.events.filter(e=>(index===3||e.category===index)&&
  (s.status==='archive'?e.state==='archive':e.state!=='archive')&&
  (!s.dept||e.department===s.dept)&&(!s.format||e.format===s.format)&&
- (s.status!=='open'||active(e))&&(s.status!=='saved'||saved.includes(e.id))&&
+ (s.status!=='open'||active(e))&&
  (!s.fee||(s.fee==='paid'?e.fee>0:s.fee==='free'?!e.fee:e.fee<50000))&&
  (s.sort!=='prize'||e.prize)&&[e.title,e.department,e.details,e.venue,labels[e.category]].join(' ').toLowerCase().includes(s.text.trim().toLowerCase()))
  if(s.sort==='date')list.sort((a,b)=>(Date.parse(a.start)||Infinity)-(Date.parse(b.start)||Infinity))
@@ -183,7 +182,7 @@ function renderCards(){
 }
 function card(e){
  const {m}=live
- const id=esc(e.id),saved=m.saved().includes(e.id)
+ const id=esc(e.id)
  const state=booked(e)||(e.state==='archive'?'Archive':!active(e)?'Closed':e.regularFee?'Early bird':'')
  return `<article style="--card:${accent[e.category]}">
  <a class="entry" href="${gyRoutes.path(m.route)}/${encodeURIComponent(e.id)}" aria-label="Explore ${esc(e.title)}">
@@ -192,7 +191,7 @@ function card(e){
  <h2>${esc(e.title)}</h2>
  <div class="price"><strong>${cost(e)}</strong>${state?`<em>${state}</em>`:''}</div>
  <span class="explore">Explore ${icon('arrow')}</span></div></a>
- <button class="bookmark" data-action="save" data-id="${id}" aria-label="Save ${esc(e.title)}" aria-pressed="${saved}">${icon('star')}</button></article>`
+ </article>`
 }
 function dialog(panel,title,body){
  const root=live.root
@@ -214,7 +213,7 @@ function filterPanel(){
  ${field('dept','Department',[['','All departments'],...departments.map(v=>[v,v])])}
  ${field('format','Participation',[['','Solo or team'],['Solo','Solo'],['Team','Team']])}
  ${field('fee','Registration fee',[['','Any fee'],['free','Free'],['paid','Paid'],['under','Under ₹500']])}
- ${field('status','Availability',[['','Current listings'],['open','Open now'],['saved','Saved'],['archive','Archive']])}
+ ${field('status','Availability',[['','Current listings'],['open','Open now'],['archive','Archive']])}
  <div class="buttons"><button type="button" data-action="reset">Reset</button><button class="solid" type="submit">Apply filters</button></div></form>`)
  d.querySelector('form').onsubmit=ev=>{ev.preventDefault();Object.assign(s,Object.fromEntries(new FormData(ev.target)));d.close();renderCards()}
 }
@@ -222,7 +221,7 @@ function filterPanel(){
 function action(e){
  if(!active(e)||live.m.offline)return `<button disabled>${live.m.offline?'Offline':e?.state==='archive'?'Archived':'Closed'}</button>`
  const status=booked(e)
- if(status)return `<a class="solid" href="${e.sample?'/my':'/login'}">${status} ↗</a>`
+ if(status)return `<a class="solid" href="${e.sample?'/login?view=registrations&preview=1':'/login?event='+encodeURIComponent(e.id)}">${status} ↗</a>`
  return `<button class="solid" data-action="book" data-id="${esc(e.id)}">${e.sample?'Try booking':'Register'} ${icon('arrow')}</button>`
 }
 function detail(e){
@@ -286,7 +285,6 @@ function onClick(ev){
  case 'cart':cartPanel();break
  case 'remove':setCart(live.cart.filter(x=>x!==id));paint();cartPanel();break
  case 'add':setCart([...live.cart,id]);paint();cartPanel();break
- case 'save':m.save(id);button.setAttribute('aria-pressed',String(m.saved().includes(id)));if(state.status==='saved')renderCards();break
  case 'tab':live.tab=id;paint();root.querySelector('[data-id="'+id+'"]')?.focus({preventScroll:true});break
  case 'retry':m.reload();break
  case 'book':
@@ -302,7 +300,7 @@ function onClick(ev){
  case 'confirm':
   if(!m.preview||!e?.sample)return
   m.reserve(e);setCart(live.cart.filter(x=>x!==id));close();paint()
-  dialog('success','Sample booked',`<p>${esc(e.title)} was added to your sample schedule.</p><div class="buttons"><a href="/my" class="solid">My schedule ↗</a><button data-action="${live.cart.length?'cart':'close'}">${live.cart.length?'View cart':'Done'}</button></div>`)
+  dialog('success','Sample booked',`<p>${esc(e.title)} was added to your sample registrations.</p><div class="buttons"><a href="/login?view=registrations&amp;preview=1" class="solid">Registrations ↗</a><button data-action="${live.cart.length?'cart':'close'}">${live.cart.length?'View cart':'Done'}</button></div>`)
  }
 }
 window.addEventListener('gy:complete',ev=>{

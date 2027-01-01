@@ -185,7 +185,6 @@ window.genesis=(p,t)=>{
 window.genesis(0,0)
 }
 const $d=s=>document.querySelector(s)
-const streetSign=$d('.archiveWalk')
 if(!still){
  $d('#stage').addEventListener('pointermove',e=>{stage.style.setProperty('--headX',(e.clientX/innerWidth-.5)*5+'px')})
 }
@@ -367,12 +366,6 @@ function maintenanceFlight({scene,cam,group,block,glow,box}){
  dust.instanceMatrix.needsUpdate=true
  }
  }
-}
-
-
-if(streetSign){
- const frames=Array.from({length:9},(_,i)=>'<i style="--depth:'+i+'"></i>').join('')
- streetSign.insertAdjacentHTML('afterbegin','<div class="passage" aria-hidden="true">'+frames+'<b>2017</b><b>2019</b><b>2026</b><b>2027</b></div>')
 }
 
 
@@ -1095,7 +1088,7 @@ const jump=document.createElement('select')
  const stops=[['Main Gate',86.7,446,-.125],['Science Block stage',155,195,-Math.PI/2],['Science Block parking',139,223,-.95],['Approach road',84,300],['Admin Block',252,259,0],['Science Block',137,213,0],['Pentagon Building',76,-119],['Sports complex',416,-96],['Zee Blue',-69,-83,.88],['Pentagon courtyard',200,-4,0],['Boys hostel area',-16,-347,0],['West hostel',-134,-306,.25],['North road',65,-385],['Staff quarters',-194,30,0]]
  stops.forEach(([name],i)=>jump.add(new Option(name,String(i))))
  jump.insertBefore(new Option('Walk to a landmark…',''),jump.firstChild);jump.hidden=true;wrap.querySelector('nav').after(jump)
- wrap.insertAdjacentHTML('beforeend','<div class="venueShortcuts"><button>Walk to Main Gate</button><button>Visit stage</button><a href="/lineup">Full lineup ↗</a></div>')
+ wrap.insertAdjacentHTML('beforeend','<div class="venueShortcuts"><button>Walk to Main Gate</button><button>Visit stage</button><a href="/proshow">All artists ↗</a></div>')
  wrap.querySelectorAll('.venueShortcuts button').forEach((b,i)=>b.onclick=()=>{if(mode!=='walk')select('walk');jump.value=String(i);jump.onchange();surface.scrollIntoView({block:'center'})})
  jump.onchange=()=>{if(!jump.value)return;const [name,a,b]=stops[+jump.value];goThere(a,b,name)}
  function redraw(now=0){
@@ -1486,7 +1479,7 @@ stage.innerHTML=`<div class="stageAir" aria-hidden="true"></div>
 <div class="gigPosters"></div>
 <div class="proMark" aria-hidden="true">PROSHOWS</div>
 <div class="stageNames"></div>
-<div class="gigRail"><div class="gigSteps"></div><a href="/lineup">Full lineup ↗</a></div>`
+<div class="gigRail"><div class="gigSteps"></div><a href="/proshow">All artists ↗</a></div>`
 const one=s=>stage.querySelector(s)
 const air=one('.stageAir'),traces=one('.traces'),posters=one('.gigPosters'),names=one('.stageNames'),steps=one('.gigSteps')
 const lights=[...stage.querySelectorAll('.lamp i')],speakers=[one('.rigL'),one('.rigR')]
@@ -1752,34 +1745,4 @@ function decorate(){
 }
 new MutationObserver(decorate).observe(page,{childList:true,attributes:true,attributeFilter:['hidden']})
 decorate()
-const story=q('#story'),walk=story.querySelector('.archiveWalk')
-const screen=document.createElement('div')
-screen.className='archiveFrames';screen.setAttribute('aria-hidden','true')
-for(const year of ['23','26']){
- const frame=document.createElement('div'),image=document.createElement('img')
- image.src='/gallery'+year+'.jpg';image.alt='';image.loading='lazy'
- frame.append(image,'GYANITH  /  20'+year);screen.append(frame)
-}
-walk.append(screen)
-const shell=document.createElement('div');shell.className='memoryApproach'
-story.before(shell);shell.append(story)
-let raf=0
-function advance(){
- raf=0
- if(!shell.offsetHeight)return
- const rect={top:q('#proshows').getBoundingClientRect().bottom,height:shell.offsetHeight}
- rect.bottom=rect.top+rect.height
- if(rect.top>innerHeight||rect.bottom<0)return
- const progress=reduce.matches?.63:Math.max(0,Math.min(1,(innerHeight-rect.top)/(rect.height+innerHeight*.32)))
- const travel=progress*progress*(3-2*progress)
- walk.style.setProperty('--walk',travel);story.style.setProperty('--through',travel)
- screen.querySelectorAll('div').forEach((el,i)=>{
- const side=i?1:-1,t=travel-(i?.18:.02)
- el.style.transform='translate3d('+side*(14+45*t)+'%, '+(-12+30*t)+'%,0) perspective(850px) rotateY('+(-side*(52-54*t))+'deg) rotate('+(side*(4+t*7))+'deg) scale('+(.42+t*1.01)+')'
- el.style.opacity=Math.min(1,Math.max(0,t*4))
- })
-}
-const schedule=()=>{if(!raf)raf=requestAnimationFrame(advance)}
-addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);addEventListener('festival:navigate',schedule);advance()
 })()
-

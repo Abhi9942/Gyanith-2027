@@ -1,5 +1,5 @@
 // Activate immediately. A mobile visit must not wait for large models or images.
-const CACHE='gyanith-27-cards1'
+const CACHE='gyanith-27-reg27'
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim()

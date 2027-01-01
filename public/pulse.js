@@ -12,7 +12,7 @@ const pulse=$('pulse'),rig=$('rig'),lights=$('lights'),light=lights.getContext('
 const towers=[...pulse.querySelectorAll('.tower')],stageURL='/pulse-stage.webp',examplePhoto='/demo-act.webp';
 let requestSequence=0;
 let acts=[],band=0,notice='',stageClock=0,paused=gentle.matches,lastStage=0,hostIndex=-1,stageTick=0,lastLoad=0;
-const fallback={title:'The Pulse',schedule:'Artist announcement coming soon'};
+const fallback={title:'The Pulse',schedule:'Artists coming soon'};
 const makeTime=a=>a.start&&Number.isFinite(Date.parse(a.start))?new Date(a.start).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' IST':a.schedule;
 function logo(row){
  if(row.asset && row.id)return '/images/'+encodeURIComponent(row.id)+'?v='+encodeURIComponent(row.asset);
@@ -51,7 +51,7 @@ function stageRows(rows,msg){
  }
  hostIndex=-2;sponsorBand();setAct(Math.max(0,acts.findIndex(x=>x.id===id)));
 }
-async function getLineup(){
+async function getArtists(){
  const seq=++requestSequence;
  if(demo){
   stageRows(['Amplified','Afterglow','Last Light'].map((title,i)=>({title,id:i,schedule:['7:00 PM','8:30 PM','10:00 PM'][i],venue:'Science parking',genre:['Live guitars','Electronic set','The encore'][i]})),'');return
@@ -163,7 +163,7 @@ function runStage(now){
  if(!paused&&now-lastStage>=30){
   stageClock+=Math.min(.07,(now-lastStage)/1000);lastStage=now;drawPulse(stageClock)
  }
- if(now-lastLoad>6000&&!demo&&!document.hidden){lastLoad=now;getLineup()}
+ if(now-lastLoad>6000&&!demo&&!document.hidden){lastLoad=now;getArtists()}
  stageTick=requestAnimationFrame(runStage)
 }
 function showStage(){
@@ -173,7 +173,7 @@ function showStage(){
  $('venue').src=stageURL;rig.style.setProperty('--plate','url("'+stageURL+'")');
  stageClock=paused?5:0;lastStage=lastLoad=performance.now();
  $('soundMotion').textContent=paused?'Play effects':'Pause effects';
- resizeStage();getLineup();cancelAnimationFrame(stageTick);stageTick=requestAnimationFrame(runStage);$('toBridge').focus()
+ resizeStage();getArtists();cancelAnimationFrame(stageTick);stageTick=requestAnimationFrame(runStage);$('toBridge').focus()
 }
 function hideStage(){travel('districts')}
 $('soundMotion').onclick=()=>{paused=!paused;if(paused&&stageClock<4){stageClock=5;drawPulse(5)}$('soundMotion').textContent=paused?'Play effects':'Pause effects'};
@@ -192,7 +192,7 @@ window.addEventListener('keydown',e=>{
 
 
 if(!demo&&'BroadcastChannel' in window){
- const channel=new BroadcastChannel('gyanith-catalogue');channel.onmessage=()=>getLineup()
+ const channel=new BroadcastChannel('gyanith-catalogue');channel.onmessage=()=>getArtists()
 }
 const stageOpened=performance.now()
 let lastWheel=stageOpened

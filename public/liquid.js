@@ -4,8 +4,8 @@ const positions = new Map()
 const current = '[aria-current]:not([aria-current=false]),[aria-pressed=true],[aria-selected=true],[data-current],.on'
 const groups = [
   '#festivalBar .pillLinks', '#drawer #links', '.categories', '.split nav',
-  '.layout aside nav', '.tlDays', '.dayTabs', '.festivalNav', '.gyStamps',
-  '.zones', '.exploreMap > nav', '.choices', '.switcher', '.stayPhotos nav',
+  '.layout aside nav', '.tlDays', '.dayTabs', '.festivalNav', '.tierFilters',
+  '.choices', '.switcher', '.stayPhotos nav',
   '.walk .years', '.gyTabs', '.tabs:has(>.tab)', '.filters:has(>.mono)'
 ]
 const rows = groups.join(',')
@@ -193,11 +193,13 @@ const buttons = 'button, a:is(.registerLink,.solid,.wide,.action,.btn,.book,.cta
 const artwork = '.footSunset,.turn,button[data-flipped],.passList button,#portStops button,#portPins button,#beacons button,#rail button,.atlas .pins button,.atlas .options button,.pin,.marker,.orbit button,[aria-label^="Flip "],[aria-label^="Show "],button:has(canvas),button:has(>img:only-child)'
 export function watchGlass(root, tahoe) {
   const active=new Map()
+  // Map controls use the campus theme, including dynamically added 3D controls.
+  const inMap = el => el.closest('#page[data-route="map"], #navigator')
   function attach(el) {
-    if (!active.has(el)) active.set(el,bind(el,groups.find(s=>el.matches(s))))
+    if (!active.has(el) && !inMap(el)) active.set(el,bind(el,groups.find(s=>el.matches(s))))
   }
   function attachButton(el) {
-    if (active.has(el) || el.matches(artwork)) return
+    if (active.has(el) || inMap(el) || el.matches(artwork)) return
     if (el.matches('.revealNav,.inspectPartner,.partnerView *,.tierWall .logos *')) return
     if (el.parentElement?.matches(rows) && !el.matches('.logout,.expandMap')) return
     active.set(el,tahoe.attach(el))

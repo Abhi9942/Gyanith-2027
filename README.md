@@ -11,7 +11,7 @@
 | City tour and campus map | `/` and `/map` |
 | Events, workshops, and gaming | `/events`, `/workshops`, and `/gaming` |
 | Schedule and live updates | `/schedule` and `/live` |
-| Tickets and attendee profiles | `/tickets` and `/my` |
+| Tickets and attendee profiles | `/tickets` and `/login?view=registrations` |
 | Festival team and contacts | `/team` and `/contact` |
 
 ## 🎟️ Festival operations

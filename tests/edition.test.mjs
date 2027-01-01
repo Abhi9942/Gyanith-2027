@@ -169,14 +169,15 @@ const refund={event:'refund.processed',payload:{refund:{entity:{id:'rfnd_mock',a
 assert.equal((await gatewayCall('/webhook',refund,'bad')).status,403)
 assert.equal((await gatewayCall('/webhook',refund,sign('hook',JSON.stringify(refund)))).status,200)
 assert.equal((await gatewayCall('/me',{})).body.rows.find(r=>r.event==='gateway').status,'refunded')
-process.env.COMMITTEE_SCOPES=JSON.stringify({organiser:[4]})
+process.env.COMMITTEE_SCOPES=JSON.stringify({organiser:[8]})
 userAs('organiser','organiser@example.org')
 const info=await call('/dashboard',{},cookie)
 assert.equal(info.status,200);assert.equal(info.body.rows.length,0)
 assert.equal((await call('/lookup',qr,cookie)).status,403)
-const item={category:4,title:'Update',details:'New session',fee:0,schedule:'',venue:'',state:'closed'}
+const item={category:8,title:'How do I register?',details:'Open the event page.',fee:0,schedule:'',venue:'',state:'closed'}
 assert.equal((await call('/save',{...item,id:'aa'},cookie)).status,403)
 assert.equal((await call('/save',item,cookie)).status,200)
+for(const category of [4,5,10])assert.equal((await call('/save',{...item,category},cookie)).status,403)
 assert.equal((await call('/save',{...item,category:1},cookie)).status,403)
 const start=performance.now()
 const results=await Promise.all(Array.from({length:100},()=>call('/api/events')))

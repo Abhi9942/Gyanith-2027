@@ -313,11 +313,7 @@ footer{@apply block;padding:60px 0 30px}
 #links{max-width:1100px;margin:auto;gap:0 6vw}
 #links a{font-size:clamp(23px,3.2vw,49px);padding:2.5vh 0;letter-spacing:.01em}
 #links a:hover,#links a:focus-visible,.years [aria-current=step]{color:#ffad72;border-color:#ffad72}
-.walk{margin:2rem auto;max-width:1180px}
 .years,.walkbar,.zones{@apply flex;@apply justify-between;@apply items-center;gap:6px}
-.walk button,.zones button,.tracks button{padding:12px;color:#eee;background:#ffffff08;border:1px solid #ffffff32;border-radius:30px;@apply cursor-pointer;font:600 14px Space}
-.walk button:hover,.zones button:hover,.zones [aria-pressed=true],.tracks [aria-pressed=true]{background:#ffac75;color:#171311}
-.walk button:disabled{opacity:.32}
 .years button{flex:1;border-radius:0;border-width:0 0 2px}
 .hall{@apply grid;grid-template-columns:1.25fr 1fr;@apply items-center;gap:4vw;padding:4vw 2vw;background:radial-gradient(ellipse at 23% 46%,#65361e,transparent 65%),#100f0e;margin:16px 0;min-height:390px}
 .hall h3{font:700 clamp(30px,4vw,65px)/1 Barlow!important;margin:16px 0!important}
@@ -444,12 +440,6 @@ footer{@apply block;padding:60px 0 30px}
 @keyframes ripple{to{translate:0 270px;rotate:16deg;opacity:0}}
 @keyframes deal{from{rotate:var(--angle);translate:var(--shift) var(--lift,120px);scale:.88}to{rotate:0deg;translate:0 0;scale:1}}
 
-#page:has(.walk){padding:100px 4vw 60px}
-#page:has(.walk)>.etching,#page:has(.walk)>small{display:none}
-#page:has(.walk)>h2{font-size:clamp(32px,5vw,84px);margin:0 0 12px}
-#page:has(.walk) .info{max-width:none;animation:none}
-.walk{max-width:1450px;margin:0 auto}
-.walk .hall{@apply block;background:#100f0e;min-height:0;padding:0;margin:8px 0}
 .room{@apply relative;@apply overflow-hidden;isolation:isolate;@apply w-full;height:clamp(260px,51svh,670px);background:#110e0c;touch-action:pan-y;cursor:grab;user-select:none}
 .lens{width:1160px;height:680px;@apply absolute;left:50%;top:50%;perspective:800px;transform-origin:center}
 .track{@apply absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
@@ -470,8 +460,6 @@ footer{@apply block;padding:60px 0 30px}
 .vignette{@apply absolute;inset:0;background:radial-gradient(ellipse,transparent 42%,#100b0688 85%,#080605);@apply pointer-events-none}
 .museumTag{@apply absolute;bottom:15px;left:4%;font:10px Space;color:#ffe2bc}
 .plaque{@apply grid;grid-template-columns:1fr 1.45fr auto;@apply items-center;gap:3vw;padding:16px 3vw}
-.walk .plaque h3{font-size:clamp(23px,2.6vw,52px)!important;margin:6px 0!important}
-.walk .plaque p{margin:0;font-size:15px!important}.plaque small{color:#eab87e;font-size:10px}
 @media(max-width:760px){.room{height:clamp(230px,66vw,390px)}.plaque{@apply block;padding:16px}.plaque .action{margin-top:14px;padding:10px 16px}.walk .plaque p{font-size:14px!important}.museumTag{font-size:8px}}
 
 header .accountNav{@apply flex;gap:18px;@apply items-center}
@@ -499,12 +487,8 @@ header .accountNav{gap:9px}.accountNav .passportLink{font-size:11px}.accountNav 
  header .brand svg{width:34px}
 }
 @media(max-width:360px){header #menu{margin-left:0;padding:5px}.accountNav .action{font-size:11px;padding:9px 11px}.accountNav .passportLink{font-size:10px}}
-.walk .years{overflow-x:auto;scrollbar-width:thin}
-.walk .years button{min-width:66px}
-.walk .room{outline-offset:2px}
 .mounted .print img{background:#0c0907}
 #page .plaque p{overflow-wrap:anywhere}
-.walk .plaque .action[hidden]{display:none}
 
 
 #page:has(.flightStudy) .info{max-width:none;display:flow-root}
@@ -568,7 +552,6 @@ body #drawer .hub{max-height:100dvh;overflow-y:auto}}
 @media(max-width:600px){
 body #page #navigator .zones{display:flex!important;flex-wrap:wrap!important}
 body #page #navigator .zones button{min-height:44px;flex:1 0 auto!important}
-body #page .walk .years{@apply grid;grid-template-columns:repeat(3,minmax(0,1fr));height:auto;gap:2px}
 body #page .walk .years button{min-width:0;@apply w-full;padding-inline:2px}}
 
 
@@ -622,7 +605,6 @@ body:has(#arcadeBox[open]){@apply overflow-hidden}
 .grip{@apply absolute;top:1%;height:99%;width:22%;background:linear-gradient(110deg,#ffc383,#f86c37 50%,#a53511);border-radius:34% 12% 12% 40%;box-shadow:inset 0 2px #fff9,0 5px #552313;@apply grid;place-items:center;font:900 11cqw/1 monospace;color:#1c1719;text-shadow:0 2px #ffa967}
 .leftGrip{left:0;translate:calc(-75% * var(--open))}.rightGrip{right:0;translate:calc(75% * var(--open));border-radius:12% 34% 40% 12%;font-size:7cqw;rotate:0deg}
 .deck:hover .glass,.deck:focus .glass{border-color:#ffb67c}
-.filmstrip.walk .hall{@apply flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;scrollbar-width:none;background:none;overscroll-behavior-inline:contain;align-items:flex-start}
 .filmstrip .hall article{flex:0 0 100%;min-width:0;scroll-snap-align:start;text-align:left;padding-bottom:10px;overflow-wrap:anywhere}
 .filmstrip .negative{padding:14px 0;background:repeating-linear-gradient(90deg,#746554 0 8px,transparent 8px 16px) top/100% 5px no-repeat,repeating-linear-gradient(90deg,#746554 0 8px,transparent 8px 16px) bottom/100% 5px no-repeat;margin:10px 0 20px}
 .filmstrip .negative>*{@apply grid;place-items:center;@apply w-full;aspect-ratio:1.6;object-fit:contain;background:#191714;color:#ffac75;font:800 19vw monospace}
@@ -666,17 +648,13 @@ body.scrolled header{backdrop-filter:none}
 @media(max-height:520px){.previewFlag{right:2px;bottom:1px;padding:2px 5px}#rail{display:none}}
 .horizon .directory>div{animation:none;gap:9px;min-width:0}.horizon .directory small{color:#ffb77d;letter-spacing:.17em}.horizon .directory a{font-size:15px;line-height:1.6;color:#f5f1fa}.horizon .directory a:hover{color:#ffb77d}
 .horizon .base{margin-top:36px;padding-top:22px;border-top:1px solid #ffffff35}
-.hunt summary,.scoreStage strong{color:#ffaf66}
-.hunt,.scoreStage{padding:20px;background:#15131e;margin:20px 0;border:1px solid #ffa76566}
-.hunt summary{@apply cursor-pointer;font-weight:bold}.hunt p:empty{display:none}
+.scoreStage strong{color:#ffaf66}
+.scoreStage{padding:20px;background:#15131e;margin:20px 0;border:1px solid #ffa76566}
 .scoreStage>strong{@apply block;font:700 clamp(36px,6vw,96px) Barlow}.scoreStage button{float:right;padding:12px;border:1px solid #fff6}
 .scoreStage:fullscreen,.expandedBoard{@apply fixed;inset:0;margin:0;z-index:200;overflow:auto;background:radial-gradient(ellipse at top right,#642f3a,#0d0b18 60%);padding:4vh 6vw}
 :is(.scoreStage:fullscreen,.expandedBoard) #ranks{@apply grid;grid-template-columns:repeat(2,1fr);gap:0 4vw}
 :is(.scoreStage:fullscreen,.expandedBoard) .rank{font-size:2.6vh;padding:1vh}
 @media(max-width:820px),(pointer:coarse){
-.walk .mounted,.walk .museumWall,.walk .tilesFloor,.walk .roof{box-shadow:none;filter:none}
-.walk .spot,.walk .column,.walk .lintel{display:none}.walk .museumWall{background:linear-gradient(#100e0e,#523624,#211710)}.walk .mounted{padding:7px}
-.walk .track>*{backface-visibility:hidden}.walk .room{height:clamp(215px,61vw,360px)}
 footer.horizon .directory{grid-template-columns:1fr 1fr;gap:28px 12px}.horizon .sunset{padding:16vw 6vw 13vw;margin-bottom:32px}.horizon .directory a{font-size:13px;padding:5px 0}.horizon .base{@apply flex;flex-wrap:wrap;gap:14px;font-size:12px}.horizon .base a{@apply w-full}
 :is(.scoreStage:fullscreen,.expandedBoard) #ranks{grid-template-columns:1fr}.scoreStage button{float:none}}footer.horizon{padding:0 6vw 34px;@apply overflow-hidden;isolation:isolate;background:#090a0b;color:#efeee9;filter:none;border-top:1px solid #fff2}
 .horizon .coordinates{@apply flex;@apply justify-between;gap:10px;font:11px monospace;color:#969899;letter-spacing:.15em;padding-top:30px}
@@ -1029,11 +1007,6 @@ body>header #menu{border:1px solid #fff4;padding:12px 16px!important;gap:14px;cl
 .wall div{@apply absolute;top:13%;width:22%;height:73%;@apply grid;place-items:center;background:repeating-linear-gradient(90deg,#0004 0 1px,transparent 1px 4px),linear-gradient(#190707a3,#3408008a),var(--artwork) right center/300% 100%;border:6px solid #100e0e;outline:1px solid #ff3b24;color:#fff9ed;text-shadow:0 0 15px red;font:6vw/.95 Tide;writing-mode:vertical-rl;@apply uppercase;@apply whitespace-nowrap;@apply overflow-hidden;box-shadow:0 0 36px #ff311553}
 .wall div:first-child{left:-6%;transform:rotateY(47deg) translateY(calc(var(--shift,0)*-80px))}
 .wall div:last-child{right:-6%;transform:rotateY(-47deg) translateY(calc(var(--shift,0)*110px))}
-#story .archiveWalk{@apply grid;place-items:center;@apply relative;isolation:isolate;aspect-ratio:1.22;@apply overflow-hidden;perspective:800px;background:linear-gradient(#08080844,#09090998),var(--city) center/cover}
-.archiveWalk div{@apply absolute;inset:0;transform-style:preserve-3d;transform:translateZ(calc(var(--walk,0)*90px)) rotateY(-22deg);transition:transform .6s}
-.archiveWalk:hover div{transform:translateZ(140px) rotateY(-12deg)}
-.archiveWalk i{@apply absolute;left:calc(19% + var(--i)*24%);top:18%;width:26%;height:60%;border:1px solid #ff775c;box-shadow:0 0 20px #ff34124d;@apply flex;align-items:end;@apply justify-center;padding:12px;font:3vw Tide;background:linear-gradient(transparent,#120b0ad6),var(--artwork) calc(var(--i)*50%) center/300% 100%;transform:translateZ(calc(var(--i)*-45px))}
-.archiveWalk span{@apply absolute;bottom:4%;background:#101010dd;padding:12px 20px;z-index:1;font-size:14px}
 .sheet:first-child{@apply relative;isolation:isolate;@apply overflow-hidden}
 .sheet:first-child:before{background:repeating-linear-gradient(0deg,transparent 0 4px,#0003 4px 5px);z-index:-1;border-bottom:4px solid #ff3e26}
 @media(max-width:820px) and (orientation:portrait){
@@ -1070,8 +1043,6 @@ body>header #menu{border:1px solid #fff4;padding:12px 16px!important;gap:14px;cl
 #proshows .wall div{font-size:11vw}
 #page .catalog .ticket{grid-template-columns:30% 1fr;column-gap:14px;padding-right:14px}
 #page .catalog .ticket .window .object{width:168px;min-width:100%;left:50%;translate:-50% 0}
-#story .archiveWalk{@apply w-full}
-.archiveWalk i{font-size:6vw}
 }
 @media(prefers-reduced-motion:reduce){#drawer .hub{animation:none!important}#stage #splash h1 svg{transition:none}}
 #portalNav .cards .card:is(:hover,:focus-visible){aspect-ratio:.73}
@@ -1112,18 +1083,6 @@ body.open #drawer{padding:0 0 60px!important;background:#0706084d!important;back
 #portalNav .cards .card:is(:hover,:focus-visible){box-shadow:inset 0 -2px #ff5027}
 #portalNav>h2{margin-bottom:3vw}
 /* Perspective archive */
-#story .archiveWalk{background:radial-gradient(ellipse at 50% 48%,#ac321b,#301512 16%,#100e10 44%,#080808 79%);perspective:580px;border-block:1px solid #fff2}
-#story .archiveWalk .passage{@apply absolute;inset:0;transform-style:preserve-3d;transform:translateZ(calc(var(--walk,0)*114px - 72px));transition:transform .65s cubic-bezier(.2,.8,.3,1)}
-#story .archiveWalk:hover .passage{transform:translateZ(155px)}
-#story .passage i{@apply absolute;inset:6% 10%;width:auto;height:auto;@apply block;transform:translateZ(calc(var(--depth)*-136px));background:none;border:1px solid #ff8458;box-shadow:0 0 24px #ff361b4d,inset 0 0 26px #ff452329}
-.passage i:before,.passage i:after{content:"";@apply absolute;left:10%;right:10%;height:1.5%;background:#ffe5cd;box-shadow:0 0 16px #ff5b31;top:0}
-.passage i:after{top:auto;bottom:0;opacity:.4}
-#story .passage b{@apply absolute;font:normal clamp(25px,4.4vw,84px) Tide;color:#fff1d8;top:31%;text-shadow:0 0 18px #ff6045}
-.passage b:nth-of-type(1){left:8%;transform:rotateY(52deg)}
-.passage b:nth-of-type(2){right:3%;transform:translateZ(-190px) rotateY(-52deg)}
-.passage b:nth-of-type(3){left:3%;transform:translateZ(-470px) rotateY(52deg)}
-.passage b:nth-of-type(4){right:3%;transform:translateZ(-810px) rotateY(-52deg)}
-#story .archiveWalk span{bottom:5%;font:11px monospace;letter-spacing:.13em;@apply uppercase;border:1px solid #ff765b77}
 /* Shared cut-metal surfaces */
 #page :is(.ticket,.passGrid .plan,.exhibits article,.timeSlot,.passEmpty,#demoPay,.dispatch,.rank){border:1px solid #ffffff2b;border-top:2px solid #ff6748;background:linear-gradient(125deg,#242426,#121214 74%);color:#f8f4ee;box-shadow:0 10px 26px #0003;border-radius:2px;--metal:#ff8060;transition:border-color .3s,box-shadow .3s}
 #page :is(.ticket,.passGrid .plan,.exhibits article,.timeSlot):hover{border-color:#ff7856aa;box-shadow:0 14px 34px #060505aa}
@@ -1159,7 +1118,6 @@ body.open #drawer{padding:0 0 60px!important;background:#0706084d!important;back
 #portalNav .cards .card,#portalNav .cards .card:is(:hover,:focus-visible){aspect-ratio:auto;height:clamp(335px,102vw,470px);padding:24px!important;border:0;border-bottom:1px solid #fff3}
 #portalNav .cards .card h3{font-size:clamp(34px,9vw,56px)}
 #portalNav .card .exhibit{height:72%;top:2%}
-#story .passage b{font-size:9vw}
 }
 @media(prefers-reduced-motion:reduce){#drawer:not([hidden]) .hub,#stage #splash h1 path,#story .archiveWalk .passage{animation:none!important;transition:none!important}}
 body.open>header{@apply pointer-events-none}
@@ -1260,7 +1218,6 @@ body #page{padding-bottom:115px}
 @media(hover:none){#page .teamGrid blockquote{position:static;transform:none;font-size:15px}}
 .socials a{font:14px Sea;color:var(--ink)}
 #page .walkbar{background:linear-gradient(90deg,#ff5935 var(--distance),#fff2 0) top left/100% 3px no-repeat;padding-top:16px}
-.walk .room:after{content:"";@apply absolute;inset:0;@apply pointer-events-none;box-shadow:inset 0 0 9vw #10020299}
 #page .kinetic{height:clamp(300px,45vh,600px);background:radial-gradient(ellipse,#633122,#161317 65%);margin-bottom:32px;cursor:crosshair}
 #page :is(.suite,.kinetic) canvas{@apply block;@apply w-full;@apply h-full}
 #page #lodge{@apply grid;grid-template-columns:minmax(0,2fr) minmax(310px,1fr);background:#161519;border:1px solid #fff3;@apply overflow-hidden}
@@ -1305,7 +1262,7 @@ body>header #menu{width:auto!important}
 #page .tierWall>h3:before,#page .tierWall>h3:after{display:none}
 #page .tierWall .logos article{background:#ede8de!important;border:0;color:#141317;border-radius:10px}
 #page .tierWall .logos article :is(h3,p,a){color:#191619}
-#page:is([data-route=accommodation],[data-route=about],[data-route=lineup]) .info{width:100%!important;max-width:none!important}
+#page:is([data-route=accommodation],[data-route=about],[data-route=proshows]) .info{width:100%!important;max-width:none!important}
 #page[data-route=about] .kinetic{height:clamp(330px,52vh,610px)}
 #page[data-route=about] .info p{max-width:68ch}
 #page[data-route=schedule] .info{@apply block}
@@ -1586,7 +1543,7 @@ body:is(.scrolled,:not(.scrolled))>header .accountNav{position:static!important;
 #stage #scenes .scene:nth-child(n) .copy small{font:12px monospace;color:#ff936e;letter-spacing:.15em;@apply uppercase}
 #stage #scenes .scene:nth-child(n) .copy p{max-width:34ch;font:17px/1.5 Sea;margin:0 0 18px;color:#e9e8e5;text-align:left}
 #portalNav .cards.tuned .copy h3{font:500 clamp(40px,5.6vw,100px)/1 Sea;letter-spacing:-.065em;text-transform:none}
-#portalNav>h2,#page[data-route=lineup]>h2{font:500 clamp(50px,8vw,135px)/1 Sea;letter-spacing:-.075em;text-transform:none}
+#portalNav>h2,#page[data-route=proshows]>h2{font:500 clamp(50px,8vw,135px)/1 Sea;letter-spacing:-.075em;text-transform:none}
 #proshows{scroll-margin-top:75px}
 #proshows .avenue{border-radius:0;@apply overflow-hidden}
 #proshows .avenue .concert{min-height:clamp(470px,66svh,840px);border:none;box-shadow:none}
@@ -1600,7 +1557,7 @@ body:is(.scrolled,:not(.scrolled))>header .accountNav{position:static!important;
 #portalNav #setList [aria-pressed=true]{border-bottom:2px solid #ff5a3a;color:white}
 #portalNav #setList a{color:#ff805d;justify-content:end}
 #portalNav #setList small{font-size:11px;@apply uppercase;letter-spacing:.07em}
-#page[data-route=lineup] :is(.backdrop,.etching){display:none}
+#page[data-route=proshows] :is(.backdrop,.etching){display:none}
 #page .nightHead{@apply flex;@apply justify-between;gap:20px;@apply items-center;padding:18px 0 32px;color:#ffc4b2;font:13px monospace;@apply uppercase}
 #page .nightSet{padding:0;border:0;border-top:1px solid #fff4;border-radius:0;background:none;color:#eee;overflow:visible}
 #page .nightSet summary{@apply grid;grid-template-columns:5% 1fr 18% 40px;gap:14px;@apply items-center;@apply cursor-pointer;list-style:none;padding:3vw 0;font:16px Sea}
@@ -2033,26 +1990,7 @@ body.open>header #menu i{display:none!important}
 #page .teamGrid .portal b{padding:8px 10px;background:#161619;color:var(--ink)}
 #page .teamGrid article h3{font:500 clamp(30px,3vw,56px)/1.1 Sea;letter-spacing:-.055em;margin:8px 0 12px;text-transform:none}
 #page .teamGrid article small{@apply block;margin-top:20px}
-/* Memories */
-#story .archiveWalk .passage{transition:none;transform:translateZ(calc(var(--walk)*235px - 108px))}
-#story .archiveWalk{@apply overflow-hidden;isolation:isolate;@apply relative}
-#story .archiveWalk .passage b{display:none}
-#story .archiveWalk>span{@apply absolute;z-index:4;@apply whitespace-nowrap;padding:14px;background:#111116ef;left:50%;translate:-50% 0;width:max-content;transform:none;max-width:98%}
-.archiveFrames{@apply absolute;inset:0;@apply grid;place-items:center;@apply pointer-events-none}
-.archiveFrames>div{grid-area:1/1;width:44%;background:#f0eadb;padding:2%;box-shadow:0 8px 28px #080609aa;font:11px monospace;letter-spacing:.15em;color:#242125}
-.archiveFrames img{@apply block;aspect-ratio:1.45;@apply w-full;@apply object-cover;margin-bottom:5%}
-#story .archiveWalk:focus-visible{outline:3px solid #ff6537}
-#page .museumNumber{color:#fa7646;font:300px Tide;@apply text-center;opacity:.28;@apply absolute;transform-origin:0 0;backface-visibility:hidden}
-#page .walk .memoryGraphic{@apply relative;@apply w-full;@apply h-full;background:linear-gradient(120deg,#14161b,#442a21);@apply flex;@apply items-center;justify-content:space-around}
-.memoryGraphic strong{font:140px Tide;color:#fff4de}
-.memoryGraphic .hardware{width:45%}
-#page .walk .yearPrint{background:linear-gradient(145deg,#24110c,#0c0e12);color:#ff7446}
-#page .walk .years{overflow:auto;scrollbar-width:thin}
-#page .walk .years button{min-width:82px;min-height:46px}
 #page .walkbar button{min-height:46px}
-#page .walk .room{background:#181513}
-#page .walk .mounted{box-shadow:0 12px 50px #030204}
-#page .walk .museumTag{font:12px monospace;letter-spacing:.11em}
 /* Map */
 #page #navigator{--paper:#dddac7;--ink:#1a2229}
 #page #navigator .exploreMap nav{padding:5px;border:1px solid #ffffff28;background:#15171b;gap:5px}
@@ -2101,15 +2039,7 @@ body.open>header #menu i{display:none!important}
 #page #navigator .places{padding:14px}
 #page #navigator .mapStatus{font-size:13px}
 #page #navigator .zones{margin:8px 0}
-#page .walk .years button{min-width:67px}
-#story .archiveWalk{height:51svh;min-height:285px;@apply w-full}
-#story .archiveWalk>span{font-size:10px;letter-spacing:.06em}
-.archiveFrames>div{width:49%;font-size:9px}
-.memoryApproach{@apply relative}
 @media(prefers-reduced-motion:no-preference){
-.memoryApproach{padding-bottom:36svh}
-#portalNav .memoryApproach #story{position:sticky;top:56px;margin-block:0;padding-top:4svh}
-#story .archiveWalk+div{transform:translateY(calc((1 - var(--through,1))*44px))}
 }
 }
 @media(prefers-reduced-motion:reduce){
@@ -2136,9 +2066,6 @@ body.open>header #menu i{display:none!important}
 }
 @media print{
 }
-#story .archiveWalk .archiveFrames{transform:none;transition:none;transform-style:flat}
-#story .archiveWalk .archiveFrames>div{inset:auto;@apply relative;transition:none;height:auto;align-self:center;justify-self:center}
-#story .archiveWalk .archiveFrames img{height:auto;max-width:none}
 #page .teamGrid article:nth-child(n) .portal .mono{position:absolute!important;inset:auto auto 0 0!important;transform:none!important}
 #page #demoPay{border:1px solid #fff3;border-left:4px solid #ff6239;background:linear-gradient(110deg,#212124,#101114);padding:clamp(20px,4vw,60px)}
 #page #demoPay h3{font:500 clamp(36px,5vw,76px)/1.09 Sea;letter-spacing:-.055em;margin:20px 0}
@@ -2149,8 +2076,6 @@ body.open>header #menu i{display:none!important}
 #sound{min-height:44px}
 @media print{.muteScore:not([hidden]){display:none}}
 
-#page .away,#story .archiveFrames{display:none!important}
-#story .archiveWalk>span{border-radius:40px;background:#ff7743;color:#151318;padding:16px 22px}
 #page .brief,.choices button,.arrival button,.briefSheet button{@apply cursor-pointer;background:#ff7743;color:#121318;font:600 15px Sea;border:0;padding:14px 20px;border-radius:30px}
 #page .catalog article.ticket{@apply cursor-pointer;@apply flex;@apply flex-col;border:0;border-radius:22px;clip-path:none;background:linear-gradient(150deg,color-mix(in srgb,var(--tint) 15%,#14151c),#121217 62%);box-shadow:inset 0 1px 0 #fff3}
 #page .catalog article.ticket .window{border-radius:15px;background:radial-gradient(ellipse,var(--tint),transparent 73%);margin:12px 0}
@@ -2337,26 +2262,26 @@ body #stage #splash #launch :is(a,#enter){font-size:13px;height:40px}
 @media(max-width:600px){#stage .entryLinks{top:calc(40% + 6vw + 248px);font-size:12px;gap:16px}}
 @media(max-height:735px) and (max-width:600px),(max-height:630px){#stage .entryLinks{display:none!important}}
 #page:is([data-route=discover],[data-route=my],[data-route=live]) .info{width:100%!important;max-width:1360px!important}
-#page .gyTabs,#page .gyStamps,.gyActions,#page .cityWeather,#page .gyHead{@apply flex;@apply items-center;gap:10px;flex-wrap:wrap;margin:18px 0}
+#page .gyTabs,#page .tierFilters,.gyActions,#page .cityWeather,#page .gyHead{@apply flex;@apply items-center;gap:10px;flex-wrap:wrap;margin:18px 0}
 #page .gyHead{@apply justify-between}
 #page .gySearch{@apply flex;flex-wrap:wrap;gap:10px;@apply items-center;padding:18px 0;margin:10px 0 22px;border-block:1px solid #ffffff30}
 #page .gySearch :is(input,select){min-width:0;width:auto;max-width:100%;flex:1 1 145px;border:1px solid #fff3;padding:12px;border-radius:9px;background:#121720;color:white;font:15px Sea}
 #page .gySearch input{flex:2 1 245px}
 #page .gySearch output{color:#ffc391;font:14px Sea}
-#page :is(.gyTabs,.gySearch,.gyDash,.gyLive,.gyStamps,.cityWeather,.gyRow,.gyHead) :is(button,a),dialog .gyActions :is(button,a){font:600 14px Sea;@apply cursor-pointer;padding:12px 16px;background:#242c38;color:#fff;border:1px solid #ffffff1c;border-radius:28px;@apply inline-flex;@apply items-center}
-#page :is(.gyTabs,.gyStamps,.gyDash,.gyLive,.cityWeather,.gyRow) :is(a[aria-current],button[aria-pressed=true],a:hover,button:hover),dialog .gyActions button{background:#ff8152;color:#111}
+#page :is(.gyTabs,.gySearch,.gyDash,.gyLive,.tierFilters,.cityWeather,.gyRow,.gyHead) :is(button,a),dialog .gyActions :is(button,a){font:600 14px Sea;@apply cursor-pointer;padding:12px 16px;background:#242c38;color:#fff;border:1px solid #ffffff1c;border-radius:28px;@apply inline-flex;@apply items-center}
+#page :is(.gyTabs,.tierFilters,.gyDash,.gyLive,.cityWeather,.gyRow) :is(a[aria-current],button[aria-pressed=true],a:hover,button:hover),dialog .gyActions button{background:#ff8152;color:#111}
 #page .gyBand{@apply relative;isolation:isolate;@apply overflow-hidden;padding:clamp(22px,4vw,64px);margin:20px 0 32px;border-radius:20px;background:linear-gradient(100deg,#0c121cee,#0b11296b),var(--city) center 60%/cover;border:1px solid #fff2}
 #page .gyBand a{margin:4px}
 #page .info :is(.gyDash,.gyLive) h3,#page .info .gyHead h3{font:600 clamp(26px,3.2vw,58px)/1.1 Sea;text-transform:none;letter-spacing:-.05em;margin:30px 0 14px;color:#f5f2e9;overflow-wrap:anywhere}
 #page .info .gyBand h3{font-size:clamp(36px,5.4vw,90px);margin:18px 0}
-#page .gyRow,#page .gyOrder,#page .gyAlerts article{border-top:1px solid #fff3;padding:20px 0}
+#page .gyRow,#page .gyOrder{border-top:1px solid #fff3;padding:20px 0}
 #page .gyRow{@apply flex;@apply justify-between;gap:14px;@apply items-center;flex-wrap:wrap}
 #page .gyRow>div:last-child{@apply flex;gap:10px;flex-wrap:wrap}
 #page :is(.gyDash,.gyLive,.gyRow) h4{font:600 clamp(21px,2.1vw,38px)/1.14 Sea;margin:7px 0;letter-spacing:-.035em}
 #page :is(.gyDash,.gyLive,.gyRow) :is(span,p){font:16px/1.5 Sea;color:#d6dae2}
 #page :is(.gyDash,.gyLive,.gyRow) small{font:12px monospace;letter-spacing:.07em;color:#ffb389;overflow-wrap:anywhere}
 #page .gyOrder img{width:min(290px,85%);@apply block;margin:16px auto}
-#page .gyStamps b,#page .cityWeather span{font:600 14px Sea;border:1px dashed #ffb47980;padding:12px 18px;color:#ffc598;border-radius:40px}
+#page .tierFilters b,#page .cityWeather span{font:600 14px Sea;border:1px dashed #ffb47980;padding:12px 18px;color:#ffc598;border-radius:40px}
 #page .warning,dialog .warning{padding:18px;background:#502719;color:#ffe4b7!important;border-radius:12px}
 #page .gyOrder button{margin:6px}
 #page .myPin{outline:3px solid #8fffc3!important;box-shadow:0 0 16px 5px #02eead!important}
@@ -2418,9 +2343,6 @@ body #page .info :is(.exhibits,.teamGrid,.logos){@apply grid;grid-template-colum
 body #page .info .exhibits article{isolation:isolate;@apply relative;border:1px solid #ffffff30;border-radius:18px;@apply overflow-hidden;transition:translate .3s;max-width:390px}
 #page .info .teamGrid .portal{border-radius:12px;isolation:isolate}
 #page .info .teamGrid .portal img{object-position:50% 25%}
-#page .walk .hall{border-radius:18px;overflow-y:hidden}
-#page .walk .years button{min-height:44px}
-#page .walk .walkbar button{min-height:44px;border-radius:26px}
 body #page[data-route=passes] .info .passGrid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));align-items:stretch}
 body #page[data-route=passes] .info .passGrid article.plan{padding:22px;max-width:430px;background:radial-gradient(circle at 90% 18%,#ffffff70,transparent 40%),var(--paper)!important;box-shadow:0 18px 48px #0006;transition:translate .35s}
 #page .passGrid article.plan .passScene{@apply w-full;height:136px;@apply grid;place-items:center;border-radius:12px;background:repeating-radial-gradient(ellipse at 50% 110%,transparent 0 9px,#ffffff28 10px,transparent 11px),#151923;margin:14px 0}
@@ -2503,26 +2425,18 @@ body:has(#page:not([hidden]))>header .accountNav{gap:9px}
 }
 }
 @media screen{
-#skyNews[hidden]{display:none!important}
-#skyNews{pointer-events:auto;@apply absolute;z-index:3;left:50%;top:calc(46% - min(7vw,92px) - 127px);translate:-50% 0;@apply flex;@apply items-center;@apply justify-center;max-width:88%;width:max-content;min-height:44px;text-decoration:none;filter:drop-shadow(0 3px 8px #0009)}
-#skyNews .tow{background:#ff784d;color:#18151a;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,10px 50%);padding:9px 14px 9px 24px;min-width:0;max-width:min(50vw,520px);border-block:2px solid #ffe2bc;transform:rotate(-2deg);transform-origin:right}
-#skyNews .bulletin{font:600 clamp(13px,1.12vw,18px)/1.2 Sea;@apply block;@apply overflow-hidden;@apply whitespace-nowrap;text-overflow:ellipsis;min-width:5em}
-#skyNews svg{width:clamp(78px,8vw,116px);flex:none}
-#skyNews svg ellipse{transform-origin:121px 33px}
 body #stage #splash h1{top:46%!important}
 body #stage #splash .line{top:calc(46% - min(7vw,92px) - 42px)}
 body #stage #splash #when{top:calc(46% + min(6vw,90px) + 16px)}
 body #stage #splash #launch{top:calc(46% + min(6vw,90px) + 132px);margin:0!important;max-width:100%}
 body #stage #splash #launch a.quick{display:none!important}
 @media(max-height:740px){
-#skyNews{top:calc(43% - min(6.5vw,84px) - 103px)}
 body #stage #splash h1{top:43%!important}
 body #stage #splash .line{top:calc(43% - min(6.5vw,84px) - 29px)}
 body #stage #splash #when{top:calc(43% + min(6vw,86px) + 8px)}
 body #stage #splash #launch{top:calc(43% + min(6vw,86px) + 114px)}
 }
 @media(max-height:560px){
-#skyNews{top:14%;scale:.82}
 body #stage #splash .line{top:29%}
 body #stage #splash h1{top:46%!important;width:min(80%,77vh)!important}
 body #stage #splash #when{display:none}
@@ -2532,20 +2446,13 @@ body #stage #splash #launch{top:63%}
 @keyframes flyIn{0%{transform:translateX(-82vw) rotate(-4deg)}100%{transform:translateX(0)}}
 @keyframes airCurrent{from{translate:-2vw 2px}to{translate:2vw -6px}}
 @keyframes prop{to{transform:scaleY(.22)}}
-#skyNews .skyFlight{animation:flyIn 1.6s cubic-bezier(.18,.72,.2,1),airCurrent 4s ease-in-out infinite alternate}
-#skyNews svg ellipse{animation:prop .14s linear infinite alternate}
-#skyNews:is(:hover,:focus) .skyFlight{animation-play-state:paused}
 }
 }
 @media(max-width:760px){
-#skyNews .tow{max-width:calc(88vw - 78px);box-sizing:border-box}
-#skyNews .bulletin{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 }
 @media(max-height:560px){
-#skyNews{top:12%;scale:.75}
 }
 
-.skyFlight{@apply flex;@apply items-center;min-width:0;@apply pointer-events-none}body:has(#intro:not([hidden])) #skyNews .skyFlight{animation:none}
 @media screen{
 body #page .info .tierWall .exhibits.logos{@apply justify-center;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),300px))}
 body #page .info .tierWall .logos article:nth-child(n){min-height:165px;padding:24px;@apply flex;@apply items-center;@apply justify-center;@apply flex-col;gap:10px;background:linear-gradient(120deg,#fffaf1,#eee3d0)!important;box-shadow:inset 0 0 0 6px #fffcf4,inset 0 0 0 7px #40302033!important}
@@ -2619,11 +2526,6 @@ body #page #navigator .routePanel,body #page #navigator .places,body #page #navi
 body #page #navigator .routePanel :is(button,select),body #page #navigator .venueFinder input,body #page #navigator .zones button,body #page #navigator .exploreMap nav button{background:#221a39;color:#e7deff;border:1px solid #735ab8;border-radius:0;font:600 14px monospace}
 body #page #navigator :is(.drawRoute,.toggleTrip,.tools button,button[aria-pressed=true]){background:#af93ff!important;color:#140f23!important;border-radius:0}
 body #page #navigator .atlas .surface{height:clamp(450px,64vh,820px)}
-body #page .walk .room{background:#08091b;perspective:none}
-body #page .walk .museumWall{background:repeating-linear-gradient(90deg,transparent 0 145px,#ace2ff1a 146px 147px),linear-gradient(#080922,#24274d 40%,#131426 85%,#967440 86%,#18182c)}
-body #page .walk .tilesFloor{background:linear-gradient(90deg,#efb061,transparent 1% 99%,#efb061),repeating-linear-gradient(90deg,transparent 0 125px,#8170bb77 126px 128px),repeating-linear-gradient(#272344 0 120px,#635986 121px 124px)}
-body #page .walk .roof{background:linear-gradient(90deg,#111022 15%,#ffda9c 16% 18%,#141024 19% 81%,#ffda9c 82% 84%,#111022 85%)}
-body #page .walk .mounted{border:5px solid #ffda9c;box-shadow:0 0 35px #ffcc9744}
 @media(max-width:800px){body #page #navigator .atlas .surface{height:49svh}body #page .walk .room{height:clamp(240px,72vw,420px)}}
 }
 @media screen{
@@ -2647,7 +2549,6 @@ body #page.program .info .catalog article.ticket .window[data-number]:after{cont
 body #page.program .info .catalog article.ticket .window:has(img):after{display:none}
 body #page[data-route=team] .info .teamGrid .roster>.faceCard{max-width:none!important}
 body #page[data-route=team] .info .teamGrid .roster>.faceCard img{@apply h-full;@apply w-full;@apply object-cover}
-body #page .walk .room .museumTag{background:#090816b0;padding:6px;border-radius:5px}
 @media(min-width:1000px){
 body #page #navigator:not(.immersive) .venueFinder{@apply inline-flex;width:35%}
 body #page #navigator:not(.immersive) .zones{display:inline-flex!important;width:62%;margin-left:2%}
@@ -2754,10 +2655,6 @@ body #intro #skip{@apply absolute;bottom:5%;right:5%;color:#efdfce;padding:14px;
 #page[data-route=schedule] .timeSlot{background:#12151c;border-left:2px solid #ff804b;--track:#ff9b68}
 #page[data-route=schedule] .timeSlot .hardware{display:none}
 #page[data-route=schedule] .timeSlot>div:nth-child(2){padding-left:0}
-#page .walk .hall{border:1px solid #ff926744;border-radius:6px}
-#page .walk .room{background:#111119}
-#page .walk .room .tilesFloor{background:repeating-linear-gradient(90deg,transparent 0 125px,#b2816750 126px 128px),repeating-linear-gradient(#24242b 0 120px,#806150 121px 124px)}
-#page .walk .room .museumWall{background:linear-gradient(#0b1019,#342b29,#12151c)}
 :scope #page[data-route=team] .info .teamGrid article.roster:nth-child(n){background:radial-gradient(1px 1px at 13% 24%,#ffffff60,transparent) 0 0/9px 15px,radial-gradient(ellipse,#ea835144,#0a0c16aa),repeating-conic-gradient(from -6deg,#973e21 0deg 11deg,#59281e 11deg 22deg)!important}
 #page .faceCard span{background:#15151ce8}
 :scope #page[data-route] .info .tierWall>h3{font:clamp(26px,3vw,44px) Tide;text-align:left;margin:0 0 18px}
@@ -2776,7 +2673,7 @@ body #intro #skip{@apply absolute;bottom:5%;right:5%;color:#efdfce;padding:14px;
 .partnerView .closePartner{@apply absolute;right:12px;top:12px}
 .partnerView div{@apply flex;gap:14px;justify-content:flex-end;@apply items-center;margin-top:20px}
 .partnerView a,.partnerView small{color:#ff9663}
-#page[data-route=sponsors] .gyStamps{@apply justify-center}
+#page[data-route=sponsors] .tierFilters{@apply justify-center}
 #page .info .nightIndex .nightSet{background:linear-gradient(120deg,#261b1b,#13161e);border-radius:6px}
 #page .info .nightIndex .nightSet summary strong{color:#ff9b69}
 #page .info .nightIndex .stageArt{border-radius:6px}
@@ -2785,7 +2682,7 @@ body #intro #skip{@apply absolute;bottom:5%;right:5%;color:#efdfce;padding:14px;
 #page[data-route=passes] .info .passGrid .plan:not([hidden])>small:last-of-type{letter-spacing:.07em}
 #page[data-route=passes] .info .passGrid article.plan:nth-child(n)>:is(b,small){color:#ffb386!important}
 #page[data-route=passes] .info .passGrid article.plan:nth-child(n) .action{@apply w-full;@apply justify-center}
-#page .gyStamps:empty{display:none}
+#page .tierFilters:empty{display:none}
 footer.horizon .directory{padding-block:32px!important}
 footer.horizon .base [data-nav-action=top]{display:none}
 @media(max-width:760px){
@@ -2803,8 +2700,8 @@ footer.horizon .base [data-nav-action=top]{display:none}
 #page[data-route=passes] .info .passGrid article.plan:nth-child(n) b{font-size:17px;max-width:9ch}
 #page[data-route=passes] .info .passGrid article.plan:nth-child(n) h3{font-size:32px}
 #page[data-route=schedule] .info .agenda{@apply grid;grid-template-columns:1fr 1fr;margin-bottom:14px}
-#page[data-route=sponsors] .gyStamps{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
-#page[data-route=sponsors] .gyStamps button{flex:none;@apply whitespace-nowrap}
+#page[data-route=sponsors] .tierFilters{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}
+#page[data-route=sponsors] .tierFilters button{flex:none;@apply whitespace-nowrap}
 :scope #page[data-route] .info .tierWall .logos article:nth-child(n){min-height:100px;gap:12px;padding:14px}
 }
 }
@@ -2840,8 +2737,8 @@ body #page[data-route=accommodation] .info .arrival:before,body #page[data-route
 body #page[data-route=accommodation] .info .arrival h2{font:clamp(44px,6vw,92px)/1 Tide!important;letter-spacing:0!important;@apply uppercase;margin:0}
 body #page[data-route=accommodation] .info .arrival p{color:#ffc49d;font:16px Sea}
 body #page[data-route=passes] .info .catalog.away,body #page[data-route=sponsors] .tierWall.away{display:none!important}
-body #page[data-route=lineup] .nightHead{display:none}
-body #page[data-route=lineup] .nightSet summary span{color:#ffc4a4}
+body #page[data-route=proshows] .nightHead{display:none}
+body #page[data-route=proshows] .nightSet summary span{color:#ffc4a4}
 body #page[data-route=gaming] .skyRun strong{font-size:clamp(22px,3vw,34px);top:12%}
 body #page[data-route=gaming] .skyRun>span{top:52%;bottom:auto}
 }
@@ -2864,7 +2761,6 @@ body #intro #seal{animation:liftTitle .85s 1.28s both}
 body #intro #seal strong{animation-delay:1.6s}
 body #intro #skip{text-shadow:0 1px 6px black}
 @media(prefers-reduced-motion:no-preference){
-#skyNews .skyFlight{animation:skyLoop 9s infinite}
 @keyframes skyLoop{
 0%{transform:translate(-106vw,3vh) rotate(-5deg);animation-timing-function:cubic-bezier(.2,.72,.16,1)}
 19%{transform:translate(-1vw,0)}
@@ -2998,22 +2894,17 @@ body #portalNav,body #portalNav #proshows{background:transparent!important}
 body #portalNav #proshows{overflow:visible!important}
 body #journey,body #portalNav{position:relative;isolation:isolate}
 body #portalNav{z-index:1}
-body #portalNav .memoryApproach{background:linear-gradient(#050b1c 0%,#061432da 44%,#070b15 100%),var(--bay) bottom center/cover;isolation:isolate}
 body #portalNav #story{border:none;min-height:91svh}
 #portalNav .soundstage .stageAir{background:linear-gradient(0deg,#04071c,transparent 55%,#08091c),radial-gradient(ellipse at center,rgba(var(--wash),.8),transparent 72%),url(/art-924a9964c74f.webp) center/cover}
 body #stage #skyline:after{background:linear-gradient(#081431b0,#08143842 45%,#04071e99)}
 #stage #scenes .scene .copy:before{background:radial-gradient(ellipse,#040c21cc,transparent 72%)}
 #stage #coast{transform-origin:51% 80%}
 }
-body #portalNav #story .archiveWalk .archiveFrames{display:grid!important;z-index:2}
-body #portalNav #story .archiveWalk .archiveFrames img{aspect-ratio:1.4;object-fit:cover;width:100%}
-body #portalNav #story .archiveWalk .archiveFrames>div{background:#fff3dc;color:#11182d;border-radius:2px}
 body:has(#journey:not([hidden])) footer.horizon .signature{background:linear-gradient(#070b15 0%,#04143575 48%,#030a19b0),var(--bay) center 80%/cover!important;padding-bottom:12svh}
 body:has(#journey:not([hidden])) footer.horizon .directory{background:#071329}
 @media(prefers-reduced-motion:no-preference){
 #portalNav .soundstage .gigRail,#portalNav .soundstage .stageNames,#portalNav .soundstage .proMark{opacity:var(--reveal,1)}
 body #portalNav #story>*{animation:none}
-body #portalNav .memoryApproach{transform-origin:50% 45svh}
 body #portalNav .soundstage{transform-origin:50% 53%}
 }
 /* The quay is a single camera plane shared by the entire home route. */
@@ -3062,9 +2953,7 @@ body #stage #scenes .scene:nth-child(n){background:linear-gradient(90deg,#010924
 body #stage #scenes .scene:first-child{padding-left:56%;background:linear-gradient(-90deg,#010924ee,#010924bc 31%,transparent 64%)!important}
 body #stage #scenes .scene:first-child .copy{width:90%}
 body #stage #scenes .scene .poster{display:none!important}
-body #portalNav #proshows .soundstage,body #portalNav .memoryApproach{background:linear-gradient(90deg,#010a20cc,transparent 80%)!important}
 body #portalNav #proshows .stageAir{background:radial-gradient(ellipse at center,transparent,#02071bbd),linear-gradient(transparent,#050a22ba)!important;filter:none}
-body #portalNav .memoryApproach #story{background:linear-gradient(90deg,#030b2291,#071028ee)!important}
 body:has(#journey:not([hidden])) footer.horizon .signature{background:linear-gradient(#06133188,#061331ce),url(/quay.webp) center 65%/cover!important}
 @media(max-width:760px),(max-aspect-ratio: 19/20){
 body #stage #splash h1{width:91%!important;top:24%!important}

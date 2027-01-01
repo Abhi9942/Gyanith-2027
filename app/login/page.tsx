@@ -1,7 +1,7 @@
 import FestivalBrand from "../FestivalBrand"
 import Runtime from "../Runtime"
 import "./login.css"
-import "./glass.css"
+import "./tickets.css"
 export default function Page(){
  return <>
  <title>Passport · Gyanith 2027</title>
@@ -76,6 +76,6 @@ export default function Page(){
  <div id="certificate"/>
  <dialog id="modal" aria-labelledby="title"/>
  <div id="toast" role="status"/>
- <Runtime scripts={[{src:"/login-0.js?v=glass1",module:false,defer:false}]}/>
+ <Runtime scripts={[{src:"/login-0.js?v=reg27",module:false,defer:false}]}/>
  </>
 }

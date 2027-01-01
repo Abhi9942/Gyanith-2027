@@ -23,7 +23,7 @@ const resume=selected&&new URLSearchParams(location.search).get('resume')==='1'
 if(resume){
  const existing=events.find(e=>e.id===selected)
  const status=await request('/identity',{})
- if(!existing||!status.pending?.includes(selected))return display('<a href="/login">Check your order in Passport ↗</a>')
+ if(!existing||!status.pending?.includes(selected))return display('<a href="/login?view=registrations">Check your registration ↗</a>')
  return form(existing,mode,i)
 }
 let entries=events.map(unpackShow).filter(e=>i===3?e.state==='open':e.category===i&&!e.retired)

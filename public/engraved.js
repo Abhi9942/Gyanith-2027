@@ -168,7 +168,7 @@ export function mount(grid){
  const host=document.createElement('gy-passes'),root=host.attachShadow({mode:'open'})
  const sheet=document.createElement('link'),list=document.createElement('div')
  sheet.rel='stylesheet'
- sheet.href='/engraved.css?v=lens1'
+ sheet.href='/engraved.css?v=reg27-lens1'
  list.id='list'
  host.style.display='none'
  sheet.onload=()=>{

@@ -154,7 +154,7 @@ function Catalog() {
       <h1>{"Programme & website"}</h1>
       <p>
         {
-          "Publish updates, results, contacts and photos here. Choose Festival dates to turn on the countdown. Only the newest published date entry is used."
+          "Publish events, contacts and photos here. Choose Festival dates to turn on the countdown. Only the newest published date entry is used."
         }
       </p>
       <select id={"categoryFilter"} aria-label={"Filter content"}>
@@ -214,13 +214,10 @@ function Dialog() {
             <option value={"1"}>{"Workshop"}</option>
             <option value={"2"}>{"Gaming & strategy"}</option>
             <option value={"3"}>{"Proshow"}</option>
-            <option value={"4"}>{"Announcement"}</option>
-            <option value={"5"}>{"Memory"}</option>
             <option value={"6"}>{"Sponsor"}</option>
             <option value={"7"}>{"Organising team"}</option>
             <option value={"8"}>{"FAQ"}</option>
             <option value={"9"}>{"Contact"}</option>
-            <option value={"10"}>{"Result"}</option>
             <option value={"11"}>{"Festival dates"}</option>
             <option value={"12"}>{"Accommodation"}</option>
             <option value={"13"}>{"Campus landmark"}</option>
