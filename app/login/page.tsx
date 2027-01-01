@@ -6,7 +6,8 @@ import "./tickets.css"
 export default function Page(){
  return <>
  <title>Passport · Gyanith 2027</title>
- <main id="app">Checking your session…</main>
+ <link rel="preload" as="image" href="/passport-glass.webp" />
+ <main id="app"><span className="sessionCheck" role="status">Checking your session…</span></main>
  <div id="parking" hidden>
    <FestivalBrand />
  <div id={"signin"} hidden={true}>

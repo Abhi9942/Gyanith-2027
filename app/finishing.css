@@ -107,7 +107,7 @@ body #intro #fill{display:block!important;position:absolute;height:3px;backgroun
  body #intro output{font-size:26px}
  body #intro .introBar{bottom:max(6svh,env(safe-area-inset-bottom))}
 }
-@media(prefers-reduced-motion:no-preference){
- body:has(>#intro[hidden]:not([data-ready]))::before{content:"";position:fixed;inset:0;z-index:1000001;pointer-events:none;background:radial-gradient(ellipse,#392116,#120f0e 48%,#080808 76%);animation:bootGuard 0s 4s both}
- @keyframes bootGuard{from{visibility:visible}to{visibility:hidden}}
-}
+/* Direct links must never paint the home intro or tour before routing. */
+body:has([data-inner-route]):has(#intro:not([data-ready])) :is(#intro,#journey,#nightSchedule,#gyTunnel,#festivalFoot){display:none!important}
+body:has([data-inner-route]):has(#intro:not([data-ready])) main{min-height:100svh}
+#page .passGrid[data-loading]{display:none!important}

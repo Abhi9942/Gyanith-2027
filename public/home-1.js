@@ -1237,7 +1237,10 @@ if(preview){
 }
 if(current==='passes'){
  const grid=section.querySelector('.passGrid')
- if(grid)import('/engraved.js?v=reg27').then(m=>m.mount(grid))
+ if(grid){
+  grid.dataset.loading=''
+  import('/engraved.js?v=about28').then(m=>m.mount(grid)).catch(()=>delete grid.dataset.loading)
+ }
 }
 if(current==='schedule'){
  $('#kind').value=scheduleFilter

@@ -120,6 +120,7 @@ try{
   assert.equal(await run("!!document.querySelector('.stub img')"),false)
   await run("[...document.querySelectorAll('button')].find(b=>b.textContent==='Retry payment').click()")
   await wait("!!document.querySelector('.receipt')")
+  const shownAt=Date.now()
   await wait("!!document.querySelector('.confetti i')")
   assert.equal(await run("document.getElementById('toast').textContent"),'')
   await snap(device+'-receipt')
@@ -128,9 +129,10 @@ try{
    await run("document.querySelector('.receiptExit').click()")
    assert.equal(await run("document.querySelector('#modal').open"),false)
   }else{
-   await sleep(3500)
+   await sleep(Math.max(0,3500-(Date.now()-shownAt)))
    assert.equal(await run("document.querySelector('#modal').open"),true)
    await wait("!document.querySelector('#modal').open")
+   assert.ok(Date.now()-shownAt>=4500)
   }
   await run("document.querySelector('.admit').scrollIntoView({block:'center'})")
   await snap(device+'-ticket')

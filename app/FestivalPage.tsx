@@ -461,6 +461,9 @@ export default function FestivalPage({ path }: { path: string }) {
         {["stone-768","rain-normal-768","passes","register"].map(name =>
           <link key={name} rel="preload" as="image" crossOrigin="anonymous" href={"/"+name+".webp?v=fast28"} fetchPriority="low" />)}
       </>}
+      {path !== "/" && <span hidden data-inner-route="" />}
+      {path === "/tickets" && <link rel="preload" as="style" href="/engraved.css?v=reg27-lens1" />}
+      {path === "/team" && <link rel="preload" as="style" href="/roster.css?v=lens1" />}
       <link rel="canonical" href={canonical} />
       <meta property="og:url" content={canonical} />
     </>
@@ -498,7 +501,7 @@ export function FestivalShell() {
       <meta name={"theme-color"} content={"#10141a"} />
       
       <link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous" href="/bebas-neue.woff2" />
-      <link rel="stylesheet" href="/placeholders.css?v=cards1" />
+      <link rel="stylesheet" href="/placeholders.css?v=cards1" precedence="festival" />
       <Intro />
       <Header />
       <Main />

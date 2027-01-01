@@ -1,4 +1,4 @@
-body.landing{
+body:has(#app > .sessionCheck),body.landing{
  color-scheme:light;color:#152d48;background:#dbecfc url(/passport-glass.webp) center/cover no-repeat;
  --paper:#142b49;--muted:#435770;--orange:#2d4c72;--line:#35537644;
 }
