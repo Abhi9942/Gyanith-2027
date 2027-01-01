@@ -13,6 +13,9 @@ async function handle(request: Request): Promise<Response> {
   if (request.method === "GET" && !/^\/(api\/(events|board)$|images\/|media\/)/.test(pathname))
     return new Response("Not found", { status: 404 });
   const path = pathname === "/api/admin-session" ? "/login" : pathname === "/api/team-action" ? "/team" : pathname;
+  const multipart = path === "/save" && request.method === "POST" && headers["content-type"]?.startsWith("multipart/form-data;")
+  if (multipart && (!process.env.PUBLIC_ORIGIN || headers.origin !== process.env.PUBLIC_ORIGIN || !/(?:^|;\s*)__Host-gyanith=.+/.test(headers.cookie || "")))
+    return Response.json({error:"Staff session required"}, {status:403})
   const reader=request.body?.getReader()
   const chunks: Uint8Array[]=[]
   let size=0
@@ -20,15 +23,28 @@ async function handle(request: Request): Promise<Response> {
     const {done,value}=await reader.read()
     if(done)break
     size+=value.byteLength
-    if(size>=100000){
+    if(size >= (multipart ? 16_110_000 : 100_000)){
       await reader.cancel()
       return Response.json({error:'Request too large'},{status:413})
     }
     chunks.push(value)
   }
-  const bodyBinary=Buffer.concat(chunks)
+  let bodyBinary=Buffer.concat(chunks)
+  let upload: Buffer | undefined
+  if (multipart) {
+    try {
+      const form = await new Response(new Uint8Array(bodyBinary), { headers: { "content-type": headers["content-type"] } }).formData()
+      const file = form.get("file"), fields = form.get("fields")
+      if (!(file instanceof Blob) || file.size > 16_000_000 || !file.size || typeof fields !== "string" || fields.length >= 100_000) throw Error()
+      upload = Buffer.from(await file.arrayBuffer())
+      bodyBinary = Buffer.from(fields)
+      headers["content-type"] = "application/json"
+    } catch {
+      return Response.json({error:"Invalid upload. Choose a photo up to 16 MB."}, {status:400})
+    }
+  }
   return main({
-    req: { method: request.method, path, headers, bodyBinary },
+    req: { method: request.method, path, headers, bodyBinary, upload },
     res: {
       json: (value: unknown, status: number, headers: HeadersInit) =>
         Response.json(value, { status, headers }),

@@ -1,5 +1,9 @@
 import {paintFacade} from './facades.js?v=summit16'
-const {default:T}=await import('/three-170.js?v=summit16')
+// The directory, tickets and team pages have no 3D installation.
+let T
+async function needThree(){
+ if(!T)T=(await import('/three-170.js?v=summit16')).default
+}
 
 const canvas=document.querySelector('#sea'),stage=canvas.parentElement
 
@@ -161,6 +165,7 @@ async function startScene(){
  if(location.pathname&&!['/','/proshow','#competitions-stage','#workshops-stage','#gaming-stage'].includes(location.pathname))return
  removeEventListener('festival:navigate',startScene)
  try{
+  await needThree()
   window.genesis=await build()
   removeEventListener('lotusReady',rememberFlight)
   if(pendingFlight&&stage.clientWidth)window.dispatchEvent(new Event('sendMechanic'))
@@ -606,7 +611,9 @@ const roomObserver=new IntersectionObserver(entries=>{
  for(const {target:host,isIntersecting} of entries){
   if(!host.isConnected||isIntersecting)roomObserver.unobserve(host)
   if(!host.isConnected||!isIntersecting||host.querySelector('canvas'))continue
-  try{makeInstallation(host)}catch{host.classList.add('flat')}
+  needThree().then(()=>{
+   if(host.isConnected&&!host.querySelector('canvas'))makeInstallation(host)
+  }).catch(()=>host.classList.add('flat'))
  }
 },{rootMargin:'240px'})
 function mountRooms(){
@@ -1319,7 +1326,10 @@ function connectAtlas(){
  const atlas=document.querySelector('#navigator .atlas')
  if(atlas?.dataset.ready)return
  disposeAtlas?.();disposeAtlas=null
- if(atlas&&!document.querySelector('#page').hidden)disposeAtlas=campusExplorer(atlas)
+ if(atlas&&!document.querySelector('#page').hidden){
+  if(T)disposeAtlas=campusExplorer(atlas)
+  else needThree().then(connectAtlas).catch(()=>atlas.classList.add('flat'))
+ }
 }
 new MutationObserver(()=>{if(document.querySelector('#page').hidden){disposeAtlas?.();disposeAtlas=null}else connectAtlas()}).observe(document.querySelector('#page'),{childList:true,attributes:true,attributeFilter:['hidden']})
 connectAtlas()

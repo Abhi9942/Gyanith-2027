@@ -6,7 +6,7 @@ import TeamLanyardRail, {type LanyardMember} from "../components/ui/team-lanyard
 
 type Person = {
   id: string, title: string, role?: string, tier?: string, teamEmail?: string,
-  sampleTile?: number, sample?: boolean
+  sampleTile?: number, sample?: boolean, thumbnail?: boolean
 }
 export type Roster = { people: Person[], preview: boolean, ready: boolean }
 type Group = {name: string, email?: string, people: Person[]}
@@ -41,7 +41,7 @@ function Wheel({images}:{images:string[]}) {
       style={{"--count":count/24,animationPlayState:paused||!moving?"paused":"running",animationDuration:count*4.92+"s"} as React.CSSProperties}>
       {Array.from({length:count},(_,i)=>{
         const src=good[i%good.length]
-        return <img key={i} src={src} style={{"--angle":i*step+"deg","--scale":count/24} as React.CSSProperties}
+        return <img key={i} decoding="async" loading={i<5?"eager":"lazy"} src={src} style={{"--angle":i*step+"deg","--scale":count/24} as React.CSSProperties}
           alt="" referrerPolicy="no-referrer" onError={()=>fail(old=>old.includes(src)?old:[...old,src])} draggable="false"/>
       })}
     </div>}
@@ -57,13 +57,13 @@ function Page({people,preview,ready}:Roster){
  const container=React.useRef<HTMLElement>(null)
  React.useEffect(()=>watchGlass(container.current!),[])
  const groups=React.useMemo(()=> (departments(people) as Group[]).map(({name,email,people},k)=>({
-   name,email,items:people.map((person,j):LanyardMember=>{
+   name,email,items:people.map((person,j):LanyardMember & {thumb:string}=>{
      const item=member(person,name)
      if(preview&&person.sample&&Number.isInteger(person.sampleTile)) item.image="/team-sample-"+person.sampleTile+".webp"
-     return {...item,tone:(1+(j+k*2)%5) as LanyardMember["tone"]}
+     return {...item,thumb:person.thumbnail?item.image.replace('?', '/small?'):item.image,tone:(1+(j+k*2)%5) as LanyardMember["tone"]}
    })
  })),[people,preview])
- const images=React.useMemo(()=>Array.from(new Set(groups.flatMap(g=>g.items.map(p=>p.image).filter(Boolean)))),[groups])
+ const images=React.useMemo(()=>Array.from(new Set(groups.flatMap(g=>g.items.map(p=>p.thumb).filter(Boolean)))),[groups])
  const filtered=React.useMemo(()=>groups.map(g=>({...g,items:g.items.filter(p=>
    (p.name+" "+p.role+" "+g.name).toLowerCase().includes(q.toLowerCase().trim())
  )})),[groups,q])
@@ -76,10 +76,12 @@ function Page({people,preview,ready}:Roster){
      if(articles[articles.length-1].getBoundingClientRect().bottom<=innerHeight+1)current=articles[articles.length-1]
      select(Number(current.dataset.index))
    }
+   let frame=0
+   const queue=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;spy()})}
    spy()
-   window.addEventListener("scroll",spy,{passive:true})
+   window.addEventListener("scroll",queue,{passive:true})
    window.addEventListener("resize",spy)
-   return ()=>{window.removeEventListener("scroll",spy);window.removeEventListener("resize",spy)}
+   return ()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",queue);window.removeEventListener("resize",spy)}
  },[filtered])
  React.useEffect(()=>{
    const el=container.current?.querySelector<HTMLElement>("aside [aria-current]")

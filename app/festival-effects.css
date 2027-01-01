@@ -129,3 +129,8 @@ body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.navActions .regi
  background:#332952!important;box-shadow:none!important;border-radius:9px!important
 }
 body:has(#page[data-route=map]:not([hidden])) #festivalBar .navExpansion{border-radius:0 0 14px 14px}
+
+body:has(#page:not([hidden])):not(:has(#drawer:not([hidden]))) #publicDemo.previewFlag{
+ display:block!important;position:fixed;bottom:max(8px,env(safe-area-inset-bottom));right:10px;top:auto;left:auto;
+ font-size:11px;pointer-events:none;transform:none;background:#26192ef5;color:#ffebc8
+}

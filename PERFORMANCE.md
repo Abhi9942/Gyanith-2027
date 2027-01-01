@@ -1,5 +1,17 @@
 # Gyanith 2027 performance notes
 
+## Operations build
+
+Built from main at 4bdd5b1. The production compressor covers 29 public scripts including login, admin, scanning, the sponsor stream and lighting. Total input was 1,621,981 bytes, minified size 1,540,785 bytes and Brotli size 379,063 bytes. This measures selected JavaScript files on disk. Visitors download only the files used by their routes. Run node tests/delivery.mjs after a build to check each Brotli stream, both packed models and all four generated texture sizes.
+
+The 3D library loads for the city, campus map and visible installations. The event directory test checks that direct entry avoids fetching Three.js. The city loop pauses out of view. Team cards defer offscreen portraits. The photo wheel can fetch 320px copies instead of full card images. The full-resolution master stays private. Existing lossy source art and audio are unchanged.
+
+The operations release uses ops31 for modified entry scripts. Keep the script query, preload, cache headers and service worker versions in sync when releasing edits. The server still negotiates precompressed files from the fast28 directory. Check the actual hosting CDN after deployment.
+
+On the Windows test machine, run tests/responsive.mjs and tests/operations-browser.mjs with Node 24 and TEST_ORIGIN set to the production build served on loopback. Both use fresh headless Chrome profiles with temporary screenshot directories and simulated data. They cover layout and interactions, not physical-device frame times or cellular latency.
+
+## Historical baseline
+
 This source archive is based on caf4b51. Use Node 24 and the supplied lockfile. Run npm ci, npm run build and npm start. Keep the existing Appwrite environment settings. Production builds generate textures, minified scripts and Brotli files. Keep the npm prebuild hook enabled. If the public domain changes, update the canonical and preview URLs in app/FestivalPage.tsx. The current domain is gyanith-next.appwrite.network.
 
 ## Local production preview

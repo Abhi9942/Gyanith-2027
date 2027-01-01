@@ -425,10 +425,17 @@ addEventListener('arrival:move',({detail:t})=>{
 addEventListener('arrival:end',()=>{
  if(active===0&&draw&&!busy)draw(endpoint(0),0,performance.now()*.001,0)
 })
-let last=0
+let last=0,cityFrame=0,inView=false
+function wakeCity(){
+ if(inView&&draw&&!document.hidden&&!reduce.matches&&!cityFrame)cityFrame=requestAnimationFrame(tick)
+}
+new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;wakeCity()}).observe(root)
+document.addEventListener('visibilitychange',wakeCity)
+reduce.addEventListener('change',wakeCity)
 function tick(now){
- if(!draw)return
- requestAnimationFrame(tick)
+ cityFrame=0
+ if(!draw||!inView||document.hidden||reduce.matches)return
+ wakeCity()
  if(!draw||reduce.matches||!q('#intro').hidden||document.hidden||q('dialog[open]')||track.hidden||scrollY>=innerHeight||now-last<(innerWidth<800?30:16))return
  const dt=Math.min(.1,(now-last)*.001)
  last=now;look+=(desired-look)*(1-Math.exp(-5*dt))
@@ -446,7 +453,7 @@ else {
  .then(([rail,city])=>{railView=rail.railView;return city.createCity(canvas)})
  .then(render=>{
  clearTimeout(timeout)
- loading=false;draw=render;root.classList.remove('still');root.classList.add('ready');if(!root.classList.contains('rising'))stop(active);requestAnimationFrame(tick)
+ loading=false;draw=render;root.classList.remove('still');root.classList.add('ready');if(!root.classList.contains('rising'))stop(active);wakeCity()
  if(pending!==null){const i=pending;pending=null;jump(i)}
 }).catch(error=>{clearTimeout(timeout);console.warn(error);fallback()})
 }

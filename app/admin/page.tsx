@@ -56,7 +56,7 @@ function DeskInfo() {
 function GateBox() {
   return (
     <section className={"box"} id={"gateBox"}>
-      <h2>{"Gate check-in"}</h2>
+      <h2 id="scanTitle">Gate check-in</h2>
       <div className={"flex"}>
         <input
           id={"reference"}
@@ -94,6 +94,7 @@ function People() {
       </details>
       <details className={"box"}>
         <summary id="activitySummary">Staff activity</summary>
+        <label>Find staff activity<input type="search" id="auditSearch" placeholder="Email, ID, action or reference"/></label>
         <label>Severity
           <select id="severity">
             <option value="">All levels</option>
@@ -107,6 +108,7 @@ function People() {
           id={"history"}
           style={{ maxHeight: "320px", overflow: "auto" } as CSSProperties}
         />
+        <button id="olderLogs" hidden>Load earlier activity</button>
       </details>
       <h1>{"Registrations"}</h1>
       <div className={"stats"} />
@@ -128,6 +130,8 @@ function People() {
           <option>{"refunded"}</option>
           <option>{"review"}</option>
         </select>
+        <select id="paymentMode" aria-label="Payment mode" />
+        <select id="refundFilter" aria-label="Refund status" />
         <button id={"csv"}>{"Export CSV ↓"}</button>
       </div>
       <div id={"summary"} className={"box"} />
@@ -171,6 +175,7 @@ function Main() {
         <button id={"reg"}>{"Registrations"}</button>
         <button id={"bundles"}>{"Passes"}</button>
         <button id={"cat"}>{"Programme & website"}</button>
+        <select id="switchDesk" aria-label="Switch desk" hidden />
         <button id={"refresh"}>{"Refresh"}</button>
         <button id="loadMoreRows" type="button" hidden>Load more</button>
         <button id={"add"} className={"hot"}>
@@ -178,6 +183,27 @@ function Main() {
         </button>
       </nav>
       {"\n"}
+      <section id="ownerTools" hidden>
+        <div className="flex">
+          <button id="displayMode" aria-pressed="false">Public ₹1 demo · Off</button>
+          <span id="displayNote" />
+        </div>
+        <details id="gatewaySettings" className="box" hidden>
+          <summary>Payment settings</summary>
+          <div />
+        </details>
+        <details className="box">
+          <summary id="accessTitle">Staff access</summary>
+          <p>Choose one or more desks. Staff sign in with their verified Appwrite email, password and email code. Changes require a fresh sign-in.</p>
+          <form id="accessForm">
+            <label>Staff email<input type="email" name="staffEmail" required maxLength={254} autoComplete="off"/></label>
+            <div id="roleList" />
+            <div className="flex"><button className="hot">Save access</button><button type="reset">Clear</button></div>
+          </form>
+          <div id="grants" />
+        </details>
+      </section>
+      <p id="progress" role="status" />
       <DeskInfo />
       <section id="staffDesk" hidden>
         <h1 id="deskTitle" />
@@ -188,6 +214,14 @@ function Main() {
           <button className="hot">Confirm receipt</button>
         </form>
         <label>Find a booking<input type="search" id="deskSearch" placeholder="Search by name or event" /></label>
+        <div className="flex">
+          <select id="deskCollege" aria-label="College" />
+          <select id="deskEvent" aria-label="Event" />
+          <select id="deskStatus" aria-label="Status" />
+          <select id="deskMode" aria-label="Payment mode" />
+          <select id="deskRefund" aria-label="Refund status" />
+        </div>
+        <div id="deskTotals" className="stats" />
         <div id="deskRows" className="box" />
       </section>
       <GateBox />
@@ -223,9 +257,13 @@ function Dialog() {
             <option value={"13"}>{"Campus landmark"}</option>
           </select>
         </label>
+        <label>Display order · lower numbers first
+          <input type="number" name="position" placeholder="Automatic" min={0} max={9999}/>
+        </label>
         <div id={"mediaBox"}>
           <label>
-            {"Photo or poster"}
+            {"Photo or poster · JPG, PNG or WebP up to 16 MB"}
+            <small>Saved losslessly with smaller display copies</small>
             <input
               id={"upload"}
               type={"file"}
@@ -310,8 +348,12 @@ function Dialog() {
           <legend>
             {"Optional public profile · publish only with permission"}
           </legend>
+          <label>Team level
+            <select name="level"><option value="">Unspecified</option><option>Coordinator</option><option>Head</option><option>Subhead</option><option>Member</option></select>
+          </label>
+          <label>Reports to<select name="reportsTo"><option value="">No direct lead</option></select></label>
           <label>
-            {"Role (optional)"}
+            {"Public title (optional)"}
             <input name="role" maxLength={80} placeholder="Festival coordinator" />
           </label>
           <label>
@@ -470,7 +512,7 @@ export default function Page() {
       <Main />
       <Dialog />
       <Runtime
-        scripts={[{ src: "/admin-0.js?v=staff29", module: false, defer: false }]}
+        scripts={[{ src: "/admin-0.js?v=ops31", module: false, defer: false }]}
       />
     </>
   )

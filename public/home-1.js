@@ -337,7 +337,7 @@ function countdown(){
  }else el.textContent=label
  }else if(el.textContent!==label)el.textContent=label})
 }
-countdown();setInterval(()=>{if(festivalStart||preview)countdown()},1000)
+countdown();setInterval(()=>{if(!document.hidden&&(festivalStart||preview))countdown()},1000)
 const motion=!matchMedia('(prefers-reduced-motion:reduce)').matches,local=location.protocol==='file:'
 function passArt(i){
  const repeat=(n,fn)=>Array.from({length:n},(_,j)=>fn(j)).join('')
@@ -421,7 +421,7 @@ const demos=[
  ['P. Hari','Events',7],['D. Ray','Hospitality',7],['K. Tara','Events',7]
 ].map(([title,tier,category])=>({title,tier,category,details:category===7?(tier==='Festival coordination'?'Festival coordinator':tier+' coordinator'):'',message:({'A. Raman':'Find me at the help desk if you need a hand.','K. Mira':'Look closely. We hid a little bit of Karaikal in every frame.','S. Dev':'See you at soundcheck!'})[title],sample:true}))
 // Illustrative content only. Published sponsors always use the festival feed.
-if(preview)demos.filter(e=>e.category===6).forEach((e,i)=>{
+demos.filter(e=>e.category===6).forEach((e,i)=>{
  e.details=[
   'Copper Circuit builds modular electronics kits for student robotics teams and campus maker labs.',
   'East Tide designs low-power sensors that track waves and water quality along the coast.',
@@ -432,7 +432,11 @@ if(preview)demos.filter(e=>e.category===6).forEach((e,i)=>{
  e.link='https://example.org/#'+encodeURIComponent(e.title)
 })
 // Tile numbers in the preview-only four-column sample portrait sheet.
-demos.filter(e=>e.category===7).forEach((e,i)=>{e.sampleTile=[0,2,5,1,3,4,6,7,8,10,9,11][i]})
+demos.filter(e=>e.category===7).forEach((e,i)=>{e.sampleTile=[0,2,5,1,3,4,6,7,8,10,9,11][i]
+ e.id='illustration-'+i
+ e.level=['Coordinator','Head','Head','Head','Subhead','Head','Subhead','Coordinator','Head','Coordinator','Coordinator','Head'][i]
+ const lead=[null,null,null,0,1,null,5,null,7,null,null,9][i]
+ if(lead!=null)e.reportsTo='illustration-'+lead})
 const sampleEvents=['Line Follower','Build a Synth','Arena Finals'].map((title,i)=>({id:'demo'+i,department:['Robotics','Electronics','Esports'][i],format:i===1?'Solo':'Team',rules:['Teams of 2–4. Bring one autonomous robot. Fastest valid lap wins.','Bring headphones. Components are provided.','Teams of five. Single elimination.'][i],faq:'Where do I check in? | Show your sample pass at the venue desk.',title,category:i,prize:['₹15,000','','₹8,000'][i],details:['Build a bot that can follow a winding track against the clock.','Wire up an oscillator and take home your first handmade instrument.','Bring your squad for a single-elimination tournament.'][i],schedule:['10 AM','1 PM','4 PM'][i],venue:['Pentagon Building','Science Block','Indoor Sports Complex'][i],fee:[0,25000,0][i],state:'closed',sample:true}))
 if(preview)for(const [category,title,format,details] of [
  [1,'PCB Design','Solo','Route a sensor board, check the connections and prepare its fabrication files.'],
@@ -577,8 +581,9 @@ function unpackShow(e){
  const m=/\n\[show-image:(https:\/\/[^\s\]]+)\]$/.exec(e.details)
  return m?{...e,details:e.details.slice(0,m.index),photo:m[1]}:e
 }
+let publicDemo=false
 let scheduleFilter='';let content=[],feedKey='',scheduleDay='',secretClicks=0
-const group=c=>(preview&&(c===6||(c===7&&!content.some(e=>e.category===7)))?demos:content).filter(e=>e.category===c)
+const group=c=>((preview||publicDemo)&&(c===6||(c===7&&!content.some(e=>e.category===7)))?demos:content).filter(e=>e.category===c)
 window.cityPartners=()=>group(6).filter(e=>e.title&&!e.retired&&!e.hidden).map(({id,title,tier,asset})=>({id,title,tier,asset}))
 const href=e=>e.link&&/^https:\/\//i.test(e.link)?'<a class="outLink" target="_blank" rel="noopener noreferrer" href="'+esc(e.link)+'">Open link ↗</a>':''
 const photo=(e,cls='portrait')=>e.asset||e.photo?'<img class="'+cls+'" alt="'+esc(e.title)+'" referrerpolicy="no-referrer" loading="lazy" '+(e.asset?'data-asset="'+esc(e.id)+'" data-revision="'+esc(e.asset)+'"':'src="'+esc(e.photo)+'"')+'>':''
@@ -710,10 +715,20 @@ document.addEventListener('visibilitychange',syncProgramme)
 
 let feedSignature=''
 function setFeed(result){
+ publicDemo=result.display===true
+ let notice=$('#publicDemo')
+ if(publicDemo){
+  if(!notice){
+   notice=document.createElement('span')
+   notice.id='publicDemo';notice.className='previewFlag'
+   document.body.append(notice)
+  }
+  notice.textContent='Sample programme · ₹1 · '+({live:'Real payments',test:'Test only',cash:'Pay at desk',off:'Bookings closed'}[result.mode]||'')
+ }else notice?.remove()
  tourFeedFailed=false
  feedSignature=JSON.stringify(result)
- window.dispatchEvent(new Event('programme:update'))
  content=result.content||[]
+ window.dispatchEvent(new Event('programme:update'))
  const f=group(11)[0];festivalStart=f?.start||'';festivalEnd=f?.end||''
  countdown();pulseFest()
  const key=JSON.stringify(content)
@@ -1213,7 +1228,7 @@ if(current==='team'){
  let host=section.querySelector('gy-roster')
  if(!host){host=document.createElement('gy-roster');host.innerHTML=placeholderCards('Loading team');section.replaceChildren(host)}
  const people=group(7),ready=preview||!!feedSignature||offline
- host.roster={people,ready,preview:preview&&people.some(e=>e.sample)}
+ host.roster={people,ready,preview:(preview||publicDemo)&&people.some(e=>e.sample)}
  host.dispatchEvent(new Event('roster-update'))
  return
 }
@@ -1312,14 +1327,23 @@ function mountDirectory(section){
  const model={route:current,id,preview,offline,ready:preview||!!feedSignature||offline,
   events:items.filter(e=>e.category<=2&&!e.retired),venue:e=>parseVenue(e.venue||'').name,
   reserve:e=>festivalTools.reserve(e),reload:()=>syncDirectory(true)}
- import('/programme.js?v=glass3').then(m=>{if(host.isConnected&&isDirectory(current)&&current===model.route)m.mount(host,model)}).catch(err=>{
+ // A fast feed can resolve before the first module import. Ignore older
+ // renders so a late loading placeholder cannot replace the ready model.
+ host.currentModel=model
+ import('/programme.js?v=ops31').then(m=>{
+  if(host.isConnected&&host.currentModel===model&&current===model.route)m.mount(host,model)
+ }).catch(err=>{
+  if(host.currentModel!==model)return
   console.warn(err)
-  if(!host.shadowRoot)host.textContent='The programme could not load. Please reconnect and refresh.'
+  const retry=document.createElement('button')
+  retry.className='action';retry.textContent='Reload programme'
+  retry.onclick=()=>location.reload()
+  ;(host.shadowRoot||host).replaceChildren(retry)
  })
 }
 let syncing=false
 async function syncDirectory(force=false){
- if((current!=='team'&&!isDirectory(current))||preview||syncing||document.hidden)return
+ if((!force&&current!=='team'&&!isDirectory(current))||current==='home'||local||preview||syncing||document.hidden)return
  const at=loadSeq
  syncing=true
  if(force)feedUntil=0
@@ -1327,7 +1351,7 @@ async function syncDirectory(force=false){
   const r=await festivalFeed()
   if(!r.ok)throw Error()
   const data=await r.json()
-  if(at!==loadSeq||(current!=='team'&&!isDirectory(current)))return
+  if(at!==loadSeq||current==='home')return
   const stale=r.headers.has('X-Gyanith-Offline')
   if(stale===offline&&feedSignature===JSON.stringify(data))return
   offline=stale
@@ -1340,9 +1364,12 @@ async function syncDirectory(force=false){
 }
 setInterval(()=>syncDirectory(),12000)
 document.addEventListener('visibilitychange',()=>syncDirectory(true))
+setInterval(()=>{
+ if(publicDemo&&current!=='home'&&current!=='team'&&!isDirectory(current)&&current!=='schedule'&&!document.querySelector('dialog[open]'))syncDirectory(true)
+},30000)
 if('BroadcastChannel' in window){
  const programmeChannel=new BroadcastChannel('gyanith-catalogue')
- programmeChannel.onmessage=()=>syncDirectory(true)
+ programmeChannel.onmessage=()=>{feedUntil=0;current==='home'?refreshShows():syncDirectory(true)}
 }
 async function route(){
  if(typeof intro!=='undefined'&&opening)finish()
@@ -1377,7 +1404,7 @@ if(!local&&!preview)try{let response=await festivalFeed();if(!response.ok)throw 
 // A cached response must not replace a newly mounted page, its controls or its WebGL contexts.
 const nextOffline=response.headers.has('X-Gyanith-Offline')
 if(nextOffline===offline&&feedSignature===JSON.stringify(result))return
-retiredItems=result.events.filter(e=>e.retired);items=result.events.filter(e=>!e.retired).map(unpackShow);offline=nextOffline;setFeed(result);if(current!=='accommodation'||group(12).length||group(6).length)render()}catch{if(sequence!==loadSeq||offline)return;offline=true;render()}}
+retiredItems=result.events.filter(e=>e.retired);items=result.events.filter(e=>!e.retired).map(unpackShow);offline=nextOffline;setFeed(result);if(current!=='accommodation'||group(12).length||group(6).length||publicDemo)render()}catch{if(sequence!==loadSeq||offline)return;offline=true;render()}}
 addEventListener('festival:navigate',route)
 
 

@@ -7,8 +7,8 @@ mkdirSync('public/fast28',{recursive:true})
 let raw=0,min=0,br=0
 for(const name of scripts){
  const src=readFileSync('public/'+name+'.js','utf8')
- const {code}=await minify(src,{module:/^(import |export )/m.test(src),compress:false,mangle:name==='three-170'?false:{toplevel:false},format:{comments:/@license|@preserve|^!/i}})
- const data=brotliCompressSync(code,{params:{[constants.BROTLI_PARAM_QUALITY]:9}})
+ const {code}=await minify(src,{module:/^(import |export )/m.test(src),compress:false,mangle:['three-170','scanner'].includes(name)?false:{toplevel:false},format:{comments:/@license|@preserve|^!/i}})
+ const data=brotliCompressSync(code,{params:{[constants.BROTLI_PARAM_QUALITY]:11}})
  writeFileSync('public/fast28/'+name+'.js',code)
  writeFileSync('public/fast28/'+name+'.js.br',data)
  raw+=Buffer.byteLength(src);min+=Buffer.byteLength(code);br+=data.length

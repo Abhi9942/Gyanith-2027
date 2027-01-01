@@ -1,4 +1,5 @@
-import {proofId} from '../server/staff.mjs'
+import {staffFixture} from './staff-fixture.mjs'
+import {ownerEmail} from '../server/staff.mjs'
 import assert from 'node:assert/strict'
 import {TablesDB,Account} from 'node-appwrite'
 import main from '../server/main.mjs'
@@ -11,7 +12,7 @@ TablesDB.prototype.createRow=async({tableId,rowId,data})=>{
  rows[tableId].set(rowId,{$id:rowId,...data})
 }
 let actor='admin'
-Account.prototype.get=async()=>({$id:actor,email:'test@example.org',emailVerification:true})
+Account.prototype.get=async function(){return {$id:actor,email:this.client.config.session==='stub'?(actor==='admin'?ownerEmail:actor+'@example.org'):'test@example.org',emailVerification:true}}
 Account.prototype.createEmailToken=async()=>({$id:'otp'})
 Account.prototype.createSession=async()=>({secret:'test'})
 TablesDB.prototype.updateRow=async({tableId,rowId,data})=>Object.assign(rows[tableId].get(rowId),data)
@@ -24,14 +25,13 @@ async function call(path,data,cookie=''){
 assert.equal((await call('/dashboard',{})).status,401)
 const cookie='__Host-gyanith=stub'
 // Model previously completed MFA for the identities used in this fixture.
-for(const id of ['admin','gate','organiser','additional-organiser']){
- const key=proofId(id,'stub')
- rows.activity.set(key,{$id:key,kind:'staff_login',actor:id,subject:'password + email',at:new Date().toISOString()})
-}
+staffFixture(rows.activity,'admin')
+staffFixture(rows.activity,'gate',['gate'])
+staffFixture(rows.activity,'organiser',['support'])
 
 process.env.ORGANISER_USER_IDS='additional-organiser'
 actor='additional-organiser'
-assert.equal((await call('/dashboard',{},cookie)).status,200)
+assert.equal((await call('/dashboard',{},cookie)).status,401)
 actor='admin'
 assert.equal((await call('/dashboard',{},cookie)).status,200)
 actor='additional-organiser'

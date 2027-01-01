@@ -29,7 +29,7 @@ const active=e=>!!e&&(e.sample||e.state==='open'&&!(Date.parse(e.deadline)<=Date
 const cost=e=>e.state==='archive'?'Archive':(e.regularFee?`<del>${money(e.regularFee)}</del> `:'')+money(e.fee)
 const images=['Line Follower','Build a Synth','Arena Finals','Robo Sumo','PCB Design','Speed Run','Code Relay','Digital Twins','Doubles','Bridge Lab','Agentic AI','Blitz']
 function art(e){
- let n=images.indexOf(e.title)
+ let n=images.indexOf(e.display?e.title.replace(/^Demo · /,''):e.title)
  if(n<0){
   const rules=[[/line|race|car/i,/sumo|war|fight/i,/code|program|hack/i,/bridge|civil|tower/i],[/audio|music|synth/i,/electro|chip|pcb/i,/model|simulation|design/i,/ai|machine|data/i],[/squad|team|arena/i,/speed|race|circuit/i,/pool|billiard|snooker/i,/chess|blitz/i]]
   const row=rules[e.category].findIndex(x=>x.test(e.title))
@@ -64,7 +64,7 @@ export function mount(host,m){
  const keep=live?.host===host&&lastRoute===path
  const tab=keep?live.tab:'About'
  const state=states.get(m.route)
- const cartKey='gy27:cart:'+(m.preview?'preview':'live')
+ const cartKey='gy27:cart:'+(m.preview?'preview':m.events.some(e=>e.display)?'display':'live')
  const ctx={host,m,root,index,tab,state,cartKey,cart:read(cartKey),confirm:null,action:''}
  live?.controls.abort()
  ctx.controls=new AbortController();ctx.signal=ctx.controls.signal
@@ -149,8 +149,8 @@ function paint(){
  const e=byId(m.id)
  const warning=m.offline?'<div class="notice">Offline programme · Booking paused <button data-action="retry">Retry</button></div>':''
  el.innerHTML=warning+(m.id?(e?detail(e):`<div class="wrap missing">${back()} ${m.ready?'<h2>Listing unavailable</h2>':window.gyPlaceholderCards('Loading event',false,1)}</div>`):shell())+'<div role="status" class="toast"></div>'
- coast(el.querySelector('.coast'),live.index)
  if(!m.id)renderCards()
+ coast(el.querySelector('.coast'),live.index)
 }
 function filterList(){
  const {m,index,state:s}=live

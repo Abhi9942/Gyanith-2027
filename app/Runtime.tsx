@@ -43,12 +43,15 @@ export default function Runtime({ scripts }: { scripts: Asset[] }) {
       expand();
       if (!event.detail) row.querySelector("a")?.focus({preventScroll:true});
     };
-    window.addEventListener("scroll", onScroll, {passive:true});
+    let pending=0
+    const queueScroll=()=>{if(!pending)pending=requestAnimationFrame(()=>{pending=0;onScroll()})}
+    window.addEventListener("scroll", queueScroll, {passive:true});
     window.addEventListener("festival:navigate", expand);
     window.addEventListener("festival:tour-step", onStep);
     reveal.addEventListener("click", onReveal);
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(pending)
+      window.removeEventListener("scroll", queueScroll);
       window.removeEventListener("festival:navigate", expand);
       window.removeEventListener("festival:tour-step", onStep);
       reveal.removeEventListener("click", onReveal);

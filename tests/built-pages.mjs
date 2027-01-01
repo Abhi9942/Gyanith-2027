@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-const base='http://127.0.0.1:3100'
+const base=process.env.TEST_ORIGIN||'http://127.0.0.1:3100'
 for (const route of ['/','/events','/admin','/login','/privacy','/terms']) {
   const page=await fetch(base+route)
   assert.equal(page.status,200,route)
