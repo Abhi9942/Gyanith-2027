@@ -3,7 +3,7 @@ import {participants} from './participants.mjs'
 import {BoundedClient,readWithBackoff} from './network.mjs'
 import {ledgerRows,ledgerKinds} from './ledger.mjs'
 import {displayItems,displayContent,displayRecord} from './display.mjs'
-import {authenticateStaff,deskRow,severity,securityKinds,staffGrant,grantId,changeGrant} from './staff.mjs'
+import {authenticateStaff,deskRow,severity,securityKinds,staffGrant,grantId,changeGrant,encodeGrant,auditSubject,expandAudit} from './staff.mjs'
 function replayRun(seed,steps,moves){
  if(!Number.isInteger(seed)||seed<0||seed>=4294967296||!Number.isInteger(steps)||steps<1||steps>108000||!Array.isArray(moves)||moves.length>7000)return -1
  let time=0,dist=0,pos=0,lane=0,bonus=0,score=0,next=13,rows=[],cursor=0
@@ -853,10 +853,10 @@ const {user,role,roles,scope}=auth
 const full=role==='admin'
 const identity={role,roles,scope}
 const auditFields={email:auth.email,role,action:path.slice(1,55)}
-const audit=(kind,fields)=>record(kind,user.$id,JSON.stringify({...auditFields,...fields}))
+const audit=(kind,fields)=>record(kind,user.$id,auditSubject({...auditFields,...fields}))
 // Never log a scanned credential, session, password, OTP or raw request body.
 if(['/save','/delete','/save-pass'].includes(path)){
- if(typeof b.id==='string')auditFields.target=b.id.slice(0,36)
+ if(typeof b.id==='string')auditFields.target=b.id.slice(0,36).replace(/[^a-z0-9._-]/gi,'')
  if(typeof b.title==='string')auditFields.title=b.title.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,60)
  if(Number.isInteger(b.category))auditFields.category=b.category
  if(['draft','open','closed','archive'].includes(b.state))auditFields.state=b.state
@@ -864,7 +864,7 @@ if(['/save','/delete','/save-pass'].includes(path)){
 async function historyPage(after){
  const kinds=[...securityKinds,'entry','cash','save','delete','refund_request','gateway_changed','gateway_request','order_review']
  const {rows}=await db.listRows({...activity,queries:[Query.equal('kind',kinds),Query.orderDesc('$createdAt'),Query.limit(100),...(after?[Query.cursorAfter(after)]:[])]})
- return {logs:rows.map(({kind,actor,subject,at})=>({kind,actor,subject,at,severity:severity(kind)})),
+ return {logs:rows.map(({kind,actor,subject,at})=>({kind,actor,subject:expandAudit(subject),at,severity:severity(kind)})),
    logNext:rows.length===100?rows.at(-1).$id:null}
 }
 async function pageRows(){
@@ -906,7 +906,7 @@ async function handleDesk(){
   const grant=changeGrant(email,b.roles,check)
   const id=grantId(email),previous=await maybe(activity,id)
   check(!previous||previous.kind==='staff_grant','Access conflict',409)
-  const data={kind:'staff_grant',actor:user.$id,at:stamp(),subject:JSON.stringify(grant)}
+  const data={kind:'staff_grant',actor:user.$id,at:stamp(),subject:encodeGrant(grant)}
   await (previous?put:create)(activity,id,data)
   await audit('access_change',{target:email,before:staffGrant(previous)?.roles||[],after:grant.roles})
   return send({ok:true})

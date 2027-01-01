@@ -16,7 +16,7 @@ assert.equal(bucket,undefined)
 process.exitCode=0
 process.argv.push('--apply')
 await import('../scripts/operations-setup.mjs?prepare')
-assert.equal(sizes.subject,768)
+assert.equal(sizes.subject,255)
 assert.deepEqual(bucket.$permissions,[])
 process.exitCode=0
 await import('../scripts/operations-setup.mjs?again')

@@ -15,7 +15,7 @@ for(const tableId of ['activity','events','registrations','participants']){
  if(table.$permissions?.length)throw Error('Review client permissions on '+tableId+' before deployment. Keep server data private.')
 }
 let ready=true
-for(const [key,size] of [['subject',768],['kind',24],['actor',36]]){
+for(const [key,size] of [['subject',255],['kind',24],['actor',36]]){
  const params={databaseId,tableId:'activity',key}
  const c=await db.getColumn(params)
  if(c.status!=='available')throw Error(key+' is '+c.status+' — wait for it to become available.')

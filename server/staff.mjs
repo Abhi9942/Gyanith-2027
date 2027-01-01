@@ -25,16 +25,51 @@ const desks = {
   support: {scope:[8,9]},
   map: {scope:[13]}
 }
+// Stable storage codes keep multi-desk grants within the indexed 255-character column.
+const roleNames={f:'finance',r:'registration',b:'boarding',g:'gate',t:'team',
+  a:'accommodation',p:'programme',s:'sponsors',h:'support',m:'map'}
+const codes=Object.fromEntries(Object.entries(roleNames).map(([k,v])=>[v,k]))
+export const encodeGrant=({email,roles,version})=>JSON.stringify({email,version,desks:roles.map(r=>codes[r]).join('')})
+export function auditSubject(fields){
+  const data={...fields}
+  for(const key of ['roles','before','after']){
+    if(Array.isArray(data[key])&&data[key].every(r=>Object.hasOwn(codes,r))){
+      data[key+'Codes']=data[key].map(r=>codes[r]).join('')
+      delete data[key]
+    }
+  }
+  // The actor ID is always recorded separately. Prefer IDs and amounts over long labels.
+  for(const key of ['title','email','action']){
+    if(JSON.stringify(data).length<=255)break
+    delete data[key]
+  }
+  return JSON.stringify(data)
+}
+export function expandAudit(subject){
+  if(!subject?.startsWith('{'))return subject
+  try{
+    const data=JSON.parse(subject)
+    for(const key of ['roles','before','after']){
+      if(typeof data[key+'Codes']==='string'){
+        data[key]=Array.from(data[key+'Codes'],c=>roleNames[c])
+        delete data[key+'Codes']
+      }
+    }
+    return JSON.stringify(data)
+  }catch{return subject}
+}
 export function staffGrant(row){
   if(row?.kind!=='staff_grant')return null
   try{
     const data=JSON.parse(row.subject)
+    if(typeof data.desks==='string')data.roles=Array.from(data.desks,c=>roleNames[c])
     if(!data.email || !data.version || !Array.isArray(data.roles) || !data.roles.length ||
       !data.roles.every(role=>typeof role==='string' && Object.hasOwn(desks,role)))return null
     return data
   }catch{return null}
 }
 export function changeGrant(email,roles,check){
+  check(email.length<=140,'Staff email must be at most 140 characters.')
   check(/^[a-z0-9._%+-]+@[a-z0-9.-]+[.][a-z]{2,}$/i.test(email)&&email!==ownerEmail,'Choose a staff email other than the owner.')
   check(Array.isArray(roles)&&roles.length<=Object.keys(desks).length&&
     roles.every(role=>typeof role==='string'&&Object.hasOwn(desks,role)),'Unknown desk.')
@@ -183,7 +218,7 @@ export async function authenticateStaff({path,body,admin,client,token,record,rea
   const role=body.desk??roles[0]
   const desk=typeof role==='string'?desks[role]:null
   if (!roles.includes(role) || !(role==='admin'||path==='/dashboard'||desk?.paths?.includes(path)||(desk?.scope&&path==='/save'))) {
-    await record('access_denied',user.$id,JSON.stringify({email,roles,path:path.slice(0,60)}))
+    await record('access_denied',user.$id,auditSubject({email,roles,path:path.slice(0,60).replace(/[^a-z0-9/-]/gi,'')}))
     check(false,'Outside your staff permissions.',403)
   }
   return {user,email,roles,role,scope:desk?.scope}

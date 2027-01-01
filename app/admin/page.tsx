@@ -196,7 +196,7 @@ function Main() {
           <summary id="accessTitle">Staff access</summary>
           <p>Choose one or more desks. Staff sign in with their verified Appwrite email, password and email code. Changes require a fresh sign-in.</p>
           <form id="accessForm">
-            <label>Staff email<input type="email" name="staffEmail" required maxLength={254} autoComplete="off"/></label>
+            <label>Staff email<input type="email" name="staffEmail" required maxLength={140} autoComplete="off"/></label>
             <div id="roleList" />
             <div className="flex"><button className="hot">Save access</button><button type="reset">Clear</button></div>
           </form>

@@ -71,7 +71,7 @@ The sole owner is the verified address configured in [server/staff.mjs](server/s
 | Events & pro shows | Manage competitions, workshops, games and concerts |
 | Sponsors, Contacts & FAQ, Campus landmarks | Edit the chosen website section |
 
-Staff with multiple roles choose a desk. The server checks that desk against the current grant on every request. Editing or revoking access invalidates the previous session proof. Only the owner may delete listings, manage access, change checkout settings or the public demo, export registrations and review staff logs. Search loaded history by email, user ID, action or reference. Use **Load earlier activity** for older pages. Entries use IST in the UI. Failed passwords use a hashed identifier. The audit covers server actions, including desk views, scans, denials, edits, cash receipts, access changes and exports. Local typing and filtering stay in the browser.
+Staff email addresses may contain up to 140 characters. A long audit entry may omit the title or email to fit the existing 255-character column. The actor ID remains available. Staff with multiple roles choose a desk. The server checks that desk against the current grant on every request. Editing or revoking access invalidates the previous session proof. Only the owner may delete listings, manage access, change checkout settings or the public demo, export registrations and review staff logs. Search loaded history by email, user ID, action or reference. Use **Load earlier activity** for older pages. Entries use IST in the UI. Failed passwords use a hashed identifier. The audit covers server actions, including desk views, scans, denials, edits, cash receipts, access changes and exports. Local typing and filtering stay in the browser.
 
 ### Before deploying
 

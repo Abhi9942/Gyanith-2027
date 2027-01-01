@@ -179,3 +179,18 @@ test('old environment grants and unverified accounts cannot act as owner',async(
   assert.equal((await call('/dashboard')).status,401)
  }finally{Account.prototype.get=before}
 })
+
+test('all desk grants and changes fit the deployed activity column',async()=>{
+ await login();await confirm()
+ const email='a'.repeat(60)+'@'+'b'.repeat(60)+'.example.org'
+ const roles=['finance','registration','boarding','gate','team','accommodation','programme','sponsors','support','map']
+ for(const list of [roles,[...roles].reverse()]){
+  assert.equal((await call('/staff-access',{email,roles:list})).status,200)
+  assert.deepEqual((await call('/dashboard')).body.grants,[{email,roles:list}])
+ }
+ for(const row of tables.activity.values())assert.ok(row.subject.length<=255,row.kind)
+ const history=(await call('/history')).body.logs
+ const change=history.filter(x=>x.kind==='access_change').map(x=>JSON.parse(x.subject)).find(x=>x.before.length)
+ assert.deepEqual(change.before,roles)
+ assert.deepEqual(change.after,[...roles].reverse())
+})
