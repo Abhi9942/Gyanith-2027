@@ -53,6 +53,6 @@ a{color:var(--orange);text-underline-offset:3px}header a{color:var(--paper);text
 header .brand{display:inline-flex;gap:9px;align-items:center}
 header .brand svg{width:30px;height:34px;stroke:none}
 header .festivalWordmark{display:inline-flex;align-items:center;gap:.19em;white-space:nowrap;font:400 clamp(23px,1.82vw,35px)/1 Bebas,Impact,sans-serif;letter-spacing:.012em;transform:skewX(-10deg);-webkit-text-stroke:.028em currentColor;color:#fff9ee}
-header .festivalWordmark span{color:#8af0cd;letter-spacing:0}
+header .festivalWordmark span{color:#c6b39a;letter-spacing:0}
 a.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none}
 @media(max-width:480px){header .brand{gap:6px}header .brand svg{width:24px;height:28px}header .festivalWordmark{font-size:20px}header .row{gap:6px}header .btn{font-size:12px;padding:8px}}

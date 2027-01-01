@@ -122,6 +122,4 @@ body #intro .bulkhead:after,body #intro .bulkhead:before{background:none!importa
 
 
 
-/* Keep the navigation and skip button accessible during arrival. */
-body:has(#intro:not([hidden])) #festivalBar{z-index:2147483646!important}
 body #intro.descending #skip{pointer-events:auto}
