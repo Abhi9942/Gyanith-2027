@@ -3,17 +3,16 @@
 ;(()=>{
   const paths=new Map(Object.entries({
     home:'',discover:'events',passes:'tickets',proshows:'proshow',guide:'contact',
-    profile:'shortlist'
   }))
   const keys=new Map(Array.from(paths,([key,value])=>[value,key]))
-  const pages=new Set('events tickets proshow contact shortlist competitions workshops gaming schedule accommodation map certificates about memories partners results leaderboard sponsors team lineup my live arcade'.split(' '))
+  const pages=new Set('events tickets proshow contact competitions workshops gaming schedule accommodation map certificates about partners leaderboard sponsors team arcade'.split(' '))
   const details=new Set(['events','competitions','workshops','gaming','map'])
   const path=key=>'/'+(paths.get(key)??key)
   function allowed(url){
     if(url==='/')return true
     const [,page,id,...rest]=url.split('/')
     return !rest.length&&pages.has(page)&&(id===undefined||
-      (details.has(page)&&!!id)||(page==='live'&&id==='alerts'))
+      (details.has(page)&&!!id))
   }
   function key(){
     const page=location.pathname.split('/')[1]
@@ -34,7 +33,9 @@
     const method=replace?History.prototype.replaceState:History.prototype.pushState
     method.call(history,null,'',url)
   }
+  const registrationsPath=()=>'/login?view=registrations'+(new URLSearchParams(location.search).get('preview')==='1'?'&preview=1':'')
   function go(url,replace=false,notify=true){
+    if(url==='/my')return location.assign(registrationsPath())
     if(!allowed(url))return
     const preview=new URLSearchParams(location.search).get('preview')==='1'
     const next=url+(preview?'?preview=1':'')
@@ -46,6 +47,7 @@
   function migrate(){
     if(!location.hash)return
     const [name,...parts]=location.hash.slice(1).split('/')
+    if(name==='my')return location.replace(registrationsPath())
     const url=[path(name),...parts].join('/')
     if(allowed(url))writeEntry(url+location.search,true)
   }

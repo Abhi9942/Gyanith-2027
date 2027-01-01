@@ -1,5 +1,5 @@
 const types=['Competition','Workshop','Gaming','Pro show']
-const pages=['competitions','workshops','gaming','lineup']
+const pages=['competitions','workshops','gaming','proshow']
 const artTitles=['Line Follower','Build a Synth','Arena Finals','Robo Sumo','PCB Design','Speed Run','Code Relay','Digital Twins','Doubles','Bridge Lab','Agentic AI','Blitz']
 const stamp=s=>Number.isFinite(Date.parse(s))?Date.parse(s):Infinity
 const fmt=(s,options)=>new Date(s).toLocaleString('en-IN',{...options,timeZone:'Asia/Kolkata'})

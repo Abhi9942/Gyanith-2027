@@ -31,7 +31,7 @@ function Main() {
       <h2>{"Services and storage"}</h2>
       <p>
         {
-          "Appwrite hosts the website and festival records. Google handles Google sign-in. Razorpay processes online payments under its own privacy policy. The site stores preferences and shortlisted events on your device and caches public festival content for offline viewing. Clearing site data removes local preferences but does not cancel registrations."
+          "Appwrite hosts the website and festival records. Google handles Google sign-in. Razorpay processes online payments under its own privacy policy. The site stores preferences on your device and caches public festival content for offline viewing. Clearing site data removes local preferences but does not cancel registrations."
         }
       </p>
       {"\n"}
@@ -40,8 +40,6 @@ function Main() {
       <h2>{"Questions and deletion requests"}</h2>
       <p>
         {"Contact "}
-        <a href={"mailto:gyan@natpy.ac.in"}>{"gyan@natpy.ac.in"}</a>
-        {" or "}
         <a href={"mailto:gyanith@nitpy.ac.in"}>{"gyanith@nitpy.ac.in"}</a>
         {
           " from your registration email to ask about access, corrections, retention or deletion. Include the event name. Do not send passwords, payment credentials or QR codes."

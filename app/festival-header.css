@@ -171,3 +171,21 @@ body header#festivalBar[data-compact] :is(.navActions,.pillLinks){
   transition:none!important
  }
 }
+
+body>header#festivalBar{--brand-width:155px}
+#festivalBar .festivalWordmark{display:inline-flex;align-items:center;gap:6px;font:800 21px/1 Bricolage,Arial,sans-serif;letter-spacing:-.05em;transform:none;-webkit-text-stroke:0;text-transform:none}
+#festivalBar .festivalWordmark span{font-size:15px;letter-spacing:.02em;font-weight:680}
+body header#festivalBar :is(.pillLinks a,.registerLink),body #festivalBar #drawer #links a{font-family:Bricolage,Arial,sans-serif!important;font-weight:630!important}
+body header#festivalBar[data-compact]{--bar-width:52px;--brand-width:30px}
+#festivalBar[data-compact] .navRow{height:50px;padding:0 10px}
+#festivalBar[data-compact] .festivalWordmark{display:none}
+body #page,body #page *,body dialog{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(max-width:390px){
+ body>header#festivalBar{--brand-width:132px}
+ #festivalBar .festivalWordmark{font-size:18px}
+ #festivalBar .festivalWordmark span{font-size:13px}
+}
+@media(max-width:340px){
+ body>header#festivalBar{--brand-width:117px}
+ #festivalBar .festivalWordmark{font-size:15px}
+}

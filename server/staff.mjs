@@ -17,7 +17,7 @@ export function staffRole(id) {
   let scope = []
   try {
     const categories = JSON.parse(env.COMMITTEE_SCOPES || '{}')[id]
-    if (Array.isArray(categories)) scope = categories.filter(n => Number.isInteger(n) && n>=0 && n<=13)
+    if (Array.isArray(categories)) scope = categories.filter(n => Number.isInteger(n) && n>=0 && n<=13 && ![4,5,10].includes(n))
   } catch { /* Invalid configuration does not grant committee access. */ }
   const roles = [
     scope.length && {role:'committee',scope},

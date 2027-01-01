@@ -69,6 +69,7 @@ check(err?.statusCode!==401,'Razorpay authentication failed.',401)
 check(false,'Gateway unavailable. Check payment status before retrying.',500)
 }}
 const client=()=>new BoundedClient().setEndpoint(env.APPWRITE_FUNCTION_API_ENDPOINT).setProject(env.APPWRITE_FUNCTION_PROJECT_ID)
+const catalogueCategories=[0,1,2,3,6,7,8,9,11,12,13,14]
 const table=tableId=>({databaseId:'gyanith',tableId})
 const events=table('events'),regs=table('registrations')
 const clean=row=>({...Object.fromEntries(Object.entries(row).filter(([k])=>!k.startsWith('$'))),id:row.$id})
@@ -137,7 +138,7 @@ async function privileges(r){
  return Promise.all(pass.includes.map(async id=>{
  const e=publicEvent(await get(events,id))
  const mark=await maybe(logTable,passEntry(id,r.email))
- return {id,title:e.title,schedule:e.schedule,venue:e.venue.split(' [pin:')[0],entered:!!mark,available:['open','closed'].includes(e.state)}
+ return {id,category:e.category,format:e.format,start:e.start,end:e.end,title:e.title,schedule:e.schedule,venue:e.venue.split(' [pin:')[0],entered:!!mark,available:['open','closed'].includes(e.state)}
  }))
 }
 const board=async()=> (await list(logTable,[Query.equal('kind',['rush'])])).map(r=>({player:'Pilot '+digest(r.actor).slice(0,6).toUpperCase(),score:+r.subject})).sort((a,b)=>b.score-a.score).slice(0,20)
@@ -146,7 +147,7 @@ if(req.method==='GET'&&(path.startsWith('/media/')||path.startsWith('/images/'))
  const id=path.split('/')[2]
  check(/^[a-zA-Z0-9_.-]{1,36}$/.test(id),'Invalid image',404)
  const e=publicEvent(await get(events,id))
- check(['open','closed','archive'].includes(e.state)&&e.asset,'Unavailable',404)
+ check(![4,5,10].includes(e.category)&&['open','closed','archive'].includes(e.state)&&e.asset,'Unavailable',404)
  const keys=Array.from({length:e.parts},(_,i)=>e.asset+'_'+i)
  const batch=await db.listRows({...events,queries:[Query.equal('$id',keys),Query.limit(keys.length)]})
  const chunks=new Map(batch.rows.map(r=>[r.$id,r.details]))
@@ -299,7 +300,7 @@ const gatewayTable=table('activity')
 let publicRows,setting
 if(path==='/api/events'&&req.method==='GET'){
  // Fetch catalogue and public payment availability concurrently, without caching sales state.
- if(!catalogueFlight)catalogueFlight=list(events,[Query.equal('state',['open','closed','archive']),Query.orderDesc('$createdAt')]).finally(()=>{catalogueFlight=null})
+ if(!catalogueFlight)catalogueFlight=list(events,[Query.equal('category',catalogueCategories),Query.equal('state',['open','closed','archive']),Query.orderDesc('$createdAt')]).finally(()=>{catalogueFlight=null})
  ;[publicRows,setting]=await Promise.all([catalogueFlight,maybe(gatewayTable,'gateway_mode')])
 }else setting=['/checkout','/resume-order','/register','/dashboard','/gateway','/save-pass','/me','/reconcile-test','/save','/delete'].includes(path)?await maybe(gatewayTable,'gateway_mode'):null
 const checkout=setting&&Object.hasOwn(gateways,setting.subject)?setting.subject:'off'
@@ -307,7 +308,6 @@ let mode=path==='/webhook'?preferred:checkout
 let {key,secret,hook,razor}=gateways[mode]||{}
 if(path==='/api/events'&&req.method==='GET'){
 // Only coalesce simultaneous public reads. Registration always checks the database.
-
 const entries=publicRows.map(publicEvent)
 for(const e of entries){
  if(e.category>3&&e.category!==14)continue
@@ -686,7 +686,7 @@ if(path==='/identity'){
  const mine=await list(regs,[Query.equal('email',[email])])
  for(const r of mine)if(active(r)&&r.email===email){
  ids.add(r.event)
- for(const item of await privileges(r))ids.add(item.id)
+ if(isPass(r.event))for(const id of parseEvent(await get(events,r.event)).includes)ids.add(id)
  }
  return send({email,registered:[...ids],pending:mine.filter(r=>r.email===email&&r.mode==='live'&&r.status==='pending').map(r=>r.event)})
 }
@@ -709,10 +709,9 @@ if(path==='/me'){
  return send({email,waiting,rows:await Promise.all(rows.filter(r=>r.email===email).map(async r=>{
  const valid=active(r),raw=await maybe(events,r.event),e=raw?publicEvent(raw):null
  const access=await privileges(r)
- if(valid)for(const entry of access){
- const detail=publicEvent(await get(events,entry.id))
- Object.assign(entry,{category:detail.category,format:detail.format,start:detail.start,end:detail.end},detail.category<=2&&detail.format==='Team'?await roster(entry.id):{})
- }
+ if(valid)await Promise.all(access.filter(entry=>entry.category<=2&&entry.format==='Team').map(async entry=>{
+ Object.assign(entry,await roster(entry.id))
+ }))
  const entered=valid&&!!(await maybe(activity,'in_'+r.id))
  const requested=r.status==='paid'&&!!await maybe(activity,'rf_'+r.id)
  return {access,entered,requested,linked:r.orderid?.startsWith('group_')||false,bookingId:r.id,resumable:checkout==='live'&&r.mode==='live'&&r.status==='pending'&&!!r.orderid&&e?.state==='open'&&orderWindow()&&r.event!=='6b20f527001d9cce23b1',format:e?.format,category:e?.category,start:e?.start,end:e?.end,name:r.name,event:r.event,...(valid&&e?.category<=2&&e.format==='Team'?await roster(r.event):{}),id:r.passcode||r.id,title:r.title,fee:r.fee,status:r.status,mode:r.mode,schedule:e?.schedule,venue:e?.venue?.split(' [pin:')[0],qr:valid?await QRCode.toDataURL(r.passcode||r.id,{errorCorrectionLevel:'H',scale:9,margin:4}):null}
@@ -888,7 +887,7 @@ if(path==='/save-pass'){
 }else if(path==='/save'){
 check(!b.id||!isPass(b.id),'Use the Passes tab.')
 
-check(Number.isInteger(b.category)&&b.category>=0&&b.category<=13&&Number.isSafeInteger(b.fee)&&b.fee>=0&&b.fee<=10000000&&['archive','closed','open','draft'].includes(b.state))
+check(Number.isInteger(b.category)&&b.category>=0&&b.category<=13&&![4,5,10].includes(b.category)&&Number.isSafeInteger(b.fee)&&b.fee>=0&&b.fee<=10000000&&['archive','closed','open','draft'].includes(b.state))
 let data={category:b.category,title:text('title'),details:b.category===7&&b.details==null?'':text('details',5000,b.category!==7),venue:text('venue',180,false),schedule:text('schedule',120,false),fee:b.fee,state:b.state}
 check(!data.details.includes('\n@gy:'),'Remove the reserved metadata marker.')
 const metadata={}
@@ -979,13 +978,13 @@ await db.deleteRow({...events,rowId:id})
 await record('delete',user.$id,id)
 }else check(path==='/dashboard')
 if(!full){
- const entries=await list(events,[Query.equal('state',['open','closed','draft','archive'])])
+ const entries=await list(events,[Query.equal('category',catalogueCategories),Query.equal('state',['open','closed','draft','archive'])])
  return send({scope,mode,events:entries.filter(e=>scope.includes(e.category)).map(parseEvent),rows:[],logs:[]})
 }
 const paged=path==='/dashboard'
 const after=paged&&b.after?text('after',36):''
 const chunk=async()=>{const result=await db.listRows({...regs,queries:[Query.orderDesc('$createdAt'),Query.limit(100),...(after?[Query.cursorAfter(after)]:[])]});return result.rows.map(clean)}
-const [entries,rows]=await Promise.all([after?[]:list(events,[Query.equal('state',['open','draft','closed','archive']),Query.orderDesc('$createdAt')]),paged?chunk():list(regs,[Query.orderDesc('$createdAt')])])
+const [entries,rows]=await Promise.all([after?[]:list(events,[Query.equal('category',catalogueCategories),Query.equal('state',['open','draft','closed','archive']),Query.orderDesc('$createdAt')]),paged?chunk():list(regs,[Query.orderDesc('$createdAt')])])
 const next=paged&&rows.length===100?rows.at(-1).id:null
 if(after)return send({rows,next})
 if(path==='/dashboard'){

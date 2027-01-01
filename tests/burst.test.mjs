@@ -216,14 +216,15 @@ assert.equal(rows.registrations.get(verify.id).status,'refunded')
 assert.equal((await deliver(part('rfnd_one',100))).status,409)
 console.log('Concurrent capture, rollback, split refunds and replay tests passed')
 assert.equal((await gatewayCall('/me',{})).body.rows.find(r=>r.event==='gateway').status,'refunded')
-process.env.COMMITTEE_SCOPES=JSON.stringify({organiser:[4]})
+process.env.COMMITTEE_SCOPES=JSON.stringify({organiser:[8]})
 userAs('organiser','organiser@example.org')
 const info=await call('/dashboard',{},cookie)
 assert.equal(info.status,200);assert.equal(info.body.rows.length,0)
 assert.equal((await call('/lookup',qr,cookie)).status,403)
-const item={category:4,title:'Update',details:'New session',fee:0,schedule:'',venue:'',state:'closed'}
+const item={category:8,title:'How do I register?',details:'Open the event page.',fee:0,schedule:'',venue:'',state:'closed'}
 assert.equal((await call('/save',{...item,id:'aa'},cookie)).status,403)
 assert.equal((await call('/save',item,cookie)).status,200)
+for(const category of [4,5,10])assert.equal((await call('/save',{...item,category},cookie)).status,403)
 assert.equal((await call('/save',{...item,category:1},cookie)).status,403)
 const original=TablesDB.prototype.listRows
 let reads=0

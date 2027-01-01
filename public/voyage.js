@@ -1,6 +1,6 @@
 // Install navigation before downloading Three.js, textures or rolling stock.
 import {model} from './geometry.js?v=fast28'
-let railView,gallery
+let railView
 let trainData,installation,boardRequest=0,trainReady=false
 function requestTrain(){
  return trainData??=model('carriage').catch(error=>{trainData=null;throw error})
@@ -131,7 +131,6 @@ function skyline(rise,day){
          4+111*side,72+65*rise,11+25*rise,innerWidth<innerHeight?82:60+10*rise,0,day]
 }
 function morning(shell=null,frame=null){
- prepareGallery().then(()=>{for(const img of root.querySelectorAll("#afterReel img"))img.loading="eager"})
  if(busy||shell?.classList.contains('departure'))return
  const reduced=reduce.matches
  const token=++run
@@ -149,7 +148,6 @@ function morning(shell=null,frame=null){
   shell.tabIndex=-1;shell.focus({preventScroll:true})
  }
  // The film strips are ready when the text enters, even on a slow connection.
- for(const image of root.querySelectorAll('#afterReel img'))image.loading='eager'
  const glow=node('div','')
  glow.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:8;background:radial-gradient(ellipse at 53% 39%,#fffdf3,#ffd9a688 42%,#fa926810 85%);opacity:0;mix-blend-mode:screen'
  ;(shell||root).append(glow)
@@ -183,17 +181,16 @@ function morning(shell=null,frame=null){
 }
 function openStage(){
  if(ride || busy || track.hidden)return
- if(location.pathname!=='/proshow')gyRoutes.go('/proshow',false,false)
  const shell=ride=document.createElement('dialog')
  shell.setAttribute('aria-label','The Pulse · Pro Shows')
  shell.style.cssText='position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:0;background:#000;overflow:hidden'
  const frame=document.createElement('iframe')
- frame.title='Pro Shows and lineup';frame.allow='autoplay'
+ frame.title='Pro Shows and artists';frame.allow='autoplay'
  frame.style.cssText='display:block;width:100%;height:100%;border:0'
  const flags=new URLSearchParams()
  if(new URLSearchParams(location.search).get('preview')==='1')flags.set('preview','1')
  flags.set('stage','1')
- flags.set('v','light19')
+ flags.set('v','reg27')
  frame.src='/pulse.html?'+flags
  shell.append(frame)
  document.body.append(shell)
@@ -204,7 +201,7 @@ function openStage(){
   const to=e.data.to
   if(shell.classList.contains('departure'))return
   if(to==='about'){morning(shell,frame);return}
-  if(['districts','lineup','passes'].includes(to))shell.close(to)
+  if(['districts','proshows','passes'].includes(to))shell.close(to)
  }
  addEventListener('message',onMessage)
  shell.addEventListener('close',()=>{
@@ -212,9 +209,8 @@ function openStage(){
   document.body.style.overflow=previous
   const to=shell.returnValue
   shell.remove();ride=null;blockedUntil=performance.now()+320
-  if(location.pathname==='/proshow')gyRoutes.go('/',true,false)
   if(!to||to==='districts')jump(12,true)
-  else if(['lineup','passes'].includes(to))gyRoutes.go(gyRoutes.path(to))
+  else if(['proshows','passes'].includes(to))gyRoutes.go(gyRoutes.path(to))
  },{once:true})
  shell.showModal()
  frame.focus()
@@ -249,7 +245,6 @@ function unlockSchedule(on){
 }
 function stop(i){
  if(!info[i])i=0
- if(i===9)prepareGallery()
  journey=null;cue.hidden=true;active=i;busy=false;look=desired=0;pose=endpoint(i)
  unlockSchedule(i===9&&!root.classList.contains('rising'))
  root.dataset.stop=i
@@ -336,11 +331,11 @@ root.addEventListener('pointermove',e=>{
 })
 for(const event of ['pointerup','pointercancel'])addEventListener(event,()=>{drag=null;desired=0})
 function routed(){
- if(ride&&location.pathname!=='/proshow')ride.close('route')
+ if(ride&&location.pathname!=='/')ride.close('route')
  q('#nightSchedule').hidden=track.hidden
  if(track.hidden){boardRequest++;unlockSchedule(false);pending=null;journey=null;run++;busy=false;cancelAnimationFrame(tunnelFrame);opacity(0);return}
  loadCity()
- jump(location.pathname==='/proshow'?2:active,true)
+ jump(active,true)
 }
 new MutationObserver(routed).observe(track,{attributes:true,attributeFilter:['hidden']})
 addEventListener('festival:navigate',routed)
@@ -359,12 +354,11 @@ addEventListener('resize',()=>{
 reduce.onchange=()=>jump(active,true)
 stop(active)
 const entry=new URLSearchParams(location.search)
-if(location.pathname==='/proshow'||(entry.get('preview')==='1'&&entry.get('ride')==='1'&&location.pathname==='/')){
- const stage=location.pathname==='/proshow'
+if((entry.get('preview')==='1'&&entry.get('ride')==='1'&&location.pathname==='/')){
  requestAnimationFrame(()=>{
   if(ride||track.hidden)return
   document.querySelector('#skip')?.click()
-  stop(0);if(stage)openStage();else jump(10)
+  stop(0);jump(10)
  })
 }
 if(entry.get('train')==='1'&&location.pathname==='/'){
@@ -375,13 +369,7 @@ if(entry.get('train')==='1'&&location.pathname==='/'){
  }
  requestAnimationFrame(ready)
 }
-function prepareGallery(){
- gallery??=import('./memories.js?v=light19').then(m=>m.memories(root)).catch(console.warn)
- return gallery
-}
-// The photo reel is only visible on the final approach.
-tabs.at(-1).addEventListener('pointerenter',prepareGallery,{once:true})
-import('./timetable.js?v=fast28').then(m=>{m.timetable();q('#nightSchedule').hidden=track.hidden}).catch(console.warn)
+import('./timetable.js?v=reg27').then(m=>{m.timetable();q('#nightSchedule').hidden=track.hidden}).catch(console.warn)
 if(!reduce.matches&&!matchMedia('(max-width:800px), (pointer:coarse)').matches)import('./clouds.js?v=summit16').then(m=>m.cloudBank(q('#intro'))).catch(console.warn)
 addEventListener('arrival:move',({detail:t})=>{
  if(!draw||reduce.matches||track.hidden||busy||active!==0)return
