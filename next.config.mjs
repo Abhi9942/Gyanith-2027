@@ -25,8 +25,8 @@ export default {
       {source:jsPath,headers:[{key:'Vary',value:'Accept-Encoding'},{key:'Content-Type',value:'application/javascript; charset=utf-8'}]},
       {source:jsPath,has:br,headers:[{key:'Content-Encoding',value:'br'}]}
     ]:[]),
-    {source:"/home-1.js",has:[{type:"query",key:"v",value:"ops32"}],headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]},
-    {source:"/:file(home-4|admin-0|login-0|voyage|programme).js",has:[{type:"query",key:"v",value:"ops31"}],headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]},
+    {source:"/:file(home-1|home-3|home-4|voyage|pulse).js",has:[{type:"query",key:"v",value:"stage33"}],headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]},
+    {source:"/:file(admin-0|login-0|programme).js",has:[{type:"query",key:"v",value:"ops31"}],headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]},
     {source:"/:item(home-1|voyage|register|programme|placeholders).:format(js|css)",has:[{type:"query",key:"v",value:"cards1"}],headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]},
     { source: "/:asset(afterhours|carriage|stone-768|stone-1536|rain-normal-768|rain-normal-1536|passes|register|rail|geometry|voyage|home-1|tunnel|timetable).:ext(planes\\.gz|webp|js)", has: [{type:"query",key:"v",value:"fast28"}], headers: [{key:"Cache-Control",value:"public, max-age=31536000, immutable"}] }, ...["/sw.js", "/tour-version.json", "/pulse.html"].map(source => ({
       source, headers: [{key: "Cache-Control", value: "no-cache, must-revalidate"}]

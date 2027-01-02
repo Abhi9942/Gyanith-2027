@@ -219,15 +219,16 @@ function morning(shell=null,frame=null){
 function openStage(){
  if(ride || busy || track.hidden)return
  const shell=ride=document.createElement('dialog')
+ shell.className='concertView'
  shell.setAttribute('aria-label','The Pulse · Pro Shows')
- shell.style.cssText='position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:0;background:#000;overflow:hidden'
+ shell.style.cssText='position:fixed;inset:0;margin:0;width:auto;height:auto;max-width:none;max-height:none;padding:0;border:0;border-radius:0;background:#000;overflow:hidden'
  const frame=document.createElement('iframe')
  frame.title='Pro Shows and artists';frame.allow='autoplay'
  frame.style.cssText='display:block;width:100%;height:100%;border:0'
  const flags=new URLSearchParams()
  if(new URLSearchParams(location.search).get('preview')==='1')flags.set('preview','1')
  flags.set('stage','1')
- flags.set('v','reg27')
+ flags.set('v','stage33')
  frame.src='/pulse.html?'+flags
  shell.append(frame)
  document.body.append(shell)
@@ -461,7 +462,7 @@ else {
 loadCity()
 
 function inTour(){
- return !track.hidden&&q('#drawer').hidden&&!q('dialog[open]')&&track.getBoundingClientRect().bottom>innerHeight*.35
+ return !track.hidden&&!q('#festivalBar[data-menu]')&&!q('dialog[open]')&&track.getBoundingClientRect().bottom>innerHeight*.35
 }
 function eligible(){
  return inTour()&&!q('main').inert&&q('#intro').hidden

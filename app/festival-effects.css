@@ -1,15 +1,15 @@
-/* Retain the existing links, compact header and mobile drawer. */
+/* Direct navigation */
 body header#festivalBar .navRow{height:64px}
 body header#festivalBar .navRow .pillLinks>a{
  flex-direction:column;gap:4px;min-height:54px!important;min-width:74px;
  padding:0 13px!important;font:600 12px/1.15 var(--sans)!important;
  color:#191525!important;touch-action:pan-y;user-select:none
 }
-body header#festivalBar .pillLinks>a svg,body #festivalBar #links svg{
+body header#festivalBar .pillLinks>a svg{
  position:static!important;display:block;width:18px!important;height:18px!important;
  flex:none;pointer-events:none
 }
-body #festivalBar #links svg{margin-right:8px}
+
 body header#festivalBar .navRow .pillLinks>a:is([data-lens],:focus-visible),
 body header#festivalBar .navRow .pillLinks:not([data-lit])>a[aria-current]{color:#0045c6!important}
 body header#festivalBar .pillLinks.liquid::before{
@@ -117,20 +117,94 @@ body:has(#page[data-route=map]:not([hidden])) header#festivalBar{
  backdrop-filter:none!important;-webkit-backdrop-filter:none!important
 }
 body:has(#page[data-route=map]:not([hidden])) #festivalBar::before{display:none}
-body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.brand,.navRow .pillLinks>a,#drawer #links a,#menu){
+body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.brand,.navRow .pillLinks>a){
  color:#f5f1ff!important
 }
 body:has(#page[data-route=map]:not([hidden])) #festivalBar .festivalWordmark span{color:#8af0cd}
 body:has(#page[data-route=map]:not([hidden])) #festivalBar .navRow .pillLinks>a{padding-inline:9px!important}
-body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.pillLinks a[aria-current],#links a[data-current],.pillLinks a:hover,#links a:hover){
+body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.pillLinks a[aria-current],.pillLinks a:hover){
  color:#c2afff!important;text-decoration:underline;text-underline-offset:4px
 }
-body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.navActions .registerLink,#menu){
+body:has(#page[data-route=map]:not([hidden])) #festivalBar .navActions .registerLink{
  background:#332952!important;box-shadow:none!important;border-radius:9px!important
 }
-body:has(#page[data-route=map]:not([hidden])) #festivalBar .navExpansion{border-radius:0 0 14px 14px}
-
-body:has(#page:not([hidden])):not(:has(#drawer:not([hidden]))) #publicDemo.previewFlag{
+body:has(#page:not([hidden])) #publicDemo.previewFlag{
  display:block!important;position:fixed;bottom:max(8px,env(safe-area-inset-bottom));right:10px;top:auto;left:auto;
  font-size:11px;pointer-events:none;transform:none;background:#26192ef5;color:#ffebc8
+}
+
+#festivalBar :is(.phoneAbout,.phoneToggle,.phoneLinks){display:none!important}
+@media(max-width:900px){
+ html{--nav-top:max(10px,env(safe-area-inset-top));--nav-height:58px}
+ body>header#festivalBar{--bar-limit:590px}
+ body header#festivalBar .pillLinks{display:none!important}
+ body header#festivalBar .navRow{padding:0 6px 0 12px;gap:2px}
+ body header#festivalBar .brand{flex:0 1 auto}
+ body header#festivalBar .navActions{gap:3px}
+ body header#festivalBar .navActions :is(.phoneToggle,.phoneAbout){
+  display:inline-flex!important;align-items:center;justify-content:center;
+  height:44px;min-width:44px;border:none;background:transparent;color:#280b0f;
+  font:650 14px/1 Bricolage,Arial,sans-serif;cursor:pointer;padding:0 7px;border-radius:24px;text-decoration:none
+ }
+ body header#festivalBar .navActions .registerLink{padding-inline:13px!important}
+ #festivalBar .phoneToggle svg{display:block;position:static}
+ #festivalBar .phoneToggle path{transform-origin:center;transition:transform .2s,opacity .2s}
+ #festivalBar .phoneToggle[aria-expanded=true] path:first-child{transform:rotate(45deg) translateY(7px)}
+ #festivalBar .phoneToggle[aria-expanded=true] path:nth-child(2){opacity:0}
+ #festivalBar .phoneToggle[aria-expanded=true] path:last-child{transform:rotate(-45deg) translateY(-7px)}
+ body header#festivalBar[data-menu] .phoneLinks{
+  position:static;display:grid!important;grid-template-columns:1fr 1fr;gap:4px;max-height:calc(100dvh - var(--bar) - 14px);
+  overflow:auto;overscroll-behavior:contain;padding:5px 12px 14px;border-top:1px solid #ffffff55
+ }
+ body header#festivalBar .phoneLinks a{
+  display:flex;align-items:center;gap:8px;padding:0 8px;min-height:48px;
+  color:#280b0f;font:650 15px/1 Bricolage,Arial,sans-serif;text-decoration:none;border-radius:18px
+ }
+ body header#festivalBar .phoneLinks svg{position:static;flex:none}
+ body header#festivalBar .phoneLinks a:is(:hover,[aria-current]),#festivalBar .phoneAbout[aria-current]{background:#ffffff70}
+ body header#festivalBar[data-menu]{background:linear-gradient(145deg,#fffefafd,#e3e9f5f5)!important}
+ body:has(#page[data-route=map]:not([hidden])) #festivalBar :is(.phoneToggle,.phoneAbout,.phoneLinks a){color:white}
+ body:has(#page[data-route=map]:not([hidden])) #festivalBar .phoneLinks a[aria-current]{background:#ffffff22}
+}
+@media(max-width:440px){
+ body header#festivalBar[data-menu] .phoneLinks{grid-template-columns:1fr;gap:0}
+}
+@media(max-width:365px){
+ #festivalBar .festivalWordmark span{display:none}
+ body header#festivalBar .navActions :is(.phoneAbout,.registerLink){padding-inline:7px!important;font-size:13px!important}
+ body header#festivalBar .navRow{padding-left:9px}
+}
+#page .stageArt>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;z-index:-1;mask-image:linear-gradient(90deg,#0002,#000 80%)}
+#page .stageArt:has(img) .soundBars{display:none}
+#page .stageArt:has(img){text-shadow:0 2px 12px #070412}
+
+html:has(dialog.concertView[open]){scrollbar-gutter:auto!important;overflow:hidden}
+
+@media(max-width:700px){
+ body #page[data-route=proshows] .info .nightIndex .stageArt{
+  justify-content:flex-end;min-height:clamp(214px,68vw,350px);border-radius:20px;
+  padding:22px 18px;overflow:hidden;background-color:#0a0a14
+ }
+ body #page[data-route=proshows] .stageArt img{
+  object-position:66% 30%;mask-image:linear-gradient(#000 28%,#000a 63%,#0001)
+ }
+ body #page[data-route=proshows] .stageArt:has(img){background-image:linear-gradient(0deg,#080811,#270f19)}
+ body #page[data-route=proshows] .stageArt small{font:700 11px/1.5 Bricolage,sans-serif;letter-spacing:.16em;color:#ffcf93;text-transform:uppercase}
+ body #page[data-route=proshows] .stageArt strong{font:400 clamp(42px,14vw,72px)/1 Bebas,sans-serif;letter-spacing:0;overflow-wrap:anywhere;max-width:100%;color:#fff5e6;margin-top:4px}
+ body #page[data-route=proshows] .info .nightIndex .nightHead{
+  display:flex;margin:6px 0 14px;padding:0;gap:10px;font:650 14px/1.1 Bricolage,sans-serif;text-transform:none
+ }
+ body #page[data-route=proshows] .nightHead a{
+  flex:1;text-align:center;padding:14px 0;border-radius:40px;border:1px solid #fff4;color:#fff3dd;text-decoration:none
+ }
+ body #page[data-route=proshows] .nightHead a:last-of-type{background:#ffca89;color:#231515}
+ body #page[data-route=proshows] .info .nightIndex .nightSet{border-radius:16px;background:#15141e;border:1px solid #fff2}
+ body #page[data-route=proshows] .info .nightIndex .nightSet[open]{background:linear-gradient(115deg,#241c21,#101421);border-color:#ffce914f}
+ body #page[data-route=proshows] .info .nightIndex .nightSet summary{grid-template-columns:22px 1fr 24px;gap:6px;padding:16px 0}
+ body #page[data-route=proshows] .info .nightIndex .nightSet summary strong{font:700 23px/1.1 Bricolage,sans-serif;letter-spacing:-.035em;color:#fff5e6}
+ body #page[data-route=proshows] .nightSet summary i:before{font-size:24px}
+ body #page[data-route=proshows] .performance{padding-bottom:16px}
+ body #page[data-route=proshows] .performance :is(canvas,img){display:none}
+ body #page[data-route=proshows] .performance h3{font:650 14px/1.25 Bricolage,sans-serif;letter-spacing:.04em;color:#ffcf90;margin:0}
+ body #page[data-route=proshows] .performance p{font:450 15px/1.45 Bricolage,sans-serif;margin:10px 0 0;color:#f0e6e4}
 }

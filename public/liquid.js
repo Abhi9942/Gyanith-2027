@@ -3,7 +3,7 @@
 const positions = new Map()
 const current = '[aria-current]:not([aria-current=false]),[aria-pressed=true],[aria-selected=true],[data-current],.on'
 const groups = [
-  '#festivalBar .pillLinks', '#drawer #links', '.categories', '.split nav',
+  '#festivalBar .pillLinks', '.categories', '.split nav',
   '.layout aside nav', '.tlDays', '.dayTabs', '.festivalNav', '.tierFilters',
   '.choices', '.switcher', '.stayPhotos nav',
   '.walk .years', '.gyTabs', '.tabs:has(>.tab)', '.filters:has(>.mono)'
@@ -233,7 +233,7 @@ export function watchGlass(root, tahoe) {
   }
   function attachButton(el) {
     if (active.has(el) || inMap(el) || el.matches(artwork)) return
-    if (el.matches('.revealNav,.inspectPartner,.partnerView *,.tierWall .logos *')) return
+    if (el.matches('.phoneToggle,.inspectPartner,.partnerView *,.tierWall .logos *')) return
     if (el.parentElement?.matches(rows) && !el.matches('.logout,.expandMap')) return
     active.set(el,tahoe.attach(el))
   }

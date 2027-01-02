@@ -144,7 +144,7 @@ if(!still&&gpu&&!lost&&!document.getElementById('intro').hidden){
 }
 let w,h
 return (p,t,x,y)=>{
- if(!document.getElementById('drawer').hidden||!stage.clientWidth||stage.style.visibility==='hidden')return
+ if(!stage.clientWidth||stage.style.visibility==='hidden')return
  
  canvas.style.opacity=0
  
@@ -576,7 +576,7 @@ host._dispose=()=>{maps.forEach(m=>m.dispose());key.shadow.dispose()}
  function draw(now){
  if(!host.isConnected){io.disconnect();resize.disconnect();group.children.forEach(o=>{o.geometry.dispose();o.material.dispose()});host._dispose?.();gl.dispose();return}
  frame=requestAnimationFrame(draw)
- if(!visible||document.hidden||!document.getElementById('drawer').hidden||now-last<32)return
+ if(!visible||document.hidden||now-last<32)return
  last=now
  if(sculpture){
  if(!dirty&&still)return
@@ -1437,7 +1437,7 @@ const watchStage=()=>{
 new MutationObserver(watchStage).observe(document.querySelector('#page'),{childList:true,attributes:true,attributeFilter:['hidden']})
 watchStage()
 ;;(()=>{
-const q=s=>document.querySelector(s),menu=q('#menu'),page=q('#page'),home=q('#journey')
+const q=s=>document.querySelector(s),page=q('#page'),home=q('#journey')
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const svg=(box,content)=>'<svg aria-hidden="true" viewBox="'+box+'" xmlns="http://www.w3.org/2000/svg">'+content+'</svg>'
 const wheels=repeat(2,i=>'<g transform="translate('+(i?610:175)+' 209)"><circle r="76" fill="#090b11" stroke="#48474a" stroke-width="5"/><circle r="54" fill="#202228" stroke="#ede5cd" stroke-width="4"/><g class="rim">'+repeat(10,j=>'<path transform="rotate('+j*36+')" fill="#b3b2ae" d="M-6 1L-3-52L11-47L5-10Z"/>')+'</g><circle r="15" fill="#15141a" stroke="#ff5227" stroke-width="5"/></g>')

@@ -6,12 +6,12 @@ function update(rows){partners=rows.filter(x=>x.category===6&&['open','closed'].
 if(demo)partners=['Copper Circuit','East Tide','Wave Works','Solstice Labs','Orbit Radio'].map(title=>({title}))
 function travel(to){
  if(inTour)parent.postMessage({journey:'gyanith-overpass',to},location.origin)
- else location.href=({districts:'/',passes:'/tickets'}[to]||'/'+to)+(demo?'?preview=1':'')
+ else location.href=({districts:'/',passes:'/tickets',proshows:'/proshow'}[to]||'/'+to)+(demo?'?preview=1':'')
 }
 const pulse=$('pulse'),rig=$('rig'),lights=$('lights'),light=lights.getContext('2d'),aud=$('audience'),people=aud.getContext('2d');
 const towers=[...pulse.querySelectorAll('.tower')],stageURL='/pulse-stage.webp',examplePhoto='/demo-act.webp';
 let requestSequence=0;
-let acts=[],band=0,notice='',stageClock=0,paused=gentle.matches,lastStage=0,hostIndex=-1,stageTick=0,lastLoad=0;
+let previousBill='',acts=[],band=0,notice='',stageClock=0,paused=gentle.matches,lastStage=0,hostIndex=-1,stageTick=0,lastLoad=0;
 const fallback={title:'The Pulse',schedule:'Artists coming soon'};
 const makeTime=a=>a.start&&Number.isFinite(Date.parse(a.start))?new Date(a.start).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' IST':a.schedule;
 function logo(row){
@@ -28,19 +28,40 @@ function sponsorBand(){
 }
 function setAct(n){
  band=acts.length?(n+acts.length)%acts.length:0;
- const a=acts[band]||fallback,photo=$('actPhoto'),secret=a.title==='Secret artist';
+ const a=acts[band]||fallback,secret=a.title==='Secret artist';
  $('actTag').textContent=(demo?'Sample act':'Pro Shows')+'    /    '+(a.genre||a.format||'Live');
  $('actName').textContent=secret?'To be revealed':a.title;
- $('actName').style.fontSize=a.title.length>22?'2.45cqw':a.title.length>13?'3.14cqw':'';
  $('actWhen').textContent=[makeTime(a),String(a.venue||'').split(' [pin:')[0]].filter(Boolean).join('  ·  ');
- const src=secret?'':demo?[examplePhoto,'/art-924a9964c74f.webp','/gallery26.jpg'][band]:logo(a);
- photo.hidden=!src;photo.onerror=()=>{photo.hidden=true};
- if(src){photo.referrerPolicy='no-referrer';photo.src=src}else photo.removeAttribute('src');
- $('count').textContent=acts.length?(band+1)+' / '+acts.length:'TBA';
- $('nextAct').disabled=$('prevAct').disabled=acts.length<2;
+ const linked=a.details?.match(/\n\[show-image:(https:\/\/[^\s\]]+)\]$/)?.[1]
+ const src=secret?'':demo?[examplePhoto,'/art-924a9964c74f.webp','/gallery26.jpg'][band]:logo(a)||linked||''
+ for(const photo of [$('backPhoto'),$('actPhoto')]){
+  if(photo.getAttribute('src')===src&&photo.naturalWidth)continue
+  photo.hidden=true
+  photo.onerror=()=>{photo.hidden=true}
+  photo.onload=()=>{photo.hidden=false}
+  if(src)photo.src=src
+  else photo.removeAttribute('src')
+ }
+ $('count').textContent=acts.length?(band+1)+' / '+acts.length:'TBA'
+ $('prevAct').disabled=$('nextAct').disabled=acts.length<2
+ $('segments').replaceChildren(...acts.map((_,i)=>{
+  const dot=document.createElement('i')
+  dot.classList.toggle('active',i===band)
+  return dot
+ }))
+ $('segments').parentElement.hidden=acts.length<2
+ fitArtist()
  if(!paused)$('artist').animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:450})
 }
+function fitArtist(){
+ const heading=$('actName'),artist=$('artist')
+ heading.style.fontSize=''
+ const max=matchMedia('(max-aspect-ratio:6/5)').matches?rig.getBoundingClientRect().top-$('mast').getBoundingClientRect().bottom-12:rig.clientHeight*.31
+ let size=parseFloat(getComputedStyle(heading).fontSize)
+ while(artist.offsetHeight>max&&size>15){size-=2;heading.style.fontSize=size+'px'}
+}
 function stageRows(rows,msg){
+ const bill=JSON.stringify([rows,msg]);if(previousBill===bill)return;previousBill=bill
  const id=acts[band]?.id;
  acts=rows;notice=msg;
  const names=acts.map(x=>x.title==='Secret artist'?'Artist reveal coming soon':x.title);
@@ -131,7 +152,7 @@ function drawPulse(t){
  const open=fade((t-.75)/2.35),live=fade((t-2.1)/1.55);
  const beat=Math.pow(.5+.5*Math.cos(t*2*Math.PI*1.9),10);
  $('venue').style.opacity=open*(.88+beat*.1);
- rig.style.transform='scale('+(1+.045*fade(t/6))+')';
+ $('artist').style.opacity=paused?1:.55+.45*live;
  $('led').style.opacity=live;$('led').style.clipPath='inset('+((1-live)*50)+'% 0)';
  $('ribbon').style.opacity=fade((t-1.65)/1.2);
  for(const el of towers){el.style.opacity=open;el.style.transform='scale('+(1+.042*beat)+')';el.style.filter='brightness('+(1+beat*.58)+')'}
@@ -156,7 +177,7 @@ function drawPulse(t){
 }
 function resizeStage(){
  aud.width=Math.min(1920,innerWidth*devicePixelRatio);aud.height=aud.width*innerHeight/innerWidth;
- if(!pulse.hidden)drawPulse(stageClock)
+ if(!pulse.hidden){fitArtist();drawPulse(stageClock)}
 }
 function runStage(now){
  if(pulse.hidden)return;
@@ -169,14 +190,14 @@ function runStage(now){
 function showStage(){
  
  pulse.hidden=false;
- pulse.classList.toggle('hideExtras',!inTour&&demo);
+
  $('venue').src=stageURL;rig.style.setProperty('--plate','url("'+stageURL+'")');
  stageClock=paused?5:0;lastStage=lastLoad=performance.now();
- $('soundMotion').textContent=paused?'Play effects':'Pause effects';
+ $('soundMotion').setAttribute('aria-label',paused?'Play effects':'Pause effects');
  resizeStage();getArtists();cancelAnimationFrame(stageTick);stageTick=requestAnimationFrame(runStage);$('toBridge').focus()
 }
 function hideStage(){travel('districts')}
-$('soundMotion').onclick=()=>{paused=!paused;if(paused&&stageClock<4){stageClock=5;drawPulse(5)}$('soundMotion').textContent=paused?'Play effects':'Pause effects'};
+$('soundMotion').onclick=()=>{paused=!paused;if(paused&&stageClock<4){stageClock=5;drawPulse(5)}$('soundMotion').setAttribute('aria-label',paused?'Play effects':'Pause effects')};
 $('toBridge').onclick=hideStage;
 $('prevAct').onclick=()=>setAct(band-1);$('nextAct').onclick=()=>setAct(band+1);
 
@@ -206,9 +227,19 @@ window.addEventListener('keydown',e=>{
  if(e.key==='ArrowUp'||e.key==='PageUp')travel('districts')
 })
 let touchStart
-window.addEventListener('touchstart',e=>{touchStart=e.touches[0].clientY},{passive:true})
+window.addEventListener('touchstart',e=>{
+ touchStart=e.touches.length===1?e.touches[0]:null
+},{passive:true})
 window.addEventListener('touchend',e=>{
- const dy=touchStart-e.changedTouches[0].clientY
+ if(!touchStart||e.touches.length)return
+ const dx=touchStart.clientX-e.changedTouches[0].clientX
+ const dy=touchStart.clientY-e.changedTouches[0].clientY
+ touchStart=null
+ if(Math.abs(dx)>Math.abs(dy)){
+  if(Math.abs(dx)>42&&acts.length>1)setAct(band+Math.sign(dx))
+  return
+ }
  if((paused||performance.now()-stageOpened>=600)&&Math.abs(dy)>60)travel(dy>0?'about':'districts')
 },{passive:true})
 showStage()
+document.fonts.ready.then(fitArtist)

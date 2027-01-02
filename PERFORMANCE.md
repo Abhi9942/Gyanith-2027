@@ -8,7 +8,7 @@ The 3D library loads for the city, campus map and visible installations. The eve
 
 The team, schedule and event directory pages share the catalogue on navigation for up to five seconds. They refresh on tab return, retry or a catalogue update from another tab in the same browser. They do not poll while open. Changes made on another device may only appear after returning to the page or reloading it. Registration and checkout still check the server.
 
-The catalogue update uses ops32 for home-1.js and the service worker cache. Other operations scripts remain on ops31. Keep the script query, preload, cache headers and service worker versions in sync when releasing edits. The server still negotiates precompressed files from the fast28 directory. Check the actual hosting CDN after deployment.
+The navigation and Pro Shows update uses stage33 for the changed home scripts, tour, concert stage and service worker cache. Login, admin and programme remain on ops31. Keep the script query, preload, cache headers and service worker versions in sync when releasing edits. The server still negotiates precompressed files from the fast28 directory. Check the actual hosting CDN after deployment.
 
 On the Windows test machine, run tests/responsive.mjs and tests/operations-browser.mjs with Node 24 and TEST_ORIGIN set to the production build served on loopback. Both use fresh headless Chrome profiles with temporary screenshot directories and simulated data. They cover layout and interactions, not physical-device frame times or cellular latency.
 
