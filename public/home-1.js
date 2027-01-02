@@ -686,32 +686,6 @@ window.festivalProgramme=()=>{
  }))
 }
 window.loadProgrammeArt=hydrate
-let refreshingProgramme=false
-async function syncProgramme(){
- if(document.hidden||local||preview||refreshingProgramme||current!=='schedule'||document.querySelector('dialog[open]'))return
- const seq=loadSeq
- refreshingProgramme=true
- try{
- const response=await festivalFeed()
- if(!response.ok||response.headers.has('X-Gyanith-Offline'))return
- const result=await response.json()
- if(seq!==loadSeq||!Array.isArray(result.events))return
- const next=result.events.filter(e=>!e.retired).map(unpackShow)
- const changed=offline||JSON.stringify(items)!==JSON.stringify(next)
- retiredItems=result.events.filter(e=>e.retired);items=next;offline=false
- setFeed(result)
- if(changed&&current==='schedule'){
- const search=$('.agenda input'),value=search?.value,focused=search===document.activeElement
- render()
- const input=$('.agenda input')
- if(input&&value){input.value=value;input.oninput?.()}
- if(focused)input?.focus({preventScroll:true})
- }
- }catch{}finally{refreshingProgramme=false}
-}
-setInterval(syncProgramme,60000)
-document.addEventListener('visibilitychange',syncProgramme)
-
 
 let feedSignature=''
 function setFeed(result){
@@ -1326,7 +1300,7 @@ function mountDirectory(section){
  try{id=decodeURIComponent(location.pathname.split('/')[2]||'')}catch{}
  const model={route:current,id,preview,offline,ready:preview||!!feedSignature||offline,
   events:items.filter(e=>e.category<=2&&!e.retired),venue:e=>parseVenue(e.venue||'').name,
-  reserve:e=>festivalTools.reserve(e),reload:()=>syncDirectory(true)}
+  reserve:e=>festivalTools.reserve(e),reload:refreshCatalogue}
  // A fast feed can resolve before the first module import. Ignore older
  // renders so a late loading placeholder cannot replace the ready model.
  host.currentModel=model
@@ -1341,12 +1315,14 @@ function mountDirectory(section){
   ;(host.shadowRoot||host).replaceChildren(retry)
  })
 }
+// The directory, schedule and team refresh on navigation, tab return or an
+// explicit update. Leaving them open should not keep querying Appwrite.
 let syncing=false
-async function syncDirectory(force=false){
- if((!force&&current!=='team'&&!isDirectory(current))||current==='home'||local||preview||syncing||document.hidden)return
+async function refreshCatalogue(){
+ if(current==='home'||local||preview||syncing||document.hidden)return
  const at=loadSeq
  syncing=true
- if(force)feedUntil=0
+ feedUntil=0
  try{
   const r=await festivalFeed()
   if(!r.ok)throw Error()
@@ -1358,18 +1334,24 @@ async function syncDirectory(force=false){
   items=data.events.filter(e=>!e.retired).map(unpackShow)
   retiredItems=data.events.filter(e=>e.retired)
   setFeed(data)
+  const search=current==='schedule'?$('.agenda input'):null
+  const focused=search&&search===document.activeElement
   render()
+  if(search){
+   const input=$('.agenda input')
+   if(input&&search.value){input.value=search.value;input.oninput?.()}
+   if(focused)input?.focus({preventScroll:true})
+  }
  }catch{if(at===loadSeq&&!offline){offline=true;render()}}
  finally{syncing=false}
 }
-setInterval(()=>syncDirectory(),12000)
-document.addEventListener('visibilitychange',()=>syncDirectory(true))
+document.addEventListener('visibilitychange',refreshCatalogue)
 setInterval(()=>{
- if(publicDemo&&current!=='home'&&current!=='team'&&!isDirectory(current)&&current!=='schedule'&&!document.querySelector('dialog[open]'))syncDirectory(true)
+ if(publicDemo&&current!=='home'&&current!=='team'&&!isDirectory(current)&&current!=='schedule'&&!document.querySelector('dialog[open]'))refreshCatalogue()
 },30000)
 if('BroadcastChannel' in window){
  const programmeChannel=new BroadcastChannel('gyanith-catalogue')
- programmeChannel.onmessage=()=>{feedUntil=0;current==='home'?refreshShows():syncDirectory(true)}
+ programmeChannel.onmessage=()=>{feedUntil=0;current==='home'?refreshShows():refreshCatalogue()}
 }
 async function route(){
  if(typeof intro!=='undefined'&&opening)finish()

@@ -7,12 +7,25 @@ function fixture(entries,content){
  console.warn=(...items)=>{window.notes.push(String(items[0]?.stack||items[0]));warn(...items)}
  const real=window.fetch
  const demo={display:true,mode:'live',events:entries.filter(e=>e.category<4),content:[...content,...entries.filter(e=>e.category===14)]}
+ // Run long timers on demand, past the five-second feed reuse window.
+ if(location.pathname==='/events'){
+  const interval=window.setInterval,now=Date.now,timers=[]
+  let elapsed=0
+  Date.now=()=>now()+elapsed
+  window.setInterval=(fn,ms,...args)=>{
+   if(ms>=10000)timers.push(()=>fn(...args))
+   return interval(fn,ms,...args)
+  }
+  window.tickCatalogue=()=>{elapsed+=60000;for(const tick of timers)tick()}
+  window.changeMode=()=>{demo.mode='test'}
+ }
+ window.feedReads=0
  const booking={id:'a'.repeat(32),name:'Test Student',event:entries[0].id,title:entries[0].title,college:'Alpha',fee:100,mode:'live',status:'paid',net:100,refunded:0,created:'2027-01-01'}
  const admin={role:'admin',roles:['admin'],events:[],rows:[booking],grants:[],logs:[],mode:'live',configured:['live'],display:false,next:'page2'}
  window.confirm=()=>true
  window.fetch=async(url,opts)=>{
   const b=opts?.body?JSON.parse(opts.body):{}
-  if(url==='/api/events')return Response.json(demo)
+  if(url==='/api/events'){window.feedReads++;return Response.json(demo)}
   if(url==='/identity')return Response.json({},{status:401})
   if(url==='/dashboard'){
    if(location.search==='?staff'){
@@ -66,12 +79,26 @@ try{
   await wait("document.querySelector('dialog').open && !document.querySelector('#crewFields').hidden")
   await go('/events')
   await wait("document.querySelector('gy-directory')?.shadowRoot?.querySelector('.entry')?.innerText.includes('₹1')")
+  const checkIdle=async path=>{
+   const reads=await run('feedReads')
+   assert.ok(reads>0)
+   assert.equal(await run('tickCatalogue();feedReads'),reads,path+' should stay idle')
+   assert.equal(await run("document.dispatchEvent(new Event('visibilitychange'));feedReads"),reads+1,path+' should refresh once on return')
+  }
+  await checkIdle('/events')
   assert.equal(await run("performance.getEntriesByType('resource').filter(e=>e.name.includes('three-170')).length"),0)
   await run("gyRoutes.go('/tickets')")
   await wait("document.querySelectorAll('.passGrid [data-booking]').length===3")
   await run("gyRoutes.go('/team')")
   await wait("!!document.querySelector('gy-roster')?.shadowRoot?.querySelector('article')")
+  await checkIdle('/team')
   await snap('team-'+width)
+  await run("gyRoutes.go('/schedule')")
+  await wait("!!document.querySelector('.agenda input')")
+  await run("document.querySelector('.agenda input').value='robot';changeMode()")
+  await checkIdle('/schedule')
+  await wait("document.querySelector('#publicDemo')?.textContent.includes('Test only')")
+  assert.equal(await run("document.querySelector('.agenda input').value"),'robot')
   await run("gyRoutes.go('/sponsors')")
   await wait("!!document.querySelector('.tierWall')")
   assert.equal(await run("document.documentElement.scrollWidth>innerWidth"),false)

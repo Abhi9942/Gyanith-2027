@@ -6,7 +6,9 @@ Built from main at 4bdd5b1. The production compressor covers 29 public scripts i
 
 The 3D library loads for the city, campus map and visible installations. The event directory test checks that direct entry avoids fetching Three.js. The city loop pauses out of view. Team cards defer offscreen portraits. The photo wheel can fetch 320px copies instead of full card images. The full-resolution master stays private. Existing lossy source art and audio are unchanged.
 
-The operations release uses ops31 for modified entry scripts. Keep the script query, preload, cache headers and service worker versions in sync when releasing edits. The server still negotiates precompressed files from the fast28 directory. Check the actual hosting CDN after deployment.
+The team, schedule and event directory pages share the catalogue on navigation for up to five seconds. They refresh on tab return, retry or a catalogue update from another tab in the same browser. They do not poll while open. Changes made on another device may only appear after returning to the page or reloading it. Registration and checkout still check the server.
+
+The catalogue update uses ops32 for home-1.js and the service worker cache. Other operations scripts remain on ops31. Keep the script query, preload, cache headers and service worker versions in sync when releasing edits. The server still negotiates precompressed files from the fast28 directory. Check the actual hosting CDN after deployment.
 
 On the Windows test machine, run tests/responsive.mjs and tests/operations-browser.mjs with Node 24 and TEST_ORIGIN set to the production build served on loopback. Both use fresh headless Chrome profiles with temporary screenshot directories and simulated data. They cover layout and interactions, not physical-device frame times or cellular latency.
 
