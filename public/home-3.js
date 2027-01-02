@@ -173,7 +173,7 @@ const entry=document.createElement('a');entry.className='track';entry.href='/arc
 function openArcade(){
  if(box.open)return
  if(opening)finish()
- prepared=false;previous=-1;drawer(false);reset();box.showModal();sky();setState('ready');draw()
+ prepared=false;previous=-1;reset();box.showModal();sky();setState('ready');draw()
  }
  document.addEventListener('click',e=>{const a=e.target.closest('a[href="/arcade"]');if(a){source=a}},true)
  box.onclose=()=>{if(box.open)return;state='ready';cancelAnimationFrame(raf);if(location.pathname==='/arcade')gyRoutes.go(source?.isConnected&&source.pathname==='/arcade'&&source.closest('#page')?'/gaming':'/',true);source?.focus({preventScroll:true})}

@@ -516,39 +516,6 @@ const link=(id,label)=>'<a class="action" href="'+gyRoutes.path(id)+'">'+label+'
 const mapURL='https://www.google.com/maps/search/?api=1&query=National+Institute+of+Technology+Puducherry+Karaikal'
 let retiredItems=[],items=archive,offline=false,current='home',active=0,run=false,clock,opening=false
 $('#organiser').href=local?'http://127.0.0.1:3210/admin':'/admin'
-const moreLinks=[
- ['/about','About'],['/competitions','Competitions'],['/workshops','Workshops'],
- ['/gaming','Games'],['/proshow','Pro Shows'],['/schedule','Schedule'],['/contact','Contacts & FAQ']
-]
-const compactNav=matchMedia('(max-width: 900px)')
-function renderMenu(){
- const primary=Array.from(all('#festivalBar .pillLinks a'),a=>[a.pathname,a.textContent])
- const items=compactNav.matches?[...primary,...moreLinks]:moreLinks
- const links=$('#links')
- links.replaceChildren(...items.map(([href,label])=>{
-  const a=document.createElement('a')
-  a.href=href
-  a.textContent=label
-  const icon=document.querySelector('#festivalBar .pillLinks a[href="'+href+'"] svg')
-  if(icon)a.prepend(icon.cloneNode(true))
-  return a
- }))
- if(!$('#drawer').hidden)focusMenu()
-}
-function focusMenu(){
- const links=$('#links')
- for(const a of links.children)a.toggleAttribute('data-current',a.pathname===location.pathname)
- links.firstElementChild.focus({preventScroll:true})
-}
-renderMenu()
-compactNav.addEventListener('change',renderMenu)
-
-document.addEventListener('pointerdown',e=>{
- if(!$('#drawer').hidden&&!$('#festivalBar').contains(e.target))drawer(false)
-})
-$('#links').addEventListener('click',e=>{
- if(e.target.closest('a')?.pathname===location.pathname)drawer(false,false)
-})
 $('#rail').innerHTML=names.slice(0,4).map(n=>'<button aria-label="'+n+'"></button>').join('')
 $('#wave').innerHTML=[7,13,21,12,17,8].map((h,i)=>'<i style="--h:'+h+'px;--d:-'+i*.21+'s"></i>').join('')
 const chapterLogo=document.querySelector('header .brand svg').cloneNode(true)
@@ -558,23 +525,24 @@ for(let i=0;i<3;i++){
 let title=names[i+1],id=ids[i+1]
 $('#scenes').insertAdjacentHTML('beforeend','<section class="scene" style="'+style(i)+'"><div class="poster"></div><div class="copy"><small>0'+(i+1)+' &nbsp; / &nbsp; '+['Launch complex','Glass observatory','Sky circuit'][i]+'</small><h2>'+['Ready for<br>launch','Build it<br>by hand','Take the<br>wheel'][i]+'</h2><p>'+stories[i]+'</p>'+link(id,title+' ↗')+'</div></section>')
 }
-function drawer(on,restoreFocus=true){
- const d=$('#drawer'),toggle=$('#menu')
- if(on===(toggle.getAttribute('aria-expanded')==='true'))return
- toggle.setAttribute('aria-expanded',String(on))
- toggle.setAttribute('aria-label',on?'Close menu':'More navigation')
- d.inert=!on
- d.hidden=!on
- document.body.classList.toggle('open',on)
- $('main').inert=$('footer').inert=on||opening
- document.body.style.overflow=on||opening?'hidden':''
- if(on){
-  d.scrollTop=0
-  focusMenu()
- }else if(restoreFocus)toggle.focus({preventScroll:true})
+const phoneMenu=$('.phoneToggle'),festivalBar=$('#festivalBar')
+function togglePhoneMenu(open){
+ festivalBar.toggleAttribute('data-menu',open)
+ phoneMenu.setAttribute('aria-expanded',String(open))
+ phoneMenu.setAttribute('aria-label',open?'Close menu':'Open menu')
 }
-$('#menu').onclick=()=>drawer($('#menu').getAttribute('aria-expanded')!=='true')
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(opening)finish();else if(!$('#drawer').hidden){drawer(false);$('#menu').focus()}}})
+phoneMenu.onclick=()=>togglePhoneMenu(!festivalBar.hasAttribute('data-menu'))
+festivalBar.addEventListener('click',e=>{if(e.target.closest('a'))togglePhoneMenu(false)})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&festivalBar.hasAttribute('data-menu')){
+  togglePhoneMenu(false)
+  phoneMenu.focus({preventScroll:true})
+ }
+})
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
+ if(festivalBar.hasAttribute('data-menu')&&!festivalBar.contains(e.target))togglePhoneMenu(false)
+})
+matchMedia('(max-width:900px)').addEventListener('change',()=>togglePhoneMenu(false))
 const schedule=e=>[e.schedule,parseVenue(e.venue).name].filter(Boolean).map(esc).join(' · ')
 function unpackShow(e){
  if(e.category!==3)return e
@@ -1042,7 +1010,29 @@ const festivalTools=(()=>{
 
  if(route==='team')info.querySelectorAll('.faceCard').forEach(btn=>btn.onclick=()=>btn.setAttribute('aria-expanded',btn.getAttribute('aria-expanded')!=='true'))
 
- if(route==='proshows')for(const el of info.querySelectorAll('.nightSet'))el.addEventListener('toggle',()=>{if(el.open&&motion)el.querySelector('.performance')?.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:440})})
+ if(route==='proshows'){
+  const banner=info.querySelector('.stageArt')
+  const bill=liveShows().filter(e=>!e.retired&&(preview||!e.sample))
+  info.querySelectorAll('.nightSet').forEach((el,i)=>{
+   function updateArtist(){
+    if(!el.open)return
+    const act=bill[i]
+    const src=preview?['/demo-act.webp','/art-924a9964c74f.webp','/gallery26.jpg'][i]:
+      act.title==='Secret artist'?'':act.asset?'/images/'+encodeURIComponent(act.id)+'?v='+encodeURIComponent(act.asset):act.photo
+    banner.querySelector('strong').textContent=act.title==='Secret artist'?'To be revealed':act.title
+    banner.querySelector('small').textContent=preview?'Sample lineup':act.genre||'Live at Gyanith'
+    banner.querySelector('img')?.remove()
+    if(src){
+     const image=new Image()
+     image.alt='';image.referrerPolicy='no-referrer';image.onerror=()=>image.remove()
+     image.src=src;banner.prepend(image)
+    }
+    if(motion)el.querySelector('.performance')?.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'none'}],{duration:440})
+   }
+   el.addEventListener('toggle',updateArtist)
+   updateArtist()
+  })
+ }
  }
  async function brief(d,e){
  const banner=document.createElement('div');banner.className='gyPoster'
@@ -1217,7 +1207,7 @@ body='<p>'+stories[i]+'</p>'+note+(cards(items.filter(e=>e.category===i))||'<p>P
 case 'proshows':{
  const bill=liveShows().filter(e=>!e.retired&&(preview||!e.sample))
  title='Pro Shows'
- body='<div class="nightIndex"><div class="stageArt"><small>GYANITH 27 &nbsp; / &nbsp; PROSHOWS</small><strong>After dark</strong><div aria-hidden="true" class="soundBars">'+Array.from({length:60},(_,i)=>'<i style="--amp:'+Math.round(8+52*Math.pow(Math.sin(i*.33),2)+30*Math.pow(Math.sin(i*.84),2))+'%;--beat:-'+(i%11)*.13+'s"></i>').join('')+'</div></div><div class="nightHead"><a href="/schedule">Festival schedule ↗</a><span>'+ (preview?'Sample sets':'Live at Gyanith') +' &nbsp; / &nbsp; Karaikal</span></div>'+bill.map((e,i)=>'<details class="nightSet" '+(i===showIndex?'open':'')+'><summary><small>'+String(i+1).padStart(2,'0')+'</small><strong>'+esc(e.title)+'</strong><span>'+esc(e.genre||e.schedule||'Stage')+'</span><i></i></summary><div class="performance">'+(photo(e,'headliner')||'<canvas class="frequency" aria-hidden="true"></canvas>')+'<div><h3>'+esc(e.genre||'Live set')+'</h3><p>'+esc(e.details)+'</p><p>'+schedule(e)+'</p>'+href(e)+(e.reveal&&e.title==='Secret artist'?'<p data-reveal="'+esc(e.reveal)+'">'+waitText(e.reveal)+'</p>':'')+(e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></div></details>').join('')+(!bill.length?'<p>Performing artists will be listed here soon.</p>':'')+'</div>';break}
+ body='<div class="nightIndex"><div class="stageArt"><small>GYANITH 27 &nbsp; / &nbsp; PROSHOWS</small><strong>After dark</strong><div aria-hidden="true" class="soundBars">'+Array.from({length:60},(_,i)=>'<i style="--amp:'+Math.round(8+52*Math.pow(Math.sin(i*.33),2)+30*Math.pow(Math.sin(i*.84),2))+'%;--beat:-'+(i%11)*.13+'s"></i>').join('')+'</div></div><div class="nightHead"><a href="/schedule">Schedule ↗</a><a href="/tickets">Get passes ↗</a><span>'+ (preview?'Sample sets':'Live at Gyanith') +' &nbsp; / &nbsp; Karaikal</span></div>'+bill.map((e,i)=>'<details class="nightSet" '+(i===showIndex?'open':'')+'><summary><small>'+String(i+1).padStart(2,'0')+'</small><strong>'+esc(e.title)+'</strong><span>'+esc(e.genre||e.schedule||'Stage')+'</span><i></i></summary><div class="performance">'+(photo(e,'headliner')||'<canvas class="frequency" aria-hidden="true"></canvas>')+'<div><h3>'+esc(e.genre||'Live set')+'</h3><p>'+esc(e.details)+'</p><p>'+schedule(e)+'</p>'+href(e)+(e.reveal&&e.title==='Secret artist'?'<p data-reveal="'+esc(e.reveal)+'">'+waitText(e.reveal)+'</p>':'')+(e.state==='open'?'<button class="action" data-booking="'+esc(e.id)+'">Register ↗</button>':'')+'</div></div></details>').join('')+(!bill.length?'<p>Performing artists will be listed here soon.</p>':'')+'</div>';break}
 
 case 'schedule':body='<div class="agenda"><select aria-label="Filter schedule" id="kind"><option value="">All events</option><option value="0">Competitions</option><option value="1">Workshops</option><option value="2">Gaming</option><option value="3">Proshows</option></select></div><p id="noTimes" hidden>No matching sessions for this day.</p><p data-count>Dates to be announced</p><p>All times in Karaikal (IST)</p>'+note+timeline();break
 case 'guide':title='Contacts & FAQ';body=guide();break
@@ -1357,12 +1347,12 @@ async function route(){
  if(typeof intro!=='undefined'&&opening)finish()
  disposeStay()
 const sequence=++loadSeq
-drawer(false,false)
 current=ids.includes(gyRoutes.key())?gyRoutes.key():'home'
 const home=current==='home'
 const sectionPath=location.pathname.split('/')[1]
 const selected=isDirectory(current)?'/events':'/'+sectionPath
-for(const a of document.querySelectorAll('#festivalBar .pillLinks a')){
+togglePhoneMenu(false)
+for(const a of document.querySelectorAll('#festivalBar nav a,#festivalBar .phoneAbout')){
  if(a.pathname===selected)a.setAttribute('aria-current','page')
  else a.removeAttribute('aria-current')
 }
@@ -1695,7 +1685,7 @@ document.fonts.ready.then(resize)
 let lastP=-1
 function frame(t){
 
- if(document.getElementById('voyage')||document.getElementById('arcadeBox')?.open||current!=='home'||opening||document.hidden||scrollY>h*5.15||false||t-last<(p===lastP&&w<760?32:14)||!$('#drawer').hidden)return
+ if(document.getElementById('voyage')||document.getElementById('arcadeBox')?.open||current!=='home'||opening||document.hidden||scrollY>h*5.15||false||t-last<(p===lastP&&w<760?32:14))return
  lastP=p;last=t;x+=(dx-x)*.055;y+=(dy-y)*.055
  if(!window.genesis)c.clearRect(0,0,w,h)
  gate.style.transform='scale(1.025) translate('+x*1.6+'%,'+y*1.6+'%)'
@@ -1780,8 +1770,7 @@ clock=requestAnimationFrame(tick)}
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-nav-action]')
  if(!el)return
- if(el.dataset.navAction==='menu')$('#menu').click()
- else if(el.dataset.navAction==='top')scrollTo({top:0,behavior:motion?'smooth':'auto'})
+ if(el.dataset.navAction==='top')scrollTo({top:0,behavior:motion?'smooth':'auto'})
  else el.closest('dialog')?.close()
 })
 document.addEventListener('click',event=>{

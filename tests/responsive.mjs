@@ -67,16 +67,17 @@ try{
    }
    if(['proshow','schedule','tickets','contact','map'].includes(path))await snap(device+'-'+path)
   }
-  await run("document.querySelector('#menu').click()")
-  await wait("!document.querySelector('#drawer').hidden")
-  assert.doesNotMatch(await run("document.querySelector('#drawer').textContent"),/shortlist|memories|announcements|lineup|results/i)
-  await snap(device+'-menu')
-  await run("document.querySelector('#menu').click();document.querySelector('#menu').blur();scrollTo(0,400)")
-  await wait("getComputedStyle(document.querySelector('.festivalWordmark')).display==='none'")
-  await snap(device+'-compact')
-  assert.ok(await run("document.querySelector('#festivalBar').offsetWidth<60"))
-  await run("document.querySelector('.revealNav').click()")
-  await wait("!document.querySelector('#festivalBar').hasAttribute('data-compact')")
+  assert.equal(await run("document.querySelectorAll('#menu,#drawer,.revealNav').length"),0)
+  if(device==='phone'){
+   await run("document.querySelector('.phoneToggle').click()")
+   await wait("document.querySelector('.phoneLinks').offsetHeight>0")
+   await snap('phone-menu')
+   await run("document.querySelector('.phoneToggle').click()")
+  }else assert.equal(await run("document.querySelector('.phoneToggle').offsetWidth"),0)
+  await run("document.querySelector('"+(device==='phone'?'.phoneAbout':'.pillLinks a')+"').click()")
+  await wait("location.pathname==='/about'")
+  assert.ok(await run("[...document.querySelectorAll('#festivalBar a')].filter(a=>a.offsetWidth).every(a=>{const r=a.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})"))
+  await snap(device+'-navbar')
   await run("localStorage.removeItem('gy27:bookings');gyRoutes.go('/competitions/demo0')")
   const root="document.querySelector('gy-directory')?.shadowRoot"
   for(const selector of ['[data-action=book]','[data-action=confirm]','dialog a.solid']){

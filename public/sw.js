@@ -1,5 +1,5 @@
 // Activate immediately. A mobile visit must not wait for large models or images.
-const CACHE='gyanith-27-ops32'
+const CACHE='gyanith-27-stage33'
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  await self.clients.claim()
@@ -11,8 +11,8 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
 self.addEventListener('fetch',e=>{
  const req=e.request,u=new URL(req.url)
  if(req.method!=='GET'||u.origin!==location.origin||req.headers.has('rsc')||req.headers.has('range'))return
- const immutable=(u.search==='?v=ops32'&&u.pathname==='/home-1.js')||
-   (u.search==='?v=ops31'&&/^\/(home-4|voyage|login-0|admin-0|programme)\.js$/.test(u.pathname))||
+ const immutable=(u.search==='?v=stage33'&&/^\/(home-1|home-3|home-4|voyage|pulse)\.js$/.test(u.pathname))||
+   (u.search==='?v=ops31'&&/^\/(login-0|admin-0|programme)\.js$/.test(u.pathname))||
    (u.search==='?v=cards1'&&/^\/(?:home-1|register|voyage|programme|placeholders)\.(?:js|css)$/.test(u.pathname))||
    (u.search==='?v=fast28'&&/^\/[\w-]+\.(?:js|webp|planes\.gz)$/.test(u.pathname))||
    u.pathname.startsWith('/_next/static/')||
